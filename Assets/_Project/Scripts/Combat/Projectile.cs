@@ -1,0 +1,47 @@
+using UnityEngine;
+
+namespace RunicRealm
+{
+    /// <summary>
+    /// Flies in a straight line and damages the first mob it touches, then disappears.
+    /// Also disappears after travelling its range. Needs a trigger collider.
+    /// </summary>
+    [RequireComponent(typeof(Rigidbody2D))]
+    public class Projectile : MonoBehaviour
+    {
+        private Rigidbody2D body;
+        private DamageInfo damage;
+        private bool hasHit;
+
+        private void Awake()
+        {
+            body = GetComponent<Rigidbody2D>();
+            // Kinematic: moved by velocity, not pushed by anything, still reports triggers
+            body.bodyType = RigidbodyType2D.Kinematic;
+            body.gravityScale = 0f;
+        }
+
+        public void Launch(Vector2 direction, float speed, float range, DamageInfo damage)
+        {
+            this.damage = damage;
+            body.linearVelocity = direction * speed;
+
+            // Face the flight direction (matters once projectiles get non-round sprites)
+            float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
+            transform.rotation = Quaternion.Euler(0f, 0f, angle);
+
+            float lifetime = speed > 0f ? range / speed : 0f;
+            Destroy(gameObject, Mathf.Max(lifetime, 0.05f));
+        }
+
+        private void OnTriggerEnter2D(Collider2D other)
+        {
+            if (hasHit) return;
+            if (!other.TryGetComponent(out Mob mob) || mob.Health.IsDead) return; // ignore player, walls, pickups
+
+            hasHit = true;
+            mob.Health.TakeDamage(damage);
+            Destroy(gameObject);
+        }
+    }
+}
