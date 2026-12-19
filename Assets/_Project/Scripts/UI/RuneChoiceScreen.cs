@@ -19,8 +19,8 @@ namespace RunicRealm
         [Tooltip("Rules and list of runes that can be offered")]
         [SerializeField] private RunePool pool;
 
-        [Tooltip("The floor this screen belongs to (for floor-unique runes)")]
-        [SerializeField] private FloorData floor;
+        [Tooltip("The level's shared runes; the character they are on decides the floor and character of the pool")]
+        [SerializeField] private RuneSystem runes;
 
         [Tooltip("Panel that is hidden until a reward is picked up")]
         [SerializeField] private GameObject panel;
@@ -28,7 +28,6 @@ namespace RunicRealm
         [Tooltip("Cards of the screen; their count is the max number of options")]
         [SerializeField] private RuneChoiceSlot[] slots;
 
-        private RuneSystem runes;
         private readonly List<RuneData> offered = new List<RuneData>();
         private bool isOpen;
 
@@ -45,13 +44,15 @@ namespace RunicRealm
         }
 
         /// <summary>Rolls the options and pauses the game. Returns false if there is nothing to offer.</summary>
-        public bool Open(RuneSystem owner)
+        public bool Open()
         {
-            if (isOpen || pool == null || owner == null) return false;
+            if (isOpen || pool == null || runes == null || runes.ActiveCharacter == null) return false;
 
-            CharacterData character = owner.GetComponent<PlayerController>().Data;
+            // The pool depends on the floor the character stands on and on the character himself
+            PlayerController carrier = runes.ActiveCharacter;
+            Floor floor = carrier.GetComponentInParent<Floor>();
             offered.Clear();
-            offered.AddRange(pool.Roll(owner, floor, character));
+            offered.AddRange(pool.Roll(runes, floor != null ? floor.Data : null, carrier.Data));
             if (offered.Count > slots.Length) offered.RemoveRange(slots.Length, offered.Count - slots.Length);
 
             if (offered.Count == 0)
@@ -60,10 +61,9 @@ namespace RunicRealm
                 return false;
             }
 
-            runes = owner;
             for (int i = 0; i < slots.Length; i++)
             {
-                if (i < offered.Count) slots[i].Setup(i, offered[i], owner.GetLevel(offered[i]), Pick);
+                if (i < offered.Count) slots[i].Setup(i, offered[i], runes.GetLevel(offered[i]), Pick);
                 else slots[i].gameObject.SetActive(false);
             }
 

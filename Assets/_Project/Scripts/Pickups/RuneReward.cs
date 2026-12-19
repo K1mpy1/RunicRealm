@@ -34,11 +34,11 @@ namespace RunicRealm
 
         private void OnTriggerEnter2D(Collider2D other)
         {
-            if (taken || !other.TryGetComponent(out RuneSystem runes)) return;
+            if (taken || !other.TryGetComponent(out PlayerController _)) return;
 
             taken = true;
 
-            if (RuneChoiceScreen.Instance != null) RuneChoiceScreen.Instance.Open(runes);
+            if (RuneChoiceScreen.Instance != null) RuneChoiceScreen.Instance.Open();
             else Debug.LogError("RuneReward: there is no RuneChoiceScreen in the scene", this);
             Destroy(gameObject);
         }

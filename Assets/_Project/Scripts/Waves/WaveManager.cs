@@ -52,6 +52,7 @@ namespace RunicRealm
             public int Total => Planned + TransferredIn;
         }
 
+        private float floorTime;
         private Vector2 lastPlayerPos;
         private Vector2 playerVelocity;
 
@@ -86,19 +87,20 @@ namespace RunicRealm
         private void Update()
         {
             if (player.IsDead) return;
+            floorTime += Time.deltaTime; // the floor's own clock: it does not run while the floor is frozen
             TrackPlayerVelocity();
 
             // Gradual spawn: every active wave releases one mob per its spawn interval
             for (int i = 0; i < waves.Count; i++)
             {
                 WaveRuntime wave = waves[i];
-                if (wave.Pending.Count == 0 || Time.time < wave.NextSpawnTime) continue;
+                if (wave.Pending.Count == 0 || floorTime < wave.NextSpawnTime) continue;
 
                 // Never more than maxAliveFraction of the wave's mobs on the field at once
                 int cap = Mathf.Max(1, Mathf.FloorToInt(wave.Planned * balance.maxAliveWaveFraction + 0.0001f));
                 if (wave.SpawnedAlive >= cap) continue;
 
-                wave.NextSpawnTime = Time.time + wave.Definition.spawnInterval;
+                wave.NextSpawnTime = floorTime + wave.Definition.spawnInterval;
                 Spawn(wave, wave.Pending.Dequeue());
             }
         }
@@ -117,7 +119,7 @@ namespace RunicRealm
                 Pending = new Queue<MobData>(mobs),
                 Planned = mobs.Count,
                 Strength = CalculateStrength(number),
-                NextSpawnTime = Time.time,
+                NextSpawnTime = floorTime,
             };
             waves.Add(wave);
             CurrentWave = number;

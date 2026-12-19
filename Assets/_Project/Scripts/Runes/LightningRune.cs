@@ -35,7 +35,7 @@ namespace RunicRealm
 
                 if (visualPrefab != null)
                 {
-                    Instantiate(visualPrefab).Show(targetPos + Vector2.up * skyHeight, targetPos);
+                    Instantiate(visualPrefab, SpawnRoot).Show(targetPos + Vector2.up * skyHeight, targetPos);
                 }
                 target.Health.TakeDamage(damage);
             }

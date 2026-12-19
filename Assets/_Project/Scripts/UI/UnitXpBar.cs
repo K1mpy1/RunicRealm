@@ -6,9 +6,11 @@ namespace RunicRealm
     /// Charm XP bar drawn in the world right under the unit (no numbers).
     /// Builds its own two sprites (background and fill) from a square sprite.
     /// </summary>
-    [RequireComponent(typeof(CharmExperience))]
     public class UnitXpBar : MonoBehaviour
     {
+        [Tooltip("The charm XP bar shared by all characters (on the Level object)")]
+        [SerializeField] private CharmExperience experience;
+
         [Tooltip("Square sprite (1 unit wide); the bar is made of two scaled copies")]
         [SerializeField] private Sprite squareSprite;
 
@@ -19,19 +21,17 @@ namespace RunicRealm
         [SerializeField] private Color backColor = new Color(0f, 0f, 0f, 0.7f);
         [SerializeField] private Color fillColor = new Color(0.4f, 1f, 0.6f);
 
-        private CharmExperience experience;
         private Transform fill;
 
         private void Awake()
         {
-            experience = GetComponent<CharmExperience>();
-
             var root = new GameObject("XP Bar").transform;
             root.SetParent(transform, false);
             root.localPosition = new Vector3(0f, offsetY, 0f);
 
             CreateBlock(root, "Back", backColor, 20);
             fill = CreateBlock(root, "Fill", fillColor, 21);
+            Refresh(); // frozen floors never run Start, so draw the initial state now
         }
 
         private Transform CreateBlock(Transform parent, string blockName, Color color, int sortingOrder)
@@ -46,16 +46,25 @@ namespace RunicRealm
             return go.transform;
         }
 
-        private void OnEnable() => experience.Changed += OnChanged;
-        private void OnDisable() => experience.Changed -= OnChanged;
+        // OnEnable also runs when a frozen floor resumes: redraw, the bar changed while it was disabled
+        private void OnEnable()
+        {
+            if (experience == null) return;
+            experience.Changed += OnChanged;
+            Refresh();
+        }
 
-        private void Start() => Refresh();
+        private void OnDisable()
+        {
+            if (experience != null) experience.Changed -= OnChanged;
+        }
 
         private void OnChanged(float current) => Refresh();
 
         // The fill grows from the left edge: scale by the fraction and shift so the left edge stays put
         private void Refresh()
         {
+            if (experience == null || fill == null) return;
             float width = size.x * experience.Fraction;
             fill.localScale = new Vector3(width, size.y, 1f);
             fill.localPosition = new Vector3(-size.x / 2f + width / 2f, 0f, 0f);

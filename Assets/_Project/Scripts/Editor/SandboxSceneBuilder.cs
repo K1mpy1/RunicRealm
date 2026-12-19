@@ -36,8 +36,14 @@ namespace RunicRealm.EditorTools
         private const string SquarePath = SpritesFolder + "/Square.png";
         private const string CirclePath = SpritesFolder + "/Circle.png";
         private const string TrianglePath = SpritesFolder + "/Triangle.png";
-        private const string CharacterPath = CharactersFolder + "/TestCharacter.asset";
-        private const string FloorPath = FloorsFolder + "/TestFloor.asset";
+        private const string CharacterPath = CharactersFolder + "/TestCharacter.asset"; // Middle floor
+        private const string LowCharacterPath = CharactersFolder + "/LowCharacter.asset";
+        private const string HighCharacterPath = CharactersFolder + "/HighCharacter.asset";
+        private const string FloorPath = FloorsFolder + "/TestFloor.asset"; // Middle floor
+        private const string LowFloorPath = FloorsFolder + "/LowFloor.asset";
+        private const string HighFloorPath = FloorsFolder + "/HighFloor.asset";
+        private const string MirrorPrefabPath = PickupPrefabsFolder + "/Mirror.prefab";
+        private const float FloorSpacing = 500f; // X distance between neighbouring floors
         private const string MobPrefabPath = MobPrefabsFolder + "/BasicMob.prefab";
         private const string MobDataPath = MobsDataFolder + "/TestMob.asset";
         private const string WaveConfigPath = WavesFolder + "/TestWaves.asset";
@@ -97,16 +103,29 @@ namespace RunicRealm.EditorTools
             EnsureSprite(TrianglePath, circle: false, triangle: true);
 
             // 3. Data (existing assets are not overwritten — their numbers may already be tuned)
-            var character = EnsureAsset<CharacterData>(CharacterPath, c => c.displayName = "Тестовый персонаж");
-            var floorData = EnsureAsset<FloorData>(FloorPath, null);
+            // Three floors, three characters (the Middle ones are the original test assets)
+            var midCharacter = EnsureAsset<CharacterData>(CharacterPath, c => c.displayName = "Средний герой");
+            var lowCharacter = EnsureAsset<CharacterData>(LowCharacterPath, c => c.displayName = "Нижний герой");
+            var highCharacter = EnsureAsset<CharacterData>(HighCharacterPath, c => c.displayName = "Верхний герой");
+            if (midCharacter.displayName == "Тестовый персонаж") { midCharacter.displayName = "Средний герой"; EditorUtility.SetDirty(midCharacter); }
+
+            var midFloor = EnsureAsset<FloorData>(FloorPath, f => f.displayName = "Средний этаж");
+            var lowFloor = EnsureAsset<FloorData>(LowFloorPath, f => f.displayName = "Низкий этаж");
+            var highFloor = EnsureAsset<FloorData>(HighFloorPath, f => f.displayName = "Высокий этаж");
+            if (midFloor.displayName == "New Floor") { midFloor.displayName = "Средний этаж"; EditorUtility.SetDirty(midFloor); }
+
             Mob mobPrefab = EnsureMobPrefab(circle);
             var mobData = EnsureAsset<MobData>(MobDataPath, m => { m.displayName = "Test Mob"; m.prefab = mobPrefab; });
 
             // Waves and balance
             EnsureAsset<BalanceConfig>(BalancePath, null);
             var waveConfig = EnsureAsset<WaveConfig>(WaveConfigPath, w => FillTestWaves(w, mobData));
-            if (floorData.waveConfig == null) { floorData.waveConfig = waveConfig; EditorUtility.SetDirty(floorData); }
+            foreach (FloorData data in new[] { lowFloor, midFloor, highFloor })
+            {
+                if (data.waveConfig == null) { data.waveConfig = waveConfig; EditorUtility.SetDirty(data); }
+            }
             EnsureRewardPrefab(square);
+            EnsureMirrorPrefab(square);
 
             // Runes and XP
             XpOrb xpOrb = EnsureXpOrbPrefab(circle);
@@ -133,7 +152,10 @@ namespace RunicRealm.EditorTools
             }));
 
             // Link into assets that may already exist — only fill empty references, never overwrite tuned values
-            if (character.startingRune == null) { character.startingRune = boltData; EditorUtility.SetDirty(character); }
+            foreach (CharacterData character in new[] { lowCharacter, midCharacter, highCharacter })
+            {
+                if (character.startingRune == null) { character.startingRune = boltData; EditorUtility.SetDirty(character); }
+            }
             if (mobData.xpOrbPrefab == null) { mobData.xpOrbPrefab = xpOrb; EditorUtility.SetDirty(mobData); }
 
             AssetDatabase.SaveAssets();
@@ -142,8 +164,6 @@ namespace RunicRealm.EditorTools
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
             // NewScene unloads objects from memory, so assets and sprites are reloaded from disk after it
-            character = AssetDatabase.LoadAssetAtPath<CharacterData>(CharacterPath);
-            var floor = AssetDatabase.LoadAssetAtPath<FloorData>(FloorPath);
             var balance = AssetDatabase.LoadAssetAtPath<BalanceConfig>(BalancePath);
             var runePool = AssetDatabase.LoadAssetAtPath<RunePool>(RunePoolPath);
             var charmConfig = AssetDatabase.LoadAssetAtPath<CharmConfig>(CharmConfigPath);
@@ -152,12 +172,48 @@ namespace RunicRealm.EditorTools
             circle = AssetDatabase.LoadAssetAtPath<Sprite>(CirclePath);
 
             CreateGlobalLight();
-            var levelProgress = new GameObject("Level").AddComponent<LevelProgress>();
-            GameObject player = CreatePlayer(character, circle, square, charmConfig);
-            var playerHealth = player.GetComponent<Health>();
-            WaveManager waves = CreateArena(floor, square, balance, reward, levelProgress, playerHealth);
-            CreateCamera(player.transform);
-            CreateUI(playerHealth, waves, runePool, floor, AssetDatabase.LoadAssetAtPath<Sprite>(TrianglePath), square);
+
+            // The Level object: everything shared by the three floors (runes, charms, XP bar, wave counter)
+            var level = new GameObject("Level");
+            var levelProgress = level.AddComponent<LevelProgress>();
+            var charms = level.AddComponent<CharmSystem>();
+            SetField(charms, "config", charmConfig);
+            var experience = level.AddComponent<CharmExperience>();
+            var runes = level.AddComponent<RuneSystem>();
+
+            // Floors in the mirror's cycle order: Low, Middle, High (spread 500 units apart on X)
+            var specs = new[]
+            {
+                new FloorSpec("Floor_Low", LowFloorPath, LowCharacterPath, -FloorSpacing,
+                    new Color(0.5f, 0.55f, 1f), new Color(0.11f, 0.14f, 0.26f)),
+                new FloorSpec("Floor_Middle", FloorPath, CharacterPath, 0f,
+                    new Color(0.45f, 0.9f, 0.5f), new Color(0.18f, 0.2f, 0.24f)),
+                new FloorSpec("Floor_High", HighFloorPath, HighCharacterPath, FloorSpacing,
+                    new Color(1f, 0.75f, 0.35f), new Color(0.27f, 0.2f, 0.17f)),
+            };
+
+            var floors = new Floor[specs.Length];
+            var players = new Health[specs.Length];
+            for (int i = 0; i < specs.Length; i++)
+            {
+                floors[i] = CreateFloor(specs[i], square, circle, balance, reward, levelProgress, experience);
+                players[i] = floors[i].Character.GetComponent<Health>();
+            }
+
+            const int startIndex = 1; // the level starts on the Middle floor
+            CameraFollow cameraFollow = CreateCamera(floors[startIndex].Character.transform);
+
+            var floorManagerGo = new GameObject("FloorManager");
+            var floorManager = floorManagerGo.AddComponent<FloorManager>();
+            SetObjectArray(floorManager, "floors", floors);
+            SetField(floorManager, "runes", runes);
+            SetField(floorManager, "balance", balance);
+            SetField(floorManager, "levelProgress", levelProgress);
+            SetField(floorManager, "cameraFollow", cameraFollow);
+            SetField(floorManager, "mirrorPrefab", AssetDatabase.LoadAssetAtPath<GameObject>(MirrorPrefabPath));
+
+            CreateUI(floorManager, players, experience, charms, runes, runePool, balance,
+                AssetDatabase.LoadAssetAtPath<Sprite>(TrianglePath), square);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             AddSceneToBuildSettings(ScenePath);
@@ -177,21 +233,78 @@ namespace RunicRealm.EditorTools
             light.intensity = 1f;
         }
 
-        private static WaveManager CreateArena(FloorData floor, Sprite square, BalanceConfig balance,
-            RuneReward reward, LevelProgress levelProgress, Health player)
+        /// <summary>Where one floor stands and how it looks.</summary>
+        private readonly struct FloorSpec
         {
-            var go = new GameObject("Arena");
+            public readonly string name, floorPath, characterPath;
+            public readonly float offsetX;
+            public readonly Color playerColor, groundColor;
+
+            public FloorSpec(string name, string floorPath, string characterPath, float offsetX,
+                Color playerColor, Color groundColor)
+            {
+                this.name = name;
+                this.floorPath = floorPath;
+                this.characterPath = characterPath;
+                this.offsetX = offsetX;
+                this.playerColor = playerColor;
+                this.groundColor = groundColor;
+            }
+        }
+
+        /// <summary>
+        /// One complete floor: the root with arena, wave manager and Floor component, plus its character.
+        /// Mobs, pickups and projectiles are created under the root, so the floor can freeze them all.
+        /// </summary>
+        private static Floor CreateFloor(FloorSpec spec, Sprite square, Sprite circle, BalanceConfig balance,
+            RuneReward reward, LevelProgress levelProgress, CharmExperience experience)
+        {
+            var floorData = AssetDatabase.LoadAssetAtPath<FloorData>(spec.floorPath);
+            var characterData = AssetDatabase.LoadAssetAtPath<CharacterData>(spec.characterPath);
+
+            var go = new GameObject(spec.name);
+            go.transform.position = new Vector3(spec.offsetX, 0f, 0f);
+
             var builder = go.AddComponent<ArenaBuilder>();
-            SetField(builder, "floorData", floor);
+            SetField(builder, "floorData", floorData);
             SetField(builder, "squareSprite", square);
+            SetColor(builder, "groundColor", spec.groundColor);
+
+            GameObject player = CreatePlayer(characterData, circle, square, spec.playerColor, experience);
+            player.transform.SetParent(go.transform, false);
 
             var waves = go.AddComponent<WaveManager>();
-            SetField(waves, "floorData", floor);
+            SetField(waves, "floorData", floorData);
             SetField(waves, "balance", balance);
-            SetField(waves, "player", player);
+            SetField(waves, "player", player.GetComponent<Health>());
             SetField(waves, "rewardPrefab", reward);
             SetField(waves, "levelProgress", levelProgress);
-            return waves;
+
+            var floor = go.AddComponent<Floor>();
+            SetField(floor, "data", floorData);
+            SetField(floor, "character", player.GetComponent<PlayerController>());
+            SetField(floor, "waves", waves);
+            return floor;
+        }
+
+        private static GameObject EnsureMirrorPrefab(Sprite square)
+        {
+            // An older build made the mirror as a plain sprite: rebuild it when it is not a pickup yet
+            var existing = AssetDatabase.LoadAssetAtPath<GameObject>(MirrorPrefabPath);
+            if (existing != null && existing.GetComponent<MirrorPickup>() != null) return existing;
+
+            // A tall pale-blue pane lying on the ground; touching it picks it up
+            var go = new GameObject("Mirror");
+            go.transform.localScale = new Vector3(1.0f, 1.8f, 1f);
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = square;
+            sr.color = new Color(0.7f, 0.9f, 1f, 0.95f);
+            sr.sortingOrder = 7;
+            var collider = go.AddComponent<BoxCollider2D>();
+            collider.isTrigger = true;
+            collider.size = new Vector2(1.6f, 1.2f); // a bit larger than the visual, so it's easy to grab
+            go.AddComponent<MirrorPickup>();
+            return SavePrefab(go, MirrorPrefabPath);
         }
 
         /// <summary>10 test waves of the test mob, growing in size; colors alternate so overlaps are visible.</summary>
@@ -233,14 +346,15 @@ namespace RunicRealm.EditorTools
             return SavePrefab(go, RewardPrefabPath).GetComponent<RuneReward>();
         }
 
-        private static GameObject CreatePlayer(CharacterData character, Sprite circle, Sprite square, CharmConfig charmConfig)
+        private static GameObject CreatePlayer(CharacterData character, Sprite circle, Sprite square, Color color,
+            CharmExperience experience)
         {
             var go = new GameObject("Player");
             go.tag = "Player"; // ContactDamage only hits objects with this tag
 
             var sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = circle;
-            sr.color = new Color(0.4f, 0.8f, 1f);
+            sr.color = color;
             sr.sortingOrder = 10; // above the floor and markers
 
             go.AddComponent<CircleCollider2D>();
@@ -259,13 +373,12 @@ namespace RunicRealm.EditorTools
             SetField(controller, "characterData", character);
             SetField(controller, "moveAction", FindMoveAction());
 
-            var charms = go.AddComponent<CharmSystem>();
-            SetField(charms, "config", charmConfig);
-            go.AddComponent<CharmExperience>();
+            // The XP bar and the pickups feed the level's shared charm XP
             var xpBar = go.AddComponent<UnitXpBar>();
             SetField(xpBar, "squareSprite", square);
-            go.AddComponent<PickupCollector>();
-            go.AddComponent<RuneSystem>();
+            SetField(xpBar, "experience", experience);
+            var collector = go.AddComponent<PickupCollector>();
+            SetField(collector, "experience", experience);
 
             return go;
         }
@@ -458,7 +571,9 @@ namespace RunicRealm.EditorTools
             return prefab;
         }
 
-        private static void CreateUI(Health player, WaveManager waves, RunePool pool, FloorData floor, Sprite arrowSprite, Sprite barSprite)
+        private static void CreateUI(FloorManager floorManager, Health[] players, CharmExperience experience,
+            CharmSystem charms, RuneSystem runes, RunePool pool, BalanceConfig balance,
+            Sprite arrowSprite, Sprite barSprite)
         {
             Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
@@ -471,6 +586,44 @@ namespace RunicRealm.EditorTools
             scaler.referenceResolution = new Vector2(1920f, 1080f);
             canvasGo.AddComponent<GraphicRaycaster>();
 
+            // Mirror preview: a light haze over the world (created first, so the HUD is drawn above it)
+            var previewGroup = new GameObject("Mirror Preview", typeof(RectTransform));
+            previewGroup.transform.SetParent(canvasGo.transform, false);
+            Stretch(previewGroup.GetComponent<RectTransform>());
+
+            var haze = new GameObject("Haze", typeof(RectTransform), typeof(Image));
+            haze.transform.SetParent(previewGroup.transform, false);
+            Stretch(haze.GetComponent<RectTransform>());
+            var hazeImage = haze.GetComponent<Image>();
+            hazeImage.color = new Color(0.85f, 0.92f, 1f, 0.4f);
+            hazeImage.raycastTarget = false;
+
+            Text previewText = CreateText("Preview Text", previewGroup.transform, font, 56, TextAnchor.MiddleCenter);
+            previewText.rectTransform.anchorMin = previewText.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+            previewText.rectTransform.pivot = new Vector2(0.5f, 1f);
+            previewText.rectTransform.anchoredPosition = new Vector2(0f, -170f);
+            previewText.rectTransform.sizeDelta = new Vector2(1500f, 200f);
+            previewText.color = new Color(0.1f, 0.12f, 0.2f);
+
+            var timerBack = new GameObject("Timer Back", typeof(RectTransform), typeof(Image));
+            timerBack.transform.SetParent(previewGroup.transform, false);
+            var timerBackRect = timerBack.GetComponent<RectTransform>();
+            timerBackRect.sizeDelta = new Vector2(700f, 36f);
+            timerBackRect.anchoredPosition = new Vector2(0f, -330f);
+            timerBack.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.5f);
+            timerBack.GetComponent<Image>().raycastTarget = false;
+
+            var timerFillGo = new GameObject("Timer Fill", typeof(RectTransform), typeof(Image));
+            timerFillGo.transform.SetParent(timerBack.transform, false);
+            Stretch(timerFillGo.GetComponent<RectTransform>());
+            var timerFill = timerFillGo.GetComponent<Image>();
+            timerFill.sprite = barSprite;
+            timerFill.type = Image.Type.Filled;
+            timerFill.fillMethod = Image.FillMethod.Horizontal;
+            timerFill.fillOrigin = (int)Image.OriginHorizontal.Left;
+            timerFill.color = new Color(0.55f, 0.75f, 1f);
+            timerFill.raycastTarget = false;
+
             // HUD: HP text in the top-left corner
             Text hpText = CreateText("HP Text", canvasGo.transform, font, 40, TextAnchor.UpperLeft);
             var hpRect = hpText.rectTransform;
@@ -479,9 +632,9 @@ namespace RunicRealm.EditorTools
             hpRect.sizeDelta = new Vector2(600f, 60f);
 
             var hud = canvasGo.AddComponent<PlayerHud>();
-            SetField(hud, "player", player);
+            SetField(hud, "floorManager", floorManager);
             SetField(hud, "healthText", hpText);
-            SetField(hud, "charmExperience", player.GetComponent<CharmExperience>());
+            SetField(hud, "charmExperience", experience);
 
             // Wave number at the top center
             Text waveText = CreateText("Wave Text", canvasGo.transform, font, 48, TextAnchor.UpperCenter);
@@ -491,8 +644,29 @@ namespace RunicRealm.EditorTools
             waveRect.sizeDelta = new Vector2(800f, 70f);
 
             var waveHud = canvasGo.AddComponent<WaveHud>();
-            SetField(waveHud, "waveManager", waves);
+            SetField(waveHud, "floorManager", floorManager);
             SetField(waveHud, "waveText", waveText);
+
+            // Transitions left (under the wave text) and the mirror prompt (above the XP bar)
+            Text limitText = CreateText("Transitions Text", canvasGo.transform, font, 36, TextAnchor.UpperCenter);
+            limitText.rectTransform.anchorMin = limitText.rectTransform.anchorMax = limitText.rectTransform.pivot = new Vector2(0.5f, 1f);
+            limitText.rectTransform.anchoredPosition = new Vector2(0f, -90f);
+            limitText.rectTransform.sizeDelta = new Vector2(800f, 50f);
+            limitText.color = new Color(0.7f, 0.85f, 1f);
+
+            Text promptText = CreateText("Mirror Prompt", canvasGo.transform, font, 44, TextAnchor.LowerCenter);
+            promptText.rectTransform.anchorMin = promptText.rectTransform.anchorMax = promptText.rectTransform.pivot = new Vector2(0.5f, 0f);
+            promptText.rectTransform.anchoredPosition = new Vector2(0f, 60f);
+            promptText.rectTransform.sizeDelta = new Vector2(1400f, 70f);
+
+            var transitionHud = canvasGo.AddComponent<FloorTransitionHud>();
+            SetField(transitionHud, "floorManager", floorManager);
+            SetField(transitionHud, "balance", balance);
+            SetField(transitionHud, "limitText", limitText);
+            SetField(transitionHud, "promptText", promptText);
+            SetField(transitionHud, "previewGroup", previewGroup);
+            SetField(transitionHud, "previewText", previewText);
+            SetField(transitionHud, "timerFill", timerFill);
 
             // Charm XP bar along the bottom edge of the screen
             var barGo = new GameObject("Charm XP Bar", typeof(RectTransform), typeof(Image));
@@ -532,10 +706,10 @@ namespace RunicRealm.EditorTools
             var indicator = canvasGo.AddComponent<RewardIndicator>();
             SetField(indicator, "arrowTemplate", arrowImage);
 
-            CreateRuneChoiceScreen(canvasGo, font, pool, floor);
-            CreateCharmChoiceScreen(canvasGo, font, player.GetComponent<CharmExperience>(), player.GetComponent<CharmSystem>());
+            CreateRuneChoiceScreen(canvasGo, font, pool, runes);
+            CreateCharmChoiceScreen(canvasGo, font, experience, charms);
 
-            CreatePauseMenu(canvasGo, font, player.GetComponent<RuneSystem>(), player.GetComponent<CharmSystem>());
+            CreatePauseMenu(canvasGo, font, runes, charms);
 
             // Defeat panel: full-screen dim background, title and Restart button
             var panel = new GameObject("GameOver Panel", typeof(RectTransform), typeof(Image));
@@ -560,7 +734,7 @@ namespace RunicRealm.EditorTools
             Stretch(buttonText.rectTransform);
 
             var gameOver = canvasGo.AddComponent<GameOverScreen>();
-            SetField(gameOver, "player", player);
+            SetObjectArray(gameOver, "players", players);
             SetField(gameOver, "panel", panel);
             SetField(gameOver, "restartButton", buttonGo.GetComponent<Button>());
 
@@ -570,14 +744,14 @@ namespace RunicRealm.EditorTools
         }
 
         /// <summary>Full-screen panel with a title and 3 rune cards; hidden at start by RuneChoiceScreen.</summary>
-        private static void CreateRuneChoiceScreen(GameObject canvasGo, Font font, RunePool pool, FloorData floor)
+        private static void CreateRuneChoiceScreen(GameObject canvasGo, Font font, RunePool pool, RuneSystem runes)
         {
             GameObject panel = CreateChoicePanel(canvasGo, font, "RuneChoice Panel", "Выбери руну", 3,
                 new Color(0.3f, 0.26f, 0.34f), out Object[] slots);
 
             var screen = canvasGo.AddComponent<RuneChoiceScreen>();
             SetField(screen, "pool", pool);
-            SetField(screen, "floor", floor);
+            SetField(screen, "runes", runes);
             SetField(screen, "panel", panel);
             SetObjectArray(screen, "slots", slots);
         }
@@ -758,7 +932,7 @@ namespace RunicRealm.EditorTools
             return prefab.GetComponent<Mob>();
         }
 
-        private static void CreateCamera(Transform target)
+        private static CameraFollow CreateCamera(Transform target)
         {
             var go = new GameObject("Main Camera");
             go.tag = "MainCamera";
@@ -774,6 +948,7 @@ namespace RunicRealm.EditorTools
 
             var follow = go.AddComponent<CameraFollow>();
             SetField(follow, "target", target);
+            return follow;
         }
 
         // ---------- Assets ----------
@@ -869,6 +1044,20 @@ namespace RunicRealm.EditorTools
                 return;
             }
             prop.objectReferenceValue = value;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>Writes a color into a private [SerializeField] Color field.</summary>
+        private static void SetColor(Object target, string fieldName, Color value)
+        {
+            var so = new SerializedObject(target);
+            var prop = so.FindProperty(fieldName);
+            if (prop == null)
+            {
+                Debug.LogError($"[SandboxSceneBuilder] {target.GetType().Name} has no field {fieldName}");
+                return;
+            }
+            prop.colorValue = value;
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
