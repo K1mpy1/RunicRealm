@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 53e44d8b19598dc4e822f2256d2d0fe7, type: 3}
+  m_Name: CharmConfig
+  m_EditorClassIdentifier: Assembly-CSharp::RunicRealm.CharmConfig
+  xpForFirstCharm: 7
+  xpRequirementGrowth: 1.18
+  choiceCount: 2
+  majorChance: 0.7
+  minCooldownMultiplier: 0.3
+  charms:
+  - {fileID: 11400000, guid: afac5166d74ce7c4f8bd0b59e52125b3, type: 2}
+  - {fileID: 11400000, guid: e65004e1892f1d5488af7d7fd00ca174, type: 2}
+  - {fileID: 11400000, guid: 34dd59fce11d66b4aafc89051d62129f, type: 2}
+  - {fileID: 11400000, guid: cf3adbb51e37c734a992198a336111b4, type: 2}
+  - {fileID: 11400000, guid: 41ac98ae70ff81449adeeb221044784b, type: 2}

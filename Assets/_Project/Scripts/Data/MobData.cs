@@ -43,6 +43,9 @@ namespace RunicRealm
         [Tooltip("Charm XP dropped on death")]
         [Min(0f)] public float charmXp = 1f;
 
+        [Tooltip("The drop is charmXp × (mob strength ^ this). 1 = XP grows as fast as the mob's strength, 0 = fixed XP")]
+        [Min(0f)] public float xpStrengthExponent = 1f;
+
         [Tooltip("Pickup object that carries the XP")]
         public XpOrb xpOrbPrefab;
     }

@@ -31,18 +31,31 @@ namespace RunicRealm
         private void OnEnable() => active.Add(this);
         private void OnDisable() => active.Remove(this);
 
-        public void Init(MobData data, Transform target)
+        /// <summary>Strength multiplier this mob was spawned with (scales HP and damage).</summary>
+        public float Strength { get; private set; } = 1f;
+
+        /// <param name="strength">Multiplier for HP and damage (wave growth); fixed for the mob's whole life.</param>
+        /// <param name="tint">Optional color, e.g. to tell waves apart.</param>
+        public void Init(MobData data, Transform target, float strength = 1f, Color? tint = null)
         {
             Data = data;
+            Strength = strength;
             transform.localScale = Vector3.one * data.size;
 
-            Health.Initialize(data.maxHealth, data.dodgeChance, data.damageResistance);
+            Health.Initialize(data.maxHealth * strength, data.dodgeChance, data.damageResistance);
             Health.Died += OnDied;
 
             // Behaviour components are optional: a mob gets only the ones on its prefab
             if (TryGetComponent(out ChaseMovement chase)) chase.Configure(target, data.moveSpeed);
             if (TryGetComponent(out ContactDamage contact))
-                contact.Configure(data.contactDamage, data.contactInterval, data.ignoresDodge, data.ignoresResistance);
+                contact.Configure(data.contactDamage * strength, data.contactInterval,
+                    data.ignoresDodge, data.ignoresResistance);
+
+            if (tint.HasValue && TryGetComponent(out SpriteRenderer sprite))
+            {
+                sprite.color = tint.Value;
+                if (TryGetComponent(out DamageFlash flash)) flash.SetBaseColor(tint.Value);
+            }
         }
 
         /// <summary>Up to <paramref name="count"/> living mobs within range, nearest first.</summary>
@@ -70,7 +83,8 @@ namespace RunicRealm
             if (Data.xpOrbPrefab != null && Data.charmXp > 0f)
             {
                 XpOrb orb = Instantiate(Data.xpOrbPrefab, transform.position, Quaternion.identity);
-                orb.Init(Data.charmXp);
+                // Stronger mobs (later waves) drop more XP
+                orb.Init(Data.charmXp * Mathf.Pow(Strength, Data.xpStrengthExponent));
             }
             Destroy(gameObject);
         }

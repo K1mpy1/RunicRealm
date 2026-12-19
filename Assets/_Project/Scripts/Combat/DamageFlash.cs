@@ -37,6 +37,13 @@ namespace RunicRealm
             health.Dodged -= OnDodged;
         }
 
+        /// <summary>Change the normal (non-flashing) color, e.g. when a mob gets its wave tint.</summary>
+        public void SetBaseColor(Color color)
+        {
+            baseColor = color;
+            sprite.color = color;
+        }
+
         private void OnDamaged(float amount) => Flash(hitColor);
         private void OnDodged() => Flash(dodgeColor);
 
