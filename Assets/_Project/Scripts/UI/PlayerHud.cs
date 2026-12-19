@@ -4,7 +4,7 @@ using UnityEngine.UI;
 namespace RunicRealm
 {
     /// <summary>
-    /// Shows the player's HP and charm XP as text. Updates only when they change (via events).
+    /// Shows the player's HP as text and the charm XP as a bar. Updates only when they change (via events).
     /// </summary>
     public class PlayerHud : MonoBehaviour
     {
@@ -12,7 +12,9 @@ namespace RunicRealm
         [SerializeField] private Text healthText;
 
         [SerializeField] private CharmExperience charmExperience;
-        [SerializeField] private Text xpText;
+
+        [Tooltip("Bar (Image type Filled, horizontal) showing the charm XP bar")]
+        [SerializeField] private Image xpFill;
 
         private void OnEnable()
         {
@@ -44,8 +46,8 @@ namespace RunicRealm
 
         private void RefreshXp()
         {
-            if (charmExperience == null || xpText == null) return;
-            xpText.text = $"XP {charmExperience.Current:0}";
+            if (charmExperience == null || xpFill == null) return;
+            xpFill.fillAmount = charmExperience.Fraction;
         }
     }
 }

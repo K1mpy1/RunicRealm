@@ -12,5 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e4ab4a4758607ad4aa772f4eaba303c4, type: 3}
   m_Name: TestFloor
   m_EditorClassIdentifier: Assembly-CSharp::RunicRealm.FloorData
-  arenaSize: {x: 150, y: 150}
+  arenaSize: {x: 100, y: 100}
   wallThickness: 2
+  waveConfig: {fileID: 11400000, guid: 5bad82a81e3e72842b79754adee014f1, type: 2}

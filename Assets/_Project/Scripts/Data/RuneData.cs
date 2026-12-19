@@ -10,6 +10,14 @@ namespace RunicRealm
         Aura      // always active
     }
 
+    /// <summary>Where a rune can be offered from (see RunePool).</summary>
+    public enum RuneCategory
+    {
+        Common,           // any floor, any character
+        FloorUnique,      // only on one floor
+        CharacterSpecial  // only on the floor of one character, with a higher weight
+    }
+
     /// <summary>
     /// Numbers of one rune level. Not every archetype uses every field
     /// (e.g. an aura ignores projectile fields and uses cooldown as its tick interval).
@@ -48,6 +56,20 @@ namespace RunicRealm
 
         [TextArea] public string description;
 
+        [Header("Pool")]
+        [Tooltip("Common = everywhere; FloorUnique = only on 'floor'; CharacterSpecial = only for 'character'")]
+        public RuneCategory category = RuneCategory.Common;
+
+        [Tooltip("FloorUnique only: the floor where this rune can be offered")]
+        public FloorData floor;
+
+        [Tooltip("CharacterSpecial only: the character whose floor offers this rune (with a higher weight)")]
+        public CharacterData character;
+
+        [Tooltip("Relative chance to be offered (1 = normal)")]
+        [Min(0.01f)] public float weight = 1f;
+
+        [Header("Behaviour")]
         [Tooltip("Prefab with a RuneBehaviour archetype component")]
         public RuneBehaviour behaviourPrefab;
 

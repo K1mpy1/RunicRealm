@@ -11,10 +11,14 @@ namespace RunicRealm
     {
             [Header("Arena")]
             [Tooltip("Size of the playable area inside the barriers, in units")]
-        public Vector2 arenaSize = new Vector2(150f, 150f);
+        public Vector2 arenaSize = new Vector2(100f, 100f);
 
         [Tooltip("Thickness of the barriers along the edges")]
         [Min(0.1f)]
         public float wallThickness = 2f;
+
+        [Header("Waves")]
+        [Tooltip("Waves of this floor")]
+        public WaveConfig waveConfig;
     }
 }

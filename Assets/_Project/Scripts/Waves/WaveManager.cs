@@ -1,0 +1,394 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace RunicRealm
+{
+    /// <summary>
+    /// Runs the waves of one floor:
+    /// - each wave spawns its mobs gradually;
+    /// - when nextWaveStartThreshold of a wave is killed, the next wave starts (waves overlap);
+    /// - when waveCompleteThreshold is killed, the wave is completed and a rune reward drops
+    ///   where the mob that closed it died;
+    /// - mobs still alive from a completed wave join the next wave but keep their own strength.
+    /// Place it on the floor's arena object (the arena center is this object's position).
+    /// </summary>
+    public class WaveManager : MonoBehaviour
+    {
+        [SerializeField] private FloorData floorData;
+        [SerializeField] private BalanceConfig balance;
+
+        [Tooltip("Who the mobs chase")]
+        [SerializeField] private Health player;
+
+        [Tooltip("Reward dropped when a wave is completed")]
+        [SerializeField] private RuneReward rewardPrefab;
+
+        [Tooltip("Level-wide wave counter (used for mob strength growth)")]
+        [SerializeField] private LevelProgress levelProgress;
+
+        /// <summary>Runtime state of one wave.</summary>
+        private class WaveRuntime
+        {
+            public int Number;
+            public WaveDefinition Definition;
+            public Queue<MobData> Pending;
+            public float Strength;
+            public float NextSpawnTime;
+
+            public int Planned;       // mobs this wave spawns itself
+            public int TransferredIn; // leftovers inherited from the previous wave
+            public int Killed;
+            public bool NextStarted;
+            public bool Completed;
+
+            /// <summary>Mobs this wave spawned itself that are still alive (leftovers included).</summary>
+            public int SpawnedAlive;
+
+            /// <summary>After completion: the wave that took over this wave's leftovers.</summary>
+            public WaveRuntime MergedInto;
+
+            public readonly List<Mob> Alive = new List<Mob>();
+            public int Total => Planned + TransferredIn;
+        }
+
+        private Vector2 lastPlayerPos;
+        private Vector2 playerVelocity;
+
+        private readonly List<WaveRuntime> waves = new List<WaveRuntime>();
+        private readonly Dictionary<Mob, WaveRuntime> owners = new Dictionary<Mob, WaveRuntime>();
+
+        private WaveConfig Config => floorData != null ? floorData.waveConfig : null;
+
+        public int WaveCount => Config != null ? Config.waves.Length : 0;
+
+        /// <summary>Number of the newest wave that has started (shown in the UI).</summary>
+        public int CurrentWave { get; private set; }
+
+        public int CompletedWaves { get; private set; }
+
+        public event Action<int> WaveStarted;
+        public event Action<int> WaveCompleted;
+        public event Action AllWavesCompleted;
+
+        private void Start()
+        {
+            if (Config == null || balance == null || player == null)
+            {
+                Debug.LogError("WaveManager: FloorData.waveConfig, BalanceConfig or player is not assigned", this);
+                enabled = false;
+                return;
+            }
+            lastPlayerPos = player.transform.position;
+            StartWave(1);
+        }
+
+        private void Update()
+        {
+            if (player.IsDead) return;
+            TrackPlayerVelocity();
+
+            // Gradual spawn: every active wave releases one mob per its spawn interval
+            for (int i = 0; i < waves.Count; i++)
+            {
+                WaveRuntime wave = waves[i];
+                if (wave.Pending.Count == 0 || Time.time < wave.NextSpawnTime) continue;
+
+                // Never more than maxAliveFraction of the wave's mobs on the field at once
+                int cap = Mathf.Max(1, Mathf.FloorToInt(wave.Planned * balance.maxAliveWaveFraction + 0.0001f));
+                if (wave.SpawnedAlive >= cap) continue;
+
+                wave.NextSpawnTime = Time.time + wave.Definition.spawnInterval;
+                Spawn(wave, wave.Pending.Dequeue());
+            }
+        }
+
+        private void StartWave(int number)
+        {
+            if (number < 1 || number > WaveCount || number <= CurrentWave) return;
+
+            WaveDefinition definition = Config.waves[number - 1];
+            List<MobData> mobs = BuildSpawnList(definition);
+
+            var wave = new WaveRuntime
+            {
+                Number = number,
+                Definition = definition,
+                Pending = new Queue<MobData>(mobs),
+                Planned = mobs.Count,
+                Strength = CalculateStrength(number),
+                NextSpawnTime = Time.time,
+            };
+            waves.Add(wave);
+            CurrentWave = number;
+            WaveStarted?.Invoke(number);
+
+            // An empty wave in the config completes immediately instead of blocking progress
+            if (wave.Planned == 0) CompleteWave(wave, player.transform.position);
+        }
+
+        /// <summary>Expands "mob × count" entries into one shuffled list, so mob types are mixed.</summary>
+        private static List<MobData> BuildSpawnList(WaveDefinition definition)
+        {
+            var list = new List<MobData>();
+            foreach (WaveEntry entry in definition.mobs)
+            {
+                if (entry.mob == null || entry.mob.prefab == null) continue;
+                for (int i = 0; i < entry.count; i++) list.Add(entry.mob);
+            }
+
+            for (int i = list.Count - 1; i > 0; i--)
+            {
+                int j = UnityEngine.Random.Range(0, i + 1);
+                (list[i], list[j]) = (list[j], list[i]);
+            }
+            return list;
+        }
+
+        /// <summary>strength = (1 + a)^(floorWave - 1) × (1 + b)^levelWavesCompleted</summary>
+        private float CalculateStrength(int waveNumber)
+        {
+            int levelWaves = levelProgress != null ? levelProgress.TotalWavesCompleted : CompletedWaves;
+            return Mathf.Pow(1f + balance.mobStrengthPerFloorWave, waveNumber - 1)
+                 * Mathf.Pow(1f + balance.mobStrengthPerLevelWave, levelWaves);
+        }
+
+        private void Spawn(WaveRuntime wave, MobData data)
+        {
+            Mob mob = Instantiate(data.prefab, PickSpawnPoint(), Quaternion.identity, transform);
+            mob.Init(data, player.transform, wave.Strength, wave.Definition.tint);
+
+            // A mob spawned after its wave was completed belongs to the wave that took over
+            WaveRuntime owner = Resolve(wave);
+            if (owner != wave) owner.TransferredIn++;
+            Assign(mob, owner);
+
+            wave.SpawnedAlive++;
+            mob.Health.Died += () =>
+            {
+                wave.SpawnedAlive--;
+                OnMobKilled(mob);
+            };
+        }
+
+        private void OnMobKilled(Mob mob)
+        {
+            if (!owners.TryGetValue(mob, out WaveRuntime wave)) return;
+
+            owners.Remove(mob);
+            wave.Alive.Remove(mob);
+            wave.Killed++;
+
+            if (!wave.NextStarted && wave.Killed >= Threshold(wave.Total, balance.nextWaveStartThreshold))
+            {
+                wave.NextStarted = true;
+                StartWave(wave.Number + 1);
+            }
+
+            if (!wave.Completed && wave.Killed >= Threshold(wave.Total, balance.waveCompleteThreshold))
+            {
+                CompleteWave(wave, mob.transform.position);
+            }
+        }
+
+        private void CompleteWave(WaveRuntime wave, Vector3 rewardPosition)
+        {
+            wave.Completed = true;
+            CompletedWaves++;
+            if (levelProgress != null) levelProgress.ReportWaveCompleted();
+
+            // The reward appears exactly where the mob that closed the wave died
+            if (rewardPrefab != null) Instantiate(rewardPrefab, rewardPosition, Quaternion.identity, transform);
+            else Debug.LogWarning("WaveManager: rewardPrefab is not assigned, no reward will drop", this);
+            Debug.Log($"[WaveManager] Wave {wave.Number} completed, reward at {rewardPosition}");
+
+            if (!wave.NextStarted)
+            {
+                wave.NextStarted = true;
+                StartWave(wave.Number + 1);
+            }
+
+            // Leftovers join the next wave (their strength stays as it was at spawn)
+            WaveRuntime next = waves.Find(w => w.Number == wave.Number + 1);
+            if (next != null)
+            {
+                wave.MergedInto = next;
+                foreach (Mob mob in wave.Alive)
+                {
+                    owners[mob] = next;
+                    next.Alive.Add(mob);
+                    next.TransferredIn++;
+                }
+                wave.Alive.Clear();
+            }
+
+            WaveCompleted?.Invoke(wave.Number);
+            if (CompletedWaves >= WaveCount) AllWavesCompleted?.Invoke();
+        }
+
+        /// <summary>How many kills out of total reach the fraction (at least 1).</summary>
+        private static int Threshold(int total, float fraction)
+        {
+            // Small epsilon: 20 × 0.95f is 18.9999… in float math, which would floor to 18
+            int needed = Mathf.FloorToInt(total * fraction + 0.0001f);
+            return Mathf.Clamp(needed, 1, Mathf.Max(1, total));
+        }
+
+        private void Assign(Mob mob, WaveRuntime wave)
+        {
+            owners[mob] = wave;
+            wave.Alive.Add(mob);
+        }
+
+        private static WaveRuntime Resolve(WaveRuntime wave)
+        {
+            while (wave.MergedInto != null) wave = wave.MergedInto;
+            return wave;
+        }
+
+        /// <summary>
+        /// Picks the emptiest side of the player (fewest mobs). If there are almost no mobs,
+        /// picks the side the player is heading to instead.
+        /// </summary>
+        private Vector2 PickSpawnPoint()
+        {
+            Vector2 playerPos = player.transform.position;
+            int sectors = Mathf.Max(3, Config.sectorCount);
+            float step = 360f / sectors;
+
+            int[] counts = new int[sectors];
+            int total = 0;
+            foreach (Mob mob in owners.Keys)
+            {
+                if (mob == null) continue;
+                Vector2 offset = (Vector2)mob.transform.position - playerPos;
+                if (offset.sqrMagnitude < 0.0001f) continue;
+                int sector = SectorOf(offset, step, sectors);
+                counts[sector]++;
+                total++;
+            }
+
+            float angle = -1f;
+            bool fewMobs = total <= Config.fewMobsThreshold;
+            if (fewMobs && playerVelocity.sqrMagnitude > 0.01f)
+            {
+                // Almost no mobs: spawn ahead of the player, with a bit of spread
+                float heading = Mathf.Atan2(playerVelocity.y, playerVelocity.x) * Mathf.Rad2Deg;
+                float spread = Config.headingSpreadDegrees;
+                angle = heading + UnityEngine.Random.Range(-spread, spread);
+            }
+            else
+            {
+                // Emptiest sector; ties are broken randomly. Sectors facing a wall are skipped.
+                int best = int.MaxValue;
+                var candidates = new List<int>();
+                for (int s = 0; s < sectors; s++)
+                {
+                    float center = (s + 0.5f) * step;
+                    if (!IsInsideArena(playerPos + Direction(center) * OffscreenDistance(playerPos, Direction(center)))) continue;
+                    if (counts[s] < best) { best = counts[s]; candidates.Clear(); }
+                    if (counts[s] == best) candidates.Add(s);
+                }
+
+                if (candidates.Count > 0)
+                {
+                    int chosen = candidates[UnityEngine.Random.Range(0, candidates.Count)];
+                    angle = (chosen + UnityEngine.Random.value) * step;
+                }
+            }
+
+            if (angle < 0f) angle = UnityEngine.Random.value * 360f; // everything blocked: any direction
+
+            // Near a wall the clamped point can end up on screen: retry other directions a few times
+            Vector2 point = playerPos;
+            for (int attempt = 0; attempt < 8; attempt++)
+            {
+                Vector2 direction = Direction(angle);
+                float distance = OffscreenDistance(playerPos, direction)
+                               + UnityEngine.Random.Range(0f, Config.offscreenDepth);
+                point = ClampToArena(playerPos + direction * distance);
+                if (!IsVisible(point)) break;
+                angle = UnityEngine.Random.value * 360f;
+            }
+            return point;
+        }
+
+        private Vector2 ClampToArena(Vector2 point)
+        {
+            Vector2 arenaCenter = transform.position;
+            Vector2 half = floorData.arenaSize / 2f - Vector2.one * Config.edgeMargin;
+            point.x = Mathf.Clamp(point.x, arenaCenter.x - half.x, arenaCenter.x + half.x);
+            point.y = Mathf.Clamp(point.y, arenaCenter.y - half.y, arenaCenter.y + half.y);
+            return point;
+        }
+
+        /// <summary>Half size of the visible area in world units (falls back to the old ring if no camera).</summary>
+        private bool TryGetViewHalfSize(out Vector2 center, out Vector2 half)
+        {
+            Camera cam = Camera.main;
+            if (cam == null || !cam.orthographic)
+            {
+                center = Vector2.zero;
+                half = Vector2.zero;
+                return false;
+            }
+            center = cam.transform.position;
+            half = new Vector2(cam.orthographicSize * cam.aspect, cam.orthographicSize);
+            return true;
+        }
+
+        /// <summary>Distance from the player along direction until the point is off screen (+ margin).</summary>
+        private float OffscreenDistance(Vector2 playerPos, Vector2 direction)
+        {
+            if (!TryGetViewHalfSize(out Vector2 camCenter, out Vector2 half))
+                return Config.maxSpawnDistance;
+
+            half += Vector2.one * Config.offscreenMargin;
+            Vector2 offset = playerPos - camCenter;
+            float tx = Mathf.Abs(direction.x) > 0.0001f
+                ? (half.x - Mathf.Sign(direction.x) * offset.x) / Mathf.Abs(direction.x) : float.MaxValue;
+            float ty = Mathf.Abs(direction.y) > 0.0001f
+                ? (half.y - Mathf.Sign(direction.y) * offset.y) / Mathf.Abs(direction.y) : float.MaxValue;
+            return Mathf.Max(0f, Mathf.Min(tx, ty));
+        }
+
+        private bool IsVisible(Vector2 point)
+        {
+            if (!TryGetViewHalfSize(out Vector2 camCenter, out Vector2 half)) return false;
+            Vector2 d = point - camCenter;
+            return Mathf.Abs(d.x) < half.x && Mathf.Abs(d.y) < half.y;
+        }
+
+        private static Vector2 Direction(float degrees)
+        {
+            float rad = degrees * Mathf.Deg2Rad;
+            return new Vector2(Mathf.Cos(rad), Mathf.Sin(rad));
+        }
+
+        private static int SectorOf(Vector2 offset, float step, int sectors)
+        {
+            float angle = Mathf.Atan2(offset.y, offset.x) * Mathf.Rad2Deg;
+            if (angle < 0f) angle += 360f;
+            return Mathf.Min(sectors - 1, (int)(angle / step));
+        }
+
+        private bool IsInsideArena(Vector2 point)
+        {
+            Vector2 center = transform.position;
+            Vector2 half = floorData.arenaSize / 2f - Vector2.one * Config.edgeMargin;
+            return Mathf.Abs(point.x - center.x) <= half.x && Mathf.Abs(point.y - center.y) <= half.y;
+        }
+
+        /// <summary>Smoothed player velocity, measured from position changes.</summary>
+        private void TrackPlayerVelocity()
+        {
+            Vector2 pos = player.transform.position;
+            if (Time.deltaTime > 0f)
+            {
+                Vector2 instant = (pos - lastPlayerPos) / Time.deltaTime;
+                playerVelocity = Vector2.Lerp(playerVelocity, instant, 1f - Mathf.Exp(-8f * Time.deltaTime));
+            }
+            lastPlayerPos = pos;
+        }
+    }
+}

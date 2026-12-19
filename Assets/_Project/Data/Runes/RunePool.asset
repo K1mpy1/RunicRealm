@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 10c5ff81b1311db4194f22d9cc3ad65b, type: 3}
+  m_Name: RunePool
+  m_EditorClassIdentifier: Assembly-CSharp::RunicRealm.RunePool
+  runes:
+  - {fileID: 11400000, guid: e68317c614122654790a66a20dc80c09, type: 2}
+  - {fileID: 11400000, guid: b0289e7f4ac060b459d0e4b1853d52b4, type: 2}
+  - {fileID: 11400000, guid: 57623956d11882543897c5a38e967c31, type: 2}
+  choiceCount: 3
+  characterSpecialWeightMultiplier: 3
