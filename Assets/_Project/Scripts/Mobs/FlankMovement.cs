@@ -3,17 +3,19 @@ using UnityEngine;
 namespace RunicRealm
 {
     /// <summary>
-    /// Flanker behaviour, two phases:
+    /// Flanker behaviour, three phases:
     /// - Flanking: keeps away from other mobs and circles the player (at flankDistance) to the side opposite
     ///   the crowd of mobs; when it gets there (or after maxFlankSeconds) it attacks. No crowd = attacks at once.
-    /// - Attacking: runs at the player with a limited turn speed (can be sidestepped). Every hit (ContactDamage)
-    ///   resets the timer, so it keeps biting while it connects; giveUpSeconds without a hit — back to flanking.
+    /// - Attacking: charges in a straight line at the point where the player stood, and a bit past it (can be
+    ///   sidestepped). Ends after ONE hit, at the end of the line, or after giveUpSeconds.
+    /// - Retreating: backs off to flankDistance for retreatSeconds, then flanks again.
+    /// Touching the player hurts only during the attack phase.
     /// Reusable movement component; configured by Mob.Init(). Needs ContactDamage on the same object.
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D))]
     public class FlankMovement : MonoBehaviour
     {
-        private enum Phase { Flanking, Attacking }
+        private enum Phase { Flanking, Attacking, Retreating }
 
         [Tooltip("How often the crowd center is recalculated, seconds")]
         [Min(0.05f)] [SerializeField] private float crowdUpdateInterval = 0.25f;
@@ -28,12 +30,14 @@ namespace RunicRealm
 
         private Phase phase = Phase.Flanking;
         private float phaseTime;         // seconds in the current phase (own time: stops with the floor)
-        private float sinceHit;          // attack: seconds since the attack started or the last hit
+        private float retreatSide = 1f;  // which way it circles while retreating
         private bool hasCrowd;
         private Vector2 crowdCenter;
         private Vector2 avoidPush;
         private float crowdTimer;
-        private Vector2 heading;
+        private Vector2 heading;         // attack direction
+        private Vector2 attackStart;
+        private float attackLength;
         private Color normalColor;
         private bool colorSaved;
 
@@ -43,6 +47,7 @@ namespace RunicRealm
             body.gravityScale = 0f;
             body.freezeRotation = true;
             contact = GetComponent<ContactDamage>();
+            if (contact != null) contact.Suspended = true; // only the attack phase deals damage
             sprite = GetComponent<SpriteRenderer>();
             flash = GetComponent<DamageFlash>();
         }
@@ -60,8 +65,7 @@ namespace RunicRealm
 
         private void OnHit()
         {
-            sinceHit = 0f;
-            if (phase == Phase.Flanking) SetPhase(Phase.Attacking); // bumped into the player while circling
+            if (phase == Phase.Attacking) SetPhase(Phase.Retreating); // one hit per attack
         }
 
         private void FixedUpdate()
@@ -89,7 +93,8 @@ namespace RunicRealm
             }
 
             if (phase == Phase.Flanking) Flank();
-            else Attack(dt);
+            else if (phase == Phase.Attacking) Attack();
+            else Retreat();
         }
 
         // ---------- Flanking ----------
@@ -121,9 +126,15 @@ namespace RunicRealm
                 return;
             }
 
-            // Circle around the player (the short way) while holding flankDistance, so it never cuts through
+            Circle(fromPlayer, Mathf.Sign(delta)); // the short way
+        }
+
+        /// <summary>Circles around the player while holding flankDistance, so it never cuts through them.</summary>
+        private void Circle(Vector2 fromPlayer, float side)
+        {
+            float distance = fromPlayer.magnitude;
             Vector2 radial = fromPlayer / distance;
-            Vector2 tangent = new Vector2(-radial.y, radial.x) * Mathf.Sign(delta);
+            Vector2 tangent = new Vector2(-radial.y, radial.x) * side;
             float radiusError = (settings.flankDistance - distance) / settings.flankDistance; // + = too close
             Vector2 direction = tangent + radial * Mathf.Clamp(radiusError * 2f, -1f, 1f) + avoidPush;
 
@@ -166,36 +177,49 @@ namespace RunicRealm
 
         // ---------- Attacking ----------
 
-        private void Attack(float dt)
+        private void Attack()
         {
-            sinceHit += dt;
-            if (sinceHit >= settings.giveUpSeconds)
+            // The direction is fixed when the attack starts (SetPhase): no homing
+            float travelled = Vector2.Dot(body.position - attackStart, heading);
+            if (travelled >= attackLength || phaseTime >= settings.giveUpSeconds)
             {
-                SetPhase(Phase.Flanking); // missed, or stopped connecting: go around again
+                SetPhase(Phase.Retreating); // missed
+                return;
+            }
+            body.linearVelocity = heading * (speed * settings.attackSpeedMultiplier);
+        }
+
+        // ---------- Retreating ----------
+
+        private void Retreat()
+        {
+            if (phaseTime >= settings.retreatSeconds)
+            {
+                SetPhase(Phase.Flanking);
                 return;
             }
 
-            Vector2 toPlayer = (Vector2)target.position - body.position;
-            if (toPlayer.sqrMagnitude > 0.0001f)
-            {
-                // Limited turning: a sidestep can make it miss
-                Vector2 wanted = toPlayer.normalized;
-                float maxStep = settings.attackTurnSpeed * Mathf.Deg2Rad * dt;
-                heading = Vector3.RotateTowards(heading, wanted, maxStep, 0f);
-            }
-            body.linearVelocity = heading * (speed * settings.attackSpeedMultiplier);
+            Vector2 fromPlayer = body.position - (Vector2)target.position;
+            if (fromPlayer.sqrMagnitude < 0.01f) fromPlayer = -heading;
+
+            // Straight away from the player first, then circle at flankDistance until the pause is over
+            if (fromPlayer.magnitude < settings.flankDistance * 0.8f) body.linearVelocity = fromPlayer.normalized * speed;
+            else Circle(fromPlayer, retreatSide);
         }
 
         private void SetPhase(Phase next)
         {
             phase = next;
             phaseTime = 0f;
+            if (contact != null) contact.Suspended = next != Phase.Attacking;
+            if (next == Phase.Retreating) retreatSide = Random.value < 0.5f ? -1f : 1f;
 
             if (next == Phase.Attacking)
             {
-                sinceHit = 0f;
                 Vector2 toPlayer = (Vector2)target.position - body.position;
                 heading = toPlayer.sqrMagnitude > 0.0001f ? toPlayer.normalized : Vector2.right;
+                attackStart = body.position;
+                attackLength = toPlayer.magnitude + settings.attackOvershoot;
             }
             ShowPhase(next == Phase.Attacking);
         }

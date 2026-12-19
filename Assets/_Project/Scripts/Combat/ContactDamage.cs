@@ -17,6 +17,9 @@ namespace RunicRealm
         private bool ignoresResistance;
         private float nextHitTime;
 
+        /// <summary>While true, touching the target deals no damage (e.g. a flanker between its attacks).</summary>
+        public bool Suspended { get; set; }
+
         /// <summary>Fired every time the mob reaches the target with a hit (also when the hit is dodged).</summary>
         public event System.Action HitTarget;
 
@@ -31,7 +34,7 @@ namespace RunicRealm
         // Stay (not Enter): a mob pressed against the player keeps hitting every interval
         private void OnCollisionStay2D(Collision2D collision)
         {
-            if (Time.time < nextHitTime) return;
+            if (Suspended || Time.time < nextHitTime) return;
             if (!collision.gameObject.CompareTag(targetTag)) return;
             if (!collision.gameObject.TryGetComponent(out Health target)) return;
 

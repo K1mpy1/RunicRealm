@@ -6,7 +6,7 @@ namespace RunicRealm
 {
     /// <summary>
     /// Runs the waves of one floor:
-    /// - each wave spawns its mobs gradually;
+    /// - each wave spawns its mobs gradually, in groups (several mobs at once, each in its own place);
     /// - when nextWaveStartThreshold of a wave is killed, the next wave starts (waves overlap);
     /// - when rewardThreshold is killed, the rune reward drops where that last mob died;
     /// - when waveCompleteThreshold is killed, the wave is completed (counters, transitions, boss);
@@ -35,6 +35,8 @@ namespace RunicRealm
             public WaveDefinition Definition;
             public Queue<MobData> Pending;
             public float NextSpawnTime;
+            public int GroupsSpawned;
+            public int NextGroupSize; // rolled in advance: the group waits until there is room for all of it
 
             public int Planned;       // mobs this wave spawns itself
             public int TransferredIn; // leftovers inherited from the previous wave
@@ -89,6 +91,9 @@ namespace RunicRealm
         private float bossSpawnAt = -1f;
         private readonly Queue<MobData> escortPending = new Queue<MobData>();
         private float nextEscortTime;
+
+        /// <summary>Directions (degrees around the player) already used by the group being spawned.</summary>
+        private readonly List<float> groupAngles = new List<float>();
         private float bossStrength = 1f;
 
         private void Start()
@@ -109,18 +114,25 @@ namespace RunicRealm
             floorTime += Time.deltaTime; // the floor's own clock: it does not run while the floor is frozen
             TrackPlayerVelocity();
 
-            // Gradual spawn: every active wave releases one mob per its spawn interval
+            // Gradual spawn: every active wave releases one group of mobs per interval
             for (int i = 0; i < waves.Count; i++)
             {
                 WaveRuntime wave = waves[i];
                 if (wave.Pending.Count == 0 || floorTime < wave.NextSpawnTime) continue;
 
-                // Never more than maxAliveFraction of the wave's mobs on the field at once
+                // Never more than maxAliveWaveFraction of the wave's mobs on the field at once
                 int cap = Mathf.Max(1, Mathf.FloorToInt(wave.Planned * balance.maxAliveWaveFraction + 0.0001f));
-                if (wave.SpawnedAlive >= cap) continue;
+                int size = Mathf.Min(wave.NextGroupSize, wave.Pending.Count, cap);
 
-                wave.NextSpawnTime = floorTime + wave.Definition.spawnInterval;
-                Spawn(wave, wave.Pending.Dequeue());
+                // Dead mobs are not replaced one by one: wait until the whole group fits under the limit
+                if (wave.SpawnedAlive + size > cap) continue;
+
+                wave.NextSpawnTime = floorTime + Config.GroupInterval(wave.Number);
+                wave.GroupsSpawned++;
+                wave.NextGroupSize = Config.RollGroupSize(wave.Number, wave.GroupsSpawned);
+
+                groupAngles.Clear();
+                for (int n = 0; n < size; n++) Spawn(wave, wave.Pending.Dequeue(), PickSpawnPoint());
             }
 
             UpdateBossStage();
@@ -131,7 +143,7 @@ namespace RunicRealm
             if (number < 1 || number > WaveCount || number <= CurrentWave) return;
 
             WaveDefinition definition = Config.waves[number - 1];
-            List<MobData> mobs = BuildSpawnList(definition);
+            List<MobData> mobs = BuildSpawnList(definition, Config.firstBasicMobs);
 
             var wave = new WaveRuntime
             {
@@ -140,6 +152,7 @@ namespace RunicRealm
                 Pending = new Queue<MobData>(mobs),
                 Planned = mobs.Count,
                 NextSpawnTime = floorTime,
+                NextGroupSize = Config.RollGroupSize(number, 0),
             };
             waves.Add(wave);
             CurrentWave = number;
@@ -149,8 +162,8 @@ namespace RunicRealm
             if (wave.Planned == 0) CompleteWave(wave, player.transform.position);
         }
 
-        /// <summary>Expands "mob × count" entries into one shuffled list, so mob types are mixed.</summary>
-        private static List<MobData> BuildSpawnList(WaveDefinition definition)
+        /// <summary>Expands "mob × count" entries into one shuffled list; the first few are always the wave's basic (first) type.</summary>
+        private static List<MobData> BuildSpawnList(WaveDefinition definition, int firstBasicMobs)
         {
             var list = new List<MobData>();
             foreach (WaveEntry entry in definition.mobs)
@@ -164,6 +177,15 @@ namespace RunicRealm
                 int j = UnityEngine.Random.Range(0, i + 1);
                 (list[i], list[j]) = (list[j], list[i]);
             }
+
+            // Swap basic mobs to the front of the shuffled list
+            MobData basic = definition.mobs.Find(e => e.mob != null && e.mob.prefab != null).mob;
+            for (int i = 0; i < firstBasicMobs && i < list.Count; i++)
+            {
+                int found = list.IndexOf(basic, i);
+                if (found < 0) break;
+                (list[i], list[found]) = (list[found], list[i]);
+            }
             return list;
         }
 
@@ -173,9 +195,9 @@ namespace RunicRealm
         /// <summary>Strength multiplier mobs of the newest started wave get if they spawned right now.</summary>
         public float CurrentStrength => balance != null ? balance.MobStrength(Mathf.Max(1, CurrentWave), LevelWaves) : 1f;
 
-        private void Spawn(WaveRuntime wave, MobData data)
+        private void Spawn(WaveRuntime wave, MobData data, Vector2 position)
         {
-            Mob mob = Instantiate(data.prefab, PickSpawnPoint(), Quaternion.identity, transform);
+            Mob mob = Instantiate(data.prefab, position, Quaternion.identity, transform);
             // Strength is fixed when the mob spawns: (1 + a)^floorWave × (1 + b)^levelWaves, so mobs that spawn
             // after the player returns from another floor already include the waves cleared meanwhile
             float strength = balance.MobStrength(wave.Number, LevelWaves);
@@ -296,19 +318,25 @@ namespace RunicRealm
                 SpawnBoss();
             }
 
-            // The escort trickles in after the boss
+            // The escort comes in groups after the boss
             if (Boss != null && escortPending.Count > 0 && floorTime >= nextEscortTime)
             {
-                nextEscortTime = floorTime + Config.bossEscortInterval;
-                MobData data = escortPending.Dequeue();
-                Mob escort = Instantiate(data.prefab, PickSpawnPoint(), Quaternion.identity, transform);
-                escort.Init(data, player.transform, bossStrength, null, balance.MobHealthFactor(bossStrength));
+                nextEscortTime = floorTime + Config.GroupInterval(WaveCount + 1);
+                int size = Mathf.Min(Config.RollGroupSize(WaveCount + 1, 0), escortPending.Count);
+                groupAngles.Clear();
+                for (int n = 0; n < size; n++)
+                {
+                    MobData data = escortPending.Dequeue();
+                    Mob escort = Instantiate(data.prefab, PickSpawnPoint(), Quaternion.identity, transform);
+                    escort.Init(data, player.transform, bossStrength, null, balance.MobHealthFactor(bossStrength));
+                }
             }
         }
 
         private void SpawnBoss()
         {
             MobData data = Config.boss;
+            groupAngles.Clear();
             Boss = Instantiate(data.prefab, PickSpawnPoint(), Quaternion.identity, transform);
             Boss.Init(data, player.transform, bossStrength, null, balance.MobHealthFactor(bossStrength));
             nextEscortTime = floorTime;
@@ -350,7 +378,7 @@ namespace RunicRealm
 
         /// <summary>
         /// Picks the emptiest side of the player (fewest mobs). If there are almost no mobs,
-        /// picks the side the player is heading to instead.
+        /// picks the side the player is heading to instead. Mobs of one group get different sides (groupAngles).
         /// </summary>
         private Vector2 PickSpawnPoint()
         {
@@ -372,24 +400,29 @@ namespace RunicRealm
 
             float angle = -1f;
             bool fewMobs = total <= Config.fewMobsThreshold;
-            if (fewMobs && playerVelocity.sqrMagnitude > 0.01f)
+            if (fewMobs && groupAngles.Count == 0 && playerVelocity.sqrMagnitude > 0.01f)
             {
                 // Almost no mobs: spawn ahead of the player, with a bit of spread
                 float heading = Mathf.Atan2(playerVelocity.y, playerVelocity.x) * Mathf.Rad2Deg;
                 float spread = Config.headingSpreadDegrees;
-                angle = heading + UnityEngine.Random.Range(-spread, spread);
+                angle = Mathf.Repeat(heading + UnityEngine.Random.Range(-spread, spread), 360f); // negative = "no direction" below
             }
             else
             {
                 // Emptiest sector; ties are broken randomly. Sectors facing a wall are skipped.
-                int best = int.MaxValue;
+                // Sides already taken by this group are skipped too, unless nothing else is left.
                 var candidates = new List<int>();
-                for (int s = 0; s < sectors; s++)
+                for (int pass = 0; pass < 2 && candidates.Count == 0; pass++)
                 {
-                    float center = (s + 0.5f) * step;
-                    if (!IsInsideArena(playerPos + Direction(center) * OffscreenDistance(playerPos, Direction(center)))) continue;
-                    if (counts[s] < best) { best = counts[s]; candidates.Clear(); }
-                    if (counts[s] == best) candidates.Add(s);
+                    int best = int.MaxValue;
+                    for (int s = 0; s < sectors; s++)
+                    {
+                        float center = (s + 0.5f) * step;
+                        if (pass == 0 && IsTakenByGroup(center)) continue;
+                        if (!IsInsideArena(playerPos + Direction(center) * OffscreenDistance(playerPos, Direction(center)))) continue;
+                        if (counts[s] < best) { best = counts[s]; candidates.Clear(); }
+                        if (counts[s] == best) candidates.Add(s);
+                    }
                 }
 
                 if (candidates.Count > 0)
@@ -412,7 +445,17 @@ namespace RunicRealm
                 if (!IsVisible(point)) break;
                 angle = UnityEngine.Random.value * 360f;
             }
+            groupAngles.Add(angle);
             return point;
+        }
+
+        private bool IsTakenByGroup(float angle)
+        {
+            foreach (float used in groupAngles)
+            {
+                if (Mathf.Abs(Mathf.DeltaAngle(used, angle)) < Config.groupSpacingDegrees) return true;
+            }
+            return false;
         }
 
         private Vector2 ClampToArena(Vector2 point)
