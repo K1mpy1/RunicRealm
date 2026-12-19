@@ -16,4 +16,4 @@ MonoBehaviour:
   description: All runes cover a bigger area.
   type: 1
   group: 0
-  bonusPerPick: 0.15
+  bonusPerPick: 0.06

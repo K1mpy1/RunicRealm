@@ -27,6 +27,7 @@ namespace RunicRealm
 
         private CharmExperience collector;
         private Transform destination;
+        private float multiplier = 1f;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() => active.Clear();
@@ -37,9 +38,11 @@ namespace RunicRealm
         public void Init(float amount) => Amount = amount;
 
         /// <summary>Start flying to the character; the XP goes into the shared bar on arrival.</summary>
-        public void Attract(CharmExperience target, Transform destination)
+        /// <param name="xpMultiplier">The collecting character's charm XP gain stat.</param>
+        public void Attract(CharmExperience target, Transform destination, float xpMultiplier = 1f)
         {
             collector = target;
+            multiplier = xpMultiplier;
             this.destination = destination;
         }
 
@@ -52,7 +55,7 @@ namespace RunicRealm
 
             if ((transform.position - targetPos).sqrMagnitude <= collectDistance * collectDistance)
             {
-                collector.Add(Amount);
+                collector.Add(Amount * multiplier);
                 Destroy(gameObject);
             }
         }

@@ -1,0 +1,52 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c4bc3f9579ef56c48b160de7a6a1581c, type: 3}
+  m_Name: Special_StoneRing
+  m_EditorClassIdentifier: Assembly-CSharp::RunicRealm.RuneData
+  displayName: Stone Ring
+  description: "\u041E\u0441\u043E\u0431\u0430\u044F \u0440\u0443\u043D\u0430 \u041D\u0438\u0436\u043D\u0435\u0433\u043E \u0433\u0435\u0440\u043E\u044F: \u0448\u0438\u0440\u043E\u043A\u043E\u0435 \u043A\u0430\u043C\u0435\u043D\u043D\u043E\u0435 \u043A\u043E\u043B\u044C\u0446\u043E \u0432\u043E\u043A\u0440\u0443\u0433."
+  category: 2
+  floor: {fileID: 0}
+  weight: 1
+  behaviourPrefab: {fileID: 1122647013510443208, guid: 7d257885549be52419e1a33444b079b1, type: 3}
+  maxLevel: 5
+  levels:
+  - cooldown: 0.6
+    damage: 6
+    range: 0
+    radius: 3.5
+    projectileSpeed: 0
+    projectileCount: 1
+  - cooldown: 0.6
+    damage: 7
+    range: 0
+    radius: 4
+    projectileSpeed: 0
+    projectileCount: 1
+  - cooldown: 0.6
+    damage: 9
+    range: 0
+    radius: 4.5
+    projectileSpeed: 0
+    projectileCount: 1
+  - cooldown: 0.55
+    damage: 11
+    range: 0
+    radius: 5
+    projectileSpeed: 0
+    projectileCount: 1
+  - cooldown: 0.5
+    damage: 14
+    range: 0
+    radius: 5.5
+    projectileSpeed: 0
+    projectileCount: 1

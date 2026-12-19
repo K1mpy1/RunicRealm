@@ -3,7 +3,7 @@ using UnityEngine;
 namespace RunicRealm
 {
     /// <summary>
-    /// Pulls in XP orbs that come within the character's pickup radius (from CharacterData).
+    /// Pulls in XP orbs that come within the character's pickup radius (CharacterStats).
     /// The orb then flies to the character and adds its XP to CharmExperience.
     /// </summary>
     [RequireComponent(typeof(PlayerController))]
@@ -14,7 +14,7 @@ namespace RunicRealm
 
         private PlayerController player;
 
-        public float Radius => player.Data != null ? player.Data.pickupRadius : 0f;
+        public float Radius => player != null && player.Stats != null ? player.Stats.Get(StatType.PickupRadius) : 0f;
 
         private void Awake()
         {
@@ -31,7 +31,7 @@ namespace RunicRealm
             foreach (XpOrb orb in XpOrb.Active)
             {
                 if (orb.IsAttracted) continue;
-                if (((Vector2)orb.transform.position - position).sqrMagnitude <= radiusSqr) orb.Attract(experience, transform);
+                if (((Vector2)orb.transform.position - position).sqrMagnitude <= radiusSqr) orb.Attract(experience, transform, player.Stats.Get(StatType.CharmXpGain));
             }
         }
 

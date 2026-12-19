@@ -1,0 +1,61 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3dc7db59b870bc64bb2804a48ab8abeb, type: 3}
+  m_Name: High_Flash_Fire
+  m_EditorClassIdentifier: Assembly-CSharp::RunicRealm.MobData
+  displayName: 'High: Flash (fire)'
+  prefab: {fileID: 2669658434158152592, guid: d245197a0fcc7ca4ab3e5fb25eab387e, type: 3}
+  size: 0.75
+  color: {r: 1, g: 0.5, b: 0.2, a: 1}
+  maxHealth: 25
+  dodgeChance: 0
+  damageResistance: 0
+  moveSpeed: 0
+  contactDamage: 12
+  contactInterval: 0.75
+  ignoresDodge: 1
+  ignoresResistance: 1
+  zigzag:
+    angleDegrees: 0
+    legSeconds: 1
+    turnSpeed: 600
+  dash:
+    dashInterval: 4
+    aimSeconds: 2
+    aimLockSeconds: 0.35
+    dashSpeed: 24
+    overshoot: 3
+    aimLineWidth: 0.12
+    aimColor: {r: 1, g: 0.5, b: 0.2, a: 0.75}
+  shooter:
+    projectilePrefab: {fileID: 0}
+    fireInterval: 1.5
+    bulletSpeed: 9
+    bulletDamage: 8
+    bulletLifetime: 4
+    maxFireDistance: 15
+  trail:
+    type: 1
+    zonePrefab: {fileID: 6177610421397278199, guid: 503329040fe83204baf76208c41e5d92, type: 3}
+    color: {r: 1, g: 0.5, b: 0.2, a: 0.5}
+    lifetime: 3
+    spacing: 0.9
+    radius: 0.8
+    damagePerSecond: 8
+    instantDamage: 15
+    stunSeconds: 1
+    slowFactor: 0.5
+    damageMultiplier: 0.6
+    effectDuration: 2
+  charmXp: 3
+  xpStrengthExponent: 1
+  xpOrbPrefab: {fileID: 1156417803885383954, guid: ef8e15953f432c24a9b954053a9684af, type: 3}

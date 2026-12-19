@@ -15,7 +15,7 @@ namespace RunicRealm
     {
         Common,           // any floor, any character
         FloorUnique,      // only on one floor
-        CharacterSpecial  // only on the floor of one character, with a higher weight
+        CharacterSpecial  // only on the floor of a character that lists it (CharacterData.specialRunes), with a higher weight
     }
 
     /// <summary>
@@ -57,14 +57,11 @@ namespace RunicRealm
         [TextArea] public string description;
 
         [Header("Pool")]
-        [Tooltip("Common = everywhere; FloorUnique = only on 'floor'; CharacterSpecial = only for 'character'")]
+        [Tooltip("Common = everywhere; FloorUnique = only on 'floor'; CharacterSpecial = only on the floor of a character that lists it in CharacterData.specialRunes")]
         public RuneCategory category = RuneCategory.Common;
 
         [Tooltip("FloorUnique only: the floor where this rune can be offered")]
         public FloorData floor;
-
-        [Tooltip("CharacterSpecial only: the character whose floor offers this rune (with a higher weight)")]
-        public CharacterData character;
 
         [Tooltip("Relative chance to be offered (1 = normal)")]
         [Min(0.01f)] public float weight = 1f;

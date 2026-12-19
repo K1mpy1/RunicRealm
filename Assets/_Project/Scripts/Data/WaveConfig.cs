@@ -32,8 +32,18 @@ namespace RunicRealm
     [CreateAssetMenu(fileName = "WaveConfig", menuName = "RunicRealm/Wave Config")]
     public class WaveConfig : ScriptableObject
     {
-        [Tooltip("Waves in order; element 0 = wave 1. The last one is meant for the boss (not implemented yet)")]
+        [Tooltip("Waves in order; element 0 = wave 1. The boss comes after the last one")]
         public WaveDefinition[] waves = Array.Empty<WaveDefinition>();
+
+        [Header("Boss (after the last wave)")]
+        [Tooltip("The floor's boss. Empty = the floor has no boss")]
+        public MobData boss;
+
+        [Tooltip("Mobs that come with the boss (\"boss with a crowd\")")]
+        public List<WaveEntry> bossEscort = new List<WaveEntry>();
+
+        [Tooltip("Seconds between escort spawns")]
+        [Min(0.05f)] public float bossEscortInterval = 0.4f;
 
         [Header("Spawn placement")]
         [Tooltip("Mobs appear just outside the visible screen. Extra distance beyond the screen edge:")]

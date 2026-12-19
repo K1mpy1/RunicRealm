@@ -1,0 +1,142 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c487ab896d4a3e94ba77cc336466d11a, type: 3}
+  m_Name: MidWaves
+  m_EditorClassIdentifier: Assembly-CSharp::RunicRealm.WaveConfig
+  waves:
+  - mobs:
+    - mob: {fileID: 11400000, guid: a27b164ea1f7b134a837e44e0e91d92c, type: 2}
+      count: 32
+    - mob: {fileID: 11400000, guid: 87d502aadd95c6444a437ca3dcddd7a0, type: 2}
+      count: 4
+    - mob: {fileID: 11400000, guid: 6208cab6fba4eea4386d7c068e288720, type: 2}
+      count: 4
+    spawnInterval: 0.22
+    tint: {r: 1, g: 1, b: 1, a: 1}
+  - mobs:
+    - mob: {fileID: 11400000, guid: a27b164ea1f7b134a837e44e0e91d92c, type: 2}
+      count: 36
+    - mob: {fileID: 11400000, guid: 87d502aadd95c6444a437ca3dcddd7a0, type: 2}
+      count: 7
+    - mob: {fileID: 11400000, guid: 6208cab6fba4eea4386d7c068e288720, type: 2}
+      count: 5
+    - mob: {fileID: 11400000, guid: 05d2614bf38d82e43872095654b46710, type: 2}
+      count: 1
+    spawnInterval: 0.22
+    tint: {r: 0.65, g: 0.65, b: 0.72, a: 1}
+  - mobs:
+    - mob: {fileID: 11400000, guid: a27b164ea1f7b134a837e44e0e91d92c, type: 2}
+      count: 40
+    - mob: {fileID: 11400000, guid: 87d502aadd95c6444a437ca3dcddd7a0, type: 2}
+      count: 10
+    - mob: {fileID: 11400000, guid: 6208cab6fba4eea4386d7c068e288720, type: 2}
+      count: 6
+    - mob: {fileID: 11400000, guid: 05d2614bf38d82e43872095654b46710, type: 2}
+      count: 2
+    spawnInterval: 0.22
+    tint: {r: 1, g: 1, b: 1, a: 1}
+  - mobs:
+    - mob: {fileID: 11400000, guid: a27b164ea1f7b134a837e44e0e91d92c, type: 2}
+      count: 44
+    - mob: {fileID: 11400000, guid: 87d502aadd95c6444a437ca3dcddd7a0, type: 2}
+      count: 13
+    - mob: {fileID: 11400000, guid: 6208cab6fba4eea4386d7c068e288720, type: 2}
+      count: 7
+    - mob: {fileID: 11400000, guid: 05d2614bf38d82e43872095654b46710, type: 2}
+      count: 2
+    spawnInterval: 0.22
+    tint: {r: 0.65, g: 0.65, b: 0.72, a: 1}
+  - mobs:
+    - mob: {fileID: 11400000, guid: a27b164ea1f7b134a837e44e0e91d92c, type: 2}
+      count: 48
+    - mob: {fileID: 11400000, guid: 87d502aadd95c6444a437ca3dcddd7a0, type: 2}
+      count: 16
+    - mob: {fileID: 11400000, guid: 6208cab6fba4eea4386d7c068e288720, type: 2}
+      count: 8
+    - mob: {fileID: 11400000, guid: 05d2614bf38d82e43872095654b46710, type: 2}
+      count: 3
+    spawnInterval: 0.22
+    tint: {r: 1, g: 1, b: 1, a: 1}
+  - mobs:
+    - mob: {fileID: 11400000, guid: a27b164ea1f7b134a837e44e0e91d92c, type: 2}
+      count: 52
+    - mob: {fileID: 11400000, guid: 87d502aadd95c6444a437ca3dcddd7a0, type: 2}
+      count: 19
+    - mob: {fileID: 11400000, guid: 6208cab6fba4eea4386d7c068e288720, type: 2}
+      count: 9
+    - mob: {fileID: 11400000, guid: 05d2614bf38d82e43872095654b46710, type: 2}
+      count: 3
+    spawnInterval: 0.22
+    tint: {r: 0.65, g: 0.65, b: 0.72, a: 1}
+  - mobs:
+    - mob: {fileID: 11400000, guid: a27b164ea1f7b134a837e44e0e91d92c, type: 2}
+      count: 56
+    - mob: {fileID: 11400000, guid: 87d502aadd95c6444a437ca3dcddd7a0, type: 2}
+      count: 22
+    - mob: {fileID: 11400000, guid: 6208cab6fba4eea4386d7c068e288720, type: 2}
+      count: 10
+    - mob: {fileID: 11400000, guid: 05d2614bf38d82e43872095654b46710, type: 2}
+      count: 4
+    spawnInterval: 0.22
+    tint: {r: 1, g: 1, b: 1, a: 1}
+  - mobs:
+    - mob: {fileID: 11400000, guid: a27b164ea1f7b134a837e44e0e91d92c, type: 2}
+      count: 60
+    - mob: {fileID: 11400000, guid: 87d502aadd95c6444a437ca3dcddd7a0, type: 2}
+      count: 25
+    - mob: {fileID: 11400000, guid: 6208cab6fba4eea4386d7c068e288720, type: 2}
+      count: 11
+    - mob: {fileID: 11400000, guid: 05d2614bf38d82e43872095654b46710, type: 2}
+      count: 4
+    spawnInterval: 0.22
+    tint: {r: 0.65, g: 0.65, b: 0.72, a: 1}
+  - mobs:
+    - mob: {fileID: 11400000, guid: a27b164ea1f7b134a837e44e0e91d92c, type: 2}
+      count: 64
+    - mob: {fileID: 11400000, guid: 87d502aadd95c6444a437ca3dcddd7a0, type: 2}
+      count: 28
+    - mob: {fileID: 11400000, guid: 6208cab6fba4eea4386d7c068e288720, type: 2}
+      count: 12
+    - mob: {fileID: 11400000, guid: 05d2614bf38d82e43872095654b46710, type: 2}
+      count: 5
+    spawnInterval: 0.22
+    tint: {r: 1, g: 1, b: 1, a: 1}
+  - mobs:
+    - mob: {fileID: 11400000, guid: a27b164ea1f7b134a837e44e0e91d92c, type: 2}
+      count: 68
+    - mob: {fileID: 11400000, guid: 87d502aadd95c6444a437ca3dcddd7a0, type: 2}
+      count: 31
+    - mob: {fileID: 11400000, guid: 6208cab6fba4eea4386d7c068e288720, type: 2}
+      count: 13
+    - mob: {fileID: 11400000, guid: 05d2614bf38d82e43872095654b46710, type: 2}
+      count: 5
+    spawnInterval: 0.22
+    tint: {r: 0.65, g: 0.65, b: 0.72, a: 1}
+  boss: {fileID: 11400000, guid: ba19d43b41f35934393c0f706dc60c0c, type: 2}
+  bossEscort:
+  - mob: {fileID: 11400000, guid: a27b164ea1f7b134a837e44e0e91d92c, type: 2}
+    count: 50
+  - mob: {fileID: 11400000, guid: 87d502aadd95c6444a437ca3dcddd7a0, type: 2}
+    count: 14
+  - mob: {fileID: 11400000, guid: 6208cab6fba4eea4386d7c068e288720, type: 2}
+    count: 10
+  - mob: {fileID: 11400000, guid: 05d2614bf38d82e43872095654b46710, type: 2}
+    count: 4
+  bossEscortInterval: 0.22
+  offscreenMargin: 2
+  offscreenDepth: 3
+  minSpawnDistance: 12
+  maxSpawnDistance: 18
+  sectorCount: 12
+  fewMobsThreshold: 2
+  headingSpreadDegrees: 25
+  edgeMargin: 2

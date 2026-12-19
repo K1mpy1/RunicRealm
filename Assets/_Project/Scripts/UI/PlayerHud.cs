@@ -45,9 +45,9 @@ namespace RunicRealm
 
         private void SetPlayer(Health newPlayer)
         {
-            if (player != null) player.Damaged -= OnDamaged;
+            if (player != null) { player.Damaged -= OnDamaged; player.Healed -= OnDamaged; }
             player = newPlayer;
-            if (player != null) player.Damaged += OnDamaged;
+            if (player != null) { player.Damaged += OnDamaged; player.Healed += OnDamaged; }
             RefreshHealth();
         }
 
@@ -57,7 +57,17 @@ namespace RunicRealm
         private void RefreshHealth()
         {
             if (player == null || healthText == null) return;
-            healthText.text = $"HP {Mathf.CeilToInt(player.Current)} / {Mathf.CeilToInt(player.Max)}";
+            string hp = $"HP {Mathf.CeilToInt(player.Current)} / {Mathf.CeilToInt(player.Max)}";
+
+            // Who you control and whether their class buff works on this floor
+            if (player.TryGetComponent(out CharacterStats stats) && stats.Data != null)
+            {
+                string buff = stats.ClassBuffActive
+                    ? "<color=#7CFC9A>баф класса активен</color>"
+                    : "<color=#999999>баф класса не действует</color>";
+                hp = $"{stats.Data.displayName} ({stats.Data.characterClass}) · {buff}\n{hp}";
+            }
+            healthText.text = hp;
         }
 
         private void RefreshXp()

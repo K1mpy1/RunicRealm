@@ -16,4 +16,4 @@ MonoBehaviour:
   description: Charm XP fills the bar faster.
   type: 4
   group: 1
-  bonusPerPick: 0.25
+  bonusPerPick: 0.1

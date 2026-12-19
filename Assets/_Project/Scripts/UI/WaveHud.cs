@@ -27,9 +27,11 @@ namespace RunicRealm
             bool allCompleted = waves.WaveCount > 0 && waves.CompletedWaves >= waves.WaveCount;
 
             // A floor that has not started its first wave yet is on wave 1
-            string text = allCompleted
-                ? $"{floorName}: все волны пройдены"
-                : $"{floorName} — Волна {Mathf.Max(1, waves.CurrentWave)} / {waves.WaveCount}";
+            string text;
+            if (waves.IsBossDefeated) text = $"{floorName}: босс повержен";
+            else if (waves.Boss != null) text = $"{floorName} — БОСС";
+            else if (allCompleted) text = $"{floorName}: все волны пройдены, идёт босс…";
+            else text = $"{floorName} — Волна {Mathf.Max(1, waves.CurrentWave)} / {waves.WaveCount}";
 
             if (text == lastText) return; // avoid rebuilding the UI text every frame
             lastText = text;

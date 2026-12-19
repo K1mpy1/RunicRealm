@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: CharmConfig
   m_EditorClassIdentifier: Assembly-CSharp::RunicRealm.CharmConfig
   xpForFirstCharm: 7
-  xpRequirementGrowth: 1.18
+  xpRequirementGrowth: 1.25
   choiceCount: 2
   majorChance: 0.7
   minCooldownMultiplier: 0.3

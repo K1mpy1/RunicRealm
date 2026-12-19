@@ -14,9 +14,12 @@ namespace RunicRealm
         [Tooltip("Prefab with a Mob component plus behaviour components (movement, attack)")]
         public Mob prefab;
 
-        [Tooltip("Uniform scale of the prefab (size scale: tiny → giant)")]
+        [Tooltip("Uniform scale of the prefab. Size scale used by the mob tables: tiny 0.5 · small 0.75 · medium 1 · large 1.4 · huge 1.9 · hefty 2.5 · giant 3.2")]
         [Min(0.05f)]
         public float size = 1f;
+
+        [Tooltip("Sprite color. The wave tint is multiplied into it, so the mob keeps its hue (e.g. the trail type of a Flash)")]
+        public Color color = Color.white;
 
         [Header("Survival")]
         [Min(1f)] public float maxHealth = 20f;
@@ -26,6 +29,9 @@ namespace RunicRealm
         [Header("Movement")]
         [Tooltip("Units per second")]
         [Min(0f)] public float moveSpeed = 4f;
+
+        [Tooltip("ChaseMovement: the mob stops coming closer than this and backs off (ranged mobs, mages). 0 = runs into the player")]
+        [Min(0f)] public float keepDistance = 0f;
 
         [Header("Contact attack")]
         [Min(0f)] public float contactDamage = 10f;
@@ -38,6 +44,31 @@ namespace RunicRealm
 
         [Tooltip("Attack ignores the player's damage resistance (High floor mobs)")]
         public bool ignoresResistance;
+
+        [Header("Behaviour (used only if the prefab has the matching component)")]
+        [Tooltip("ZigzagMovement")]
+        public ZigzagSettings zigzag = new ZigzagSettings();
+
+        [Tooltip("DashMovement")]
+        public DashSettings dash = new DashSettings();
+
+        [Tooltip("ShooterAttack")]
+        public ShooterSettings shooter = new ShooterSettings();
+
+        [Tooltip("TrailEmitter")]
+        public TrailSettings trail = new TrailSettings();
+
+        [Tooltip("SpellCasterAttack")]
+        public SpellSettings spell = new SpellSettings();
+
+        [Tooltip("FlankMovement")]
+        public FlankSettings flank = new FlankSettings();
+
+        [Tooltip("DeathRune")]
+        public DeathRuneSettings deathRune = new DeathRuneSettings();
+
+        [Tooltip("DeathSplit")]
+        public SplitSettings split = new SplitSettings();
 
         [Header("Drop")]
         [Tooltip("Charm XP dropped on death")]

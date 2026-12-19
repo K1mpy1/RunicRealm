@@ -17,6 +17,9 @@ namespace RunicRealm
         private bool ignoresResistance;
         private float nextHitTime;
 
+        /// <summary>Fired every time the mob reaches the target with a hit (also when the hit is dodged).</summary>
+        public event System.Action HitTarget;
+
         public void Configure(float damage, float interval, bool ignoresDodge, bool ignoresResistance)
         {
             this.damage = damage;
@@ -34,6 +37,7 @@ namespace RunicRealm
 
             target.TakeDamage(new DamageInfo(damage, ignoresDodge, ignoresResistance, gameObject));
             nextHitTime = Time.time + interval;
+            HitTarget?.Invoke();
         }
     }
 }

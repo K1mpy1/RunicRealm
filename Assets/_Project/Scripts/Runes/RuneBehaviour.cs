@@ -25,7 +25,23 @@ namespace RunicRealm
             get
             {
                 RuneLevelStats stats = Data.GetLevel(Level);
-                return charms != null ? charms.Apply(stats) : stats;
+                if (charms != null) stats = charms.Apply(stats);
+
+                if (Owner != null)
+                {
+                    // The carrier's magic stats (base, class buff, later artifacts) scale every rune
+                    if (Owner.TryGetComponent(out CharacterStats character))
+                    {
+                        stats.damage *= character.Get(StatType.Damage);
+                        stats.cooldown = Mathf.Max(0.05f, stats.cooldown * character.Get(StatType.Cooldown));
+                        stats.radius *= character.Get(StatType.AreaRadius);
+                        stats.range *= character.Get(StatType.Range);
+                    }
+
+                    // Debuffs on the carrier (e.g. the Void trail) weaken every rune
+                    if (Owner.TryGetComponent(out StatusEffects status)) stats.damage *= status.DamageMultiplier;
+                }
+                return stats;
             }
         }
 
@@ -62,6 +78,7 @@ namespace RunicRealm
         {
             Owner = owner;
             floor = null; // looked up again for the new parent
+            OnLevelChanged(); // the new carrier has other stats (e.g. aura radius)
         }
 
         private void OnDestroy()

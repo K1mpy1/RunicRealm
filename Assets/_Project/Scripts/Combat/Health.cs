@@ -22,6 +22,9 @@ namespace RunicRealm
         /// <summary>Fired after damage is applied; the argument is the final damage dealt.</summary>
         public event Action<float> Damaged;
 
+        /// <summary>Fired after HP is restored (regen, healing) or the max changes; the argument is the HP added.</summary>
+        public event Action<float> Healed;
+
         /// <summary>Fired when a hit was dodged.</summary>
         public event Action Dodged;
 
@@ -38,6 +41,30 @@ namespace RunicRealm
             DodgeChance = Mathf.Clamp01(dodgeChance);
             DamageResistance = Mathf.Clamp01(damageResistance);
             IsDead = false;
+        }
+
+        /// <summary>
+        /// Changes max HP and defenses without a full reset (stats changed mid-level, e.g. a buff or an artifact).
+        /// Keeps the same HP fraction, so a +20% HP buff does not leave the character "damaged".
+        /// </summary>
+        public void SetStats(float maxHealth, float dodgeChance, float damageResistance)
+        {
+            float fraction = Max > 0f ? Current / Max : 1f;
+            Max = Mathf.Max(1f, maxHealth);
+            if (!IsDead) Current = Max * fraction;
+            DodgeChance = Mathf.Clamp01(dodgeChance);
+            DamageResistance = Mathf.Clamp01(damageResistance);
+            Healed?.Invoke(0f);
+        }
+
+        /// <summary>Restores HP up to the max. Returns the HP actually restored.</summary>
+        public float Heal(float amount)
+        {
+            if (IsDead || amount <= 0f || Current >= Max) return 0f;
+            float before = Current;
+            Current = Mathf.Min(Max, Current + amount);
+            Healed?.Invoke(Current - before);
+            return Current - before;
         }
 
         /// <summary>Applies damage after dodge and resistance. Returns the damage actually dealt.</summary>
