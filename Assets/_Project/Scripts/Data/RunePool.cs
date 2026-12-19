@@ -64,6 +64,9 @@ namespace RunicRealm
             return result;
         }
 
+        private static bool IsSpecialOf(RuneData rune, CharacterData character) =>
+            character != null && character.specialRunes != null && character.specialRunes.Contains(rune);
+
         /// <summary>0 means "cannot be offered here".</summary>
         private float WeightOf(RuneData rune, FloorData floor, CharacterData character)
         {
@@ -72,10 +75,11 @@ namespace RunicRealm
                 case RuneCategory.FloorUnique:
                     return rune.floor != null && rune.floor == floor ? rune.weight : 0f;
                 case RuneCategory.CharacterSpecial:
-                    return rune.character != null && rune.character == character
-                        ? rune.weight * characterSpecialWeightMultiplier : 0f;
+                    // Offered only while the character who owns it is the one on this floor
+                    return IsSpecialOf(rune, character) ? rune.weight * characterSpecialWeightMultiplier : 0f;
                 default:
-                    return rune.weight;
+                    // A common rune that a character lists as special still gets the higher weight on their floor
+                    return IsSpecialOf(rune, character) ? rune.weight * characterSpecialWeightMultiplier : rune.weight;
             }
         }
     }

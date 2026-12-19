@@ -40,6 +40,7 @@ namespace RunicRealm
         /// <summary>Change the normal (non-flashing) color, e.g. when a mob gets its wave tint.</summary>
         public void SetBaseColor(Color color)
         {
+            if (sprite == null) sprite = GetComponent<SpriteRenderer>(); // may run before Awake
             baseColor = color;
             sprite.color = color;
         }

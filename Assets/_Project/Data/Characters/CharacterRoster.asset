@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 37d4e1ae7ee4c5e46bfed38ce1085b8d, type: 3}
+  m_Name: CharacterRoster
+  m_EditorClassIdentifier: Assembly-CSharp::RunicRealm.CharacterRoster
+  characters:
+  - character: {fileID: 11400000, guid: f3456d0c0ad651e43ba62a6916859a59, type: 2}
+    unlockedAtStart: 1
+  - character: {fileID: 11400000, guid: 019627b820abbe94aa941684c1febda4, type: 2}
+    unlockedAtStart: 1
+  - character: {fileID: 11400000, guid: b4b3a8a568d3efc4eb4882727c980215, type: 2}
+    unlockedAtStart: 1

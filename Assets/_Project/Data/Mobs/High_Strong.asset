@@ -1,0 +1,61 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3dc7db59b870bc64bb2804a48ab8abeb, type: 3}
+  m_Name: High_Strong
+  m_EditorClassIdentifier: Assembly-CSharp::RunicRealm.MobData
+  displayName: 'High: Main (strong)'
+  prefab: {fileID: 4180057893255988519, guid: 18f0d95174b5f5247a10eb64431ebb68, type: 3}
+  size: 1.4
+  color: {r: 1, g: 1, b: 1, a: 1}
+  maxHealth: 90
+  dodgeChance: 0
+  damageResistance: 0
+  moveSpeed: 8.5
+  contactDamage: 18
+  contactInterval: 0.75
+  ignoresDodge: 1
+  ignoresResistance: 1
+  zigzag:
+    angleDegrees: 35
+    legSeconds: 0.9
+    turnSpeed: 600
+  dash:
+    dashInterval: 4
+    aimSeconds: 2
+    aimLockSeconds: 0.35
+    dashSpeed: 24
+    overshoot: 3
+    aimLineWidth: 0.12
+    aimColor: {r: 1, g: 0.3, b: 0.3, a: 0.7}
+  shooter:
+    projectilePrefab: {fileID: 0}
+    fireInterval: 1.5
+    bulletSpeed: 9
+    bulletDamage: 8
+    bulletLifetime: 4
+    maxFireDistance: 15
+  trail:
+    type: 0
+    zonePrefab: {fileID: 0}
+    color: {r: 0.5, g: 0.8, b: 1, a: 0.45}
+    lifetime: 3
+    spacing: 0.9
+    radius: 0.8
+    damagePerSecond: 4
+    instantDamage: 15
+    stunSeconds: 1
+    slowFactor: 0.5
+    damageMultiplier: 0.6
+    effectDuration: 0.3
+  charmXp: 4
+  xpStrengthExponent: 1
+  xpOrbPrefab: {fileID: 1156417803885383954, guid: ef8e15953f432c24a9b954053a9684af, type: 3}

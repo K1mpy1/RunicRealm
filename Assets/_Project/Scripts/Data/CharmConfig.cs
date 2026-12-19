@@ -16,7 +16,7 @@ namespace RunicRealm
 
         [Tooltip("Each next fill needs this many times more XP than the previous one (1.18 = +18% per charm). " +
                  "Tuned against XP per wave: mob count and mob strength grow ~1.4× per wave, two charms per wave = 1.18² ≈ 1.4")]
-        [Min(1f)] public float xpRequirementGrowth = 1.18f;
+        [Min(1f)] public float xpRequirementGrowth = 1.25f;
 
         [Header("Choice")]
         [Tooltip("Options shown when the bar is full")]

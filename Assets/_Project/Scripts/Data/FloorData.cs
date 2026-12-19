@@ -3,7 +3,7 @@ using UnityEngine;
 namespace RunicRealm
 {
     /// <summary>
-    /// Floor data. For now only the arena size; waves, mobs and unique runes will be added later.
+    /// Floor data: which floor it is (tier), arena size, waves and the artifact type it drops more often.
     /// Created in the editor: Create → RunicRealm → Floor Data.
     /// </summary>
     [CreateAssetMenu(fileName = "FloorData", menuName = "RunicRealm/Floor Data")]
@@ -12,8 +12,14 @@ namespace RunicRealm
         [Tooltip("Floor name shown in the UI")]
         public string displayName = "New Floor";
 
+        [Tooltip("Low / Middle / High: decides which classes get their buff here")]
+        public FloorTier tier = FloorTier.Middle;
+
+        [Tooltip("Short description of the floor for the preparation screen")]
+        [TextArea] public string description;
+
         [Header("Arena")]
-            [Tooltip("Size of the playable area inside the barriers, in units")]
+        [Tooltip("Size of the playable area inside the barriers, in units")]
         public Vector2 arenaSize = new Vector2(100f, 100f);
 
         [Tooltip("Thickness of the barriers along the edges")]
@@ -23,5 +29,9 @@ namespace RunicRealm
         [Header("Waves")]
         [Tooltip("Waves of this floor")]
         public WaveConfig waveConfig;
+
+        [Header("Artifacts")]
+        [Tooltip("Artifact type that drops more often on this floor (None = neutral floor)")]
+        public ArtifactType bonusArtifactType = ArtifactType.None;
     }
 }

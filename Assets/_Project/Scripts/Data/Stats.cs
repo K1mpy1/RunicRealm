@@ -1,0 +1,191 @@
+using System;
+using UnityEngine;
+
+namespace RunicRealm
+{
+    /// <summary>Every character stat. Base values live in CharacterData; buffs and (later) artifacts modify them.</summary>
+    public enum StatType
+    {
+        // Survival
+        MaxHealth,
+        HealthRegen,       // HP per second
+        DamageResistance,  // 0..1, fraction of damage removed
+        // Agility
+        MoveSpeed,         // units per second
+        DodgeChance,       // 0..1
+        PickupRadius,      // units
+        // Magic (multipliers of every rune's numbers, 1 = unchanged)
+        Damage,
+        Cooldown,          // lower is better: 0.9 = runes recharge 10% faster
+        AreaRadius,
+        Range,
+        // Efficiency
+        CharmXpGain,       // multiplier of collected charm XP
+        Luck,              // not used yet (open question in CLAUDE.md)
+        ArtifactSpawnRate, // multiplier, used once artifacts exist
+    }
+
+    /// <summary>Which floor gives the character its class buff.</summary>
+    public enum CharacterClass
+    {
+        General, // the same buff on any floor
+        Upper,   // buffed on the High floor
+        Lower,   // buffed on the Low floor
+    }
+
+    public enum FloorTier
+    {
+        Low,
+        Middle,
+        High,
+    }
+
+    /// <summary>Artifact groups from CLAUDE.md. None = no bonus (used by floors).</summary>
+    public enum ArtifactType
+    {
+        None = -1,
+        Agility,    // speed, dodge, pickup radius
+        Survival,   // HP, regen, resistance
+        Magic,      // damage, cooldown, radius, range
+        Efficiency, // charm XP, luck, artifact spawn rate
+    }
+
+    public enum StatModifierKind
+    {
+        Flat,    // added to the base: +20 HP, +0.05 dodge
+        Percent, // percent of the result: 0.2 = +20%, -0.1 = -10%
+    }
+
+    /// <summary>One change of one stat. final = (base + Σ flat) × (1 + Σ percent).</summary>
+    [Serializable]
+    public struct StatModifier
+    {
+        public StatType stat;
+        public StatModifierKind kind;
+
+        [Tooltip("Flat: amount added. Percent: 0.2 = +20%")]
+        public float value;
+
+        public StatModifier(StatType stat, StatModifierKind kind, float value)
+        {
+            this.stat = stat;
+            this.kind = kind;
+            this.value = value;
+        }
+
+        public override string ToString()
+        {
+            string sign = value >= 0f ? "+" : "−";
+            float abs = Mathf.Abs(value);
+            return kind == StatModifierKind.Percent ? $"{StatNames.Of(stat)} {sign}{abs * 100f:0}%" : $"{StatNames.Of(stat)} {sign}{abs:0.##}";
+        }
+    }
+
+    /// <summary>Base values of all stats of a character.</summary>
+    [Serializable]
+    public class CharacterBaseStats
+    {
+        [Header("Survival")]
+        [Min(1f)] public float maxHealth = 100f;
+        [Tooltip("HP per second")]
+        [Min(0f)] public float healthRegen = 0f;
+        [Range(0f, 1f)] public float damageResistance = 0.1f;
+
+        [Header("Agility")]
+        [Tooltip("Units per second")]
+        [Min(0f)] public float moveSpeed = 8f;
+        [Range(0f, 1f)] public float dodgeChance = 0.1f;
+        [Tooltip("Radius within which charm XP is pulled in, units")]
+        [Min(0f)] public float pickupRadius = 1.5f;
+
+        [Header("Magic (multipliers of rune numbers, 1 = unchanged)")]
+        [Min(0f)] public float damage = 1f;
+        [Tooltip("Lower is better: 0.9 = runes recharge 10% faster")]
+        [Min(0.05f)] public float cooldown = 1f;
+        [Min(0f)] public float areaRadius = 1f;
+        [Min(0f)] public float range = 1f;
+
+        [Header("Efficiency")]
+        [Min(0f)] public float charmXpGain = 1f;
+        [Min(0f)] public float luck = 0f;
+        [Min(0f)] public float artifactSpawnRate = 1f;
+
+        public float Get(StatType stat)
+        {
+            switch (stat)
+            {
+                case StatType.MaxHealth: return maxHealth;
+                case StatType.HealthRegen: return healthRegen;
+                case StatType.DamageResistance: return damageResistance;
+                case StatType.MoveSpeed: return moveSpeed;
+                case StatType.DodgeChance: return dodgeChance;
+                case StatType.PickupRadius: return pickupRadius;
+                case StatType.Damage: return damage;
+                case StatType.Cooldown: return cooldown;
+                case StatType.AreaRadius: return areaRadius;
+                case StatType.Range: return range;
+                case StatType.CharmXpGain: return charmXpGain;
+                case StatType.Luck: return luck;
+                case StatType.ArtifactSpawnRate: return artifactSpawnRate;
+                default: return 0f;
+            }
+        }
+    }
+
+    /// <summary>Russian names for the UI.</summary>
+    public static class StatNames
+    {
+        public static string Of(StatType stat)
+        {
+            switch (stat)
+            {
+                case StatType.MaxHealth: return "HP";
+                case StatType.HealthRegen: return "Реген HP";
+                case StatType.DamageResistance: return "Сопротивление";
+                case StatType.MoveSpeed: return "Скорость";
+                case StatType.DodgeChance: return "Уклонение";
+                case StatType.PickupRadius: return "Радиус сбора";
+                case StatType.Damage: return "Урон";
+                case StatType.Cooldown: return "КД";
+                case StatType.AreaRadius: return "Радиус";
+                case StatType.Range: return "Дальность";
+                case StatType.CharmXpGain: return "Опыт чар";
+                case StatType.Luck: return "Удача";
+                case StatType.ArtifactSpawnRate: return "Появление артефактов";
+                default: return stat.ToString();
+            }
+        }
+
+        public static string Of(ArtifactType type)
+        {
+            switch (type)
+            {
+                case ArtifactType.Agility: return "Ловкость";
+                case ArtifactType.Survival: return "Выживаемость";
+                case ArtifactType.Magic: return "Магия";
+                case ArtifactType.Efficiency: return "Эффективность";
+                default: return "—";
+            }
+        }
+
+        public static string Of(CharacterClass cls)
+        {
+            switch (cls)
+            {
+                case CharacterClass.Upper: return "Upper (Высокий этаж)";
+                case CharacterClass.Lower: return "Lower (Низкий этаж)";
+                default: return "General (любой этаж)";
+            }
+        }
+
+        public static string Of(FloorTier tier)
+        {
+            switch (tier)
+            {
+                case FloorTier.Low: return "Низкий";
+                case FloorTier.High: return "Высокий";
+                default: return "Средний";
+            }
+        }
+    }
+}

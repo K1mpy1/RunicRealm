@@ -16,4 +16,4 @@ MonoBehaviour:
   description: All runes deal more damage.
   type: 0
   group: 0
-  bonusPerPick: 0.15
+  bonusPerPick: 0.06

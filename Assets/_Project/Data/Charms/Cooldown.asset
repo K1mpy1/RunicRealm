@@ -16,4 +16,4 @@ MonoBehaviour:
   description: All runes recharge faster.
   type: 3
   group: 1
-  bonusPerPick: 0.1
+  bonusPerPick: 0.04

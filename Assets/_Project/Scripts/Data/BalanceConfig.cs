@@ -13,7 +13,10 @@ namespace RunicRealm
         [Tooltip("Fraction of the current wave that must be killed before the next wave starts spawning")]
         [Range(0f, 1f)] public float nextWaveStartThreshold = 0.7f;
 
-        [Tooltip("Fraction of a wave that must be killed for it to count as completed (reward drops)")]
+        [Tooltip("Fraction of a wave that must be killed for its rune reward to drop")]
+        [Range(0f, 1f)] public float rewardThreshold = 0.7f;
+
+        [Tooltip("Fraction of a wave that must be killed for it to count as completed (wave counter, transitions, boss)")]
         [Range(0f, 1f)] public float waveCompleteThreshold = 0.95f;
 
         [Tooltip("Max fraction of one wave's mobs that may be alive at the same time (the rest spawn as others die)")]
@@ -38,9 +41,106 @@ namespace RunicRealm
 
         [Header("Mob strength: base × (1 + a)^floorWave × (1 + b)^levelWaves")]
         [Tooltip("a — growth per wave on this floor (should be larger than b)")]
-        [Min(0f)] public float mobStrengthPerFloorWave = 0.15f;
+        [Min(0f)] public float mobStrengthPerFloorWave = 0.2f;
 
         [Tooltip("b — growth per wave completed anywhere on the level")]
-        [Min(0f)] public float mobStrengthPerLevelWave = 0.05f;
+        [Min(0f)] public float mobStrengthPerLevelWave = 0.06f;
+
+        [Header("Mob health (on top of the strength above)")]
+        [Tooltip("All mob HP is multiplied by this")]
+        [Min(0.1f)] public float mobHealthMultiplier = 1.5f;
+
+        [Tooltip("Mob HP grows as strength ^ this (damage grows as strength ^ 1). Above 1 = HP grows faster than damage")]
+        [Min(0.5f)] public float mobHealthStrengthExponent = 1.3f;
+
+        [Header("Bosses")]
+        [Tooltip("Seconds after the last wave of a floor is completed before its boss appears")]
+        [Min(0f)] public float bossStageDelay = 3f;
+
+        [Tooltip("Bosses that must be killed (on different floors) to win the level")]
+        [Min(1)] public int bossesToWin = 2;
+
+        [Header("Artifact type odds: chance = weight / sum of weights")]
+        [Tooltip("Weight every artifact type has")]
+        [Min(0f)] public float artifactBaseWeight = 1f;
+
+        [Tooltip("Added to the weight of the floor's bonus artifact type")]
+        [Min(0f)] public float artifactFloorBonusWeight = 1f;
+
+        [Tooltip("Added to the weight of the type the player chose as the character's priority")]
+        [Min(0f)] public float artifactPriorityWeight = 1.5f;
+
+        /// <summary>
+        /// Chance of every artifact type (indexed by (int)ArtifactType) on a floor with the given bonus type
+        /// for a character with the given priority.
+        /// </summary>
+        public float[] ArtifactChances(ArtifactType floorBonus, ArtifactType priority)
+        {
+            var chances = new float[4];
+            float total = 0f;
+            for (int i = 0; i < chances.Length; i++)
+            {
+                float weight = artifactBaseWeight;
+                if ((int)floorBonus == i) weight += artifactFloorBonusWeight;
+                if ((int)priority == i) weight += artifactPriorityWeight;
+                chances[i] = weight;
+                total += weight;
+            }
+            for (int i = 0; i < chances.Length; i++) chances[i] = total > 0f ? chances[i] / total : 0.25f;
+            return chances;
+        }
+
+        [Header("Player power model (ONLY for the debug overlay and the balance check; the game does not read it)")]
+        [Tooltip("g — how much stronger the player gets per wave completed on any floor (runes, charms, artifacts in general)")]
+        [Min(0f)] public float playerPowerPerWave = 0.12f;
+
+        [Tooltip("e — extra power from things that only exist on their own floor (unique runes, the character's own runes, artifacts), " +
+                 "gained in full after 'floorExclusiveFullAtWave' waves on that floor")]
+        [Min(0f)] public float floorExclusiveBonus = 0.6f;
+
+        [Min(1)] public int floorExclusiveFullAtWave = 4;
+
+        [Tooltip("Player power / mob strength needed to clear a wave (0.85 = the player may be up to ~18% weaker than the mobs and still manage)")]
+        [Min(0.1f)] public float comfortRatio = 0.85f;
+
+        [Tooltip("The boss fight (after the last wave) counts as this many times stronger than one more normal wave")]
+        [Min(1f)] public float bossStrengthMultiplier = 1.5f;
+
+        [Tooltip("Normal waves per floor in the model (the boss comes after them)")]
+        [Min(1)] public int modelWavesPerFloor = 10;
+
+        [Tooltip("Index of the starting floor in the cycle Low, Middle, High")]
+        [Range(0, 2)] public int modelStartFloorIndex = 1;
+
+        /// <summary>
+        /// Mob strength multiplier: (1 + a)^(floorWave - 1) × (1 + b)^levelWaves.
+        /// Floor wave 1 is the base strength; levelWaves = waves completed on all floors together.
+        /// Applies to mob HP and damage.
+        /// </summary>
+        public float MobStrength(int floorWave, int levelWaves)
+        {
+            return BalanceModel.MobStrength(mobStrengthPerFloorWave, mobStrengthPerLevelWave, floorWave, levelWaves);
+        }
+
+        /// <summary>HP multiplier of a mob with this strength: mobHealthMultiplier × strength ^ mobHealthStrengthExponent.</summary>
+        public float MobHealthFactor(float strength) =>
+            mobHealthMultiplier * Mathf.Pow(Mathf.Max(0.01f, strength), mobHealthStrengthExponent);
+
+        /// <summary>Copy of the model numbers for BalanceModel / TwoFloorRuleChecker.</summary>
+        public BalanceParams ToParams() => new BalanceParams
+        {
+            mobGrowthPerFloorWave = mobStrengthPerFloorWave,
+            mobGrowthPerLevelWave = mobStrengthPerLevelWave,
+            playerGrowthPerWave = playerPowerPerWave,
+            floorExclusiveBonus = floorExclusiveBonus,
+            floorExclusiveFullAtWave = floorExclusiveFullAtWave,
+            comfortRatio = comfortRatio,
+            bossStrengthMultiplier = bossStrengthMultiplier,
+            wavesPerFloor = modelWavesPerFloor,
+            mirrorOpensAfterWaves = mirrorOpensAfterWaves,
+            startFloorIndex = modelStartFloorIndex,
+            // How hard a mob is ≈ HP × damage: the geometric mean of their growth exponents
+            difficultyExponent = (1f + mobHealthStrengthExponent) / 2f,
+        };
     }
 }

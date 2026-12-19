@@ -16,4 +16,4 @@ MonoBehaviour:
   description: All runes reach farther.
   type: 2
   group: 0
-  bonusPerPick: 0.15
+  bonusPerPick: 0.06

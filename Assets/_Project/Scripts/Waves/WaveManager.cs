@@ -8,9 +8,10 @@ namespace RunicRealm
     /// Runs the waves of one floor:
     /// - each wave spawns its mobs gradually;
     /// - when nextWaveStartThreshold of a wave is killed, the next wave starts (waves overlap);
-    /// - when waveCompleteThreshold is killed, the wave is completed and a rune reward drops
-    ///   where the mob that closed it died;
+    /// - when rewardThreshold is killed, the rune reward drops where that last mob died;
+    /// - when waveCompleteThreshold is killed, the wave is completed (counters, transitions, boss);
     /// - mobs still alive from a completed wave join the next wave but keep their own strength.
+    /// - after the last wave the floor's boss appears (with its escort); killing it is reported to LevelProgress.
     /// Place it on the floor's arena object (the arena center is this object's position).
     /// </summary>
     public class WaveManager : MonoBehaviour
@@ -33,13 +34,13 @@ namespace RunicRealm
             public int Number;
             public WaveDefinition Definition;
             public Queue<MobData> Pending;
-            public float Strength;
             public float NextSpawnTime;
 
             public int Planned;       // mobs this wave spawns itself
             public int TransferredIn; // leftovers inherited from the previous wave
             public int Killed;
             public bool NextStarted;
+            public bool RewardDropped;
             public bool Completed;
 
             /// <summary>Mobs this wave spawned itself that are still alive (leftovers included).</summary>
@@ -72,6 +73,24 @@ namespace RunicRealm
         public event Action<int> WaveCompleted;
         public event Action AllWavesCompleted;
 
+        /// <summary>Fired when the boss appears.</summary>
+        public event Action<Mob> BossSpawned;
+
+        /// <summary>Fired when the boss dies.</summary>
+        public event Action BossDefeated;
+
+        /// <summary>The floor's boss while it is alive.</summary>
+        public Mob Boss { get; private set; }
+
+        /// <summary>All waves are done and the boss is coming or fighting.</summary>
+        public bool BossStage { get; private set; }
+        public bool IsBossDefeated { get; private set; }
+
+        private float bossSpawnAt = -1f;
+        private readonly Queue<MobData> escortPending = new Queue<MobData>();
+        private float nextEscortTime;
+        private float bossStrength = 1f;
+
         private void Start()
         {
             if (Config == null || balance == null || player == null)
@@ -103,6 +122,8 @@ namespace RunicRealm
                 wave.NextSpawnTime = floorTime + wave.Definition.spawnInterval;
                 Spawn(wave, wave.Pending.Dequeue());
             }
+
+            UpdateBossStage();
         }
 
         private void StartWave(int number)
@@ -118,7 +139,6 @@ namespace RunicRealm
                 Definition = definition,
                 Pending = new Queue<MobData>(mobs),
                 Planned = mobs.Count,
-                Strength = CalculateStrength(number),
                 NextSpawnTime = floorTime,
             };
             waves.Add(wave);
@@ -147,18 +167,19 @@ namespace RunicRealm
             return list;
         }
 
-        /// <summary>strength = (1 + a)^(floorWave - 1) × (1 + b)^levelWavesCompleted</summary>
-        private float CalculateStrength(int waveNumber)
-        {
-            int levelWaves = levelProgress != null ? levelProgress.TotalWavesCompleted : CompletedWaves;
-            return Mathf.Pow(1f + balance.mobStrengthPerFloorWave, waveNumber - 1)
-                 * Mathf.Pow(1f + balance.mobStrengthPerLevelWave, levelWaves);
-        }
+        /// <summary>Waves completed on all floors together (the "b" part of mob strength).</summary>
+        public int LevelWaves => levelProgress != null ? levelProgress.TotalWavesCompleted : CompletedWaves;
+
+        /// <summary>Strength multiplier mobs of the newest started wave get if they spawned right now.</summary>
+        public float CurrentStrength => balance != null ? balance.MobStrength(Mathf.Max(1, CurrentWave), LevelWaves) : 1f;
 
         private void Spawn(WaveRuntime wave, MobData data)
         {
             Mob mob = Instantiate(data.prefab, PickSpawnPoint(), Quaternion.identity, transform);
-            mob.Init(data, player.transform, wave.Strength, wave.Definition.tint);
+            // Strength is fixed when the mob spawns: (1 + a)^floorWave × (1 + b)^levelWaves, so mobs that spawn
+            // after the player returns from another floor already include the waves cleared meanwhile
+            float strength = balance.MobStrength(wave.Number, LevelWaves);
+            mob.Init(data, player.transform, strength, wave.Definition.tint, balance.MobHealthFactor(strength));
 
             // A mob spawned after its wave was completed belongs to the wave that took over
             WaveRuntime owner = Resolve(wave);
@@ -187,10 +208,23 @@ namespace RunicRealm
                 StartWave(wave.Number + 1);
             }
 
+            if (wave.Killed >= Threshold(wave.Total, balance.rewardThreshold)) DropReward(wave, mob.transform.position);
+
             if (!wave.Completed && wave.Killed >= Threshold(wave.Total, balance.waveCompleteThreshold))
             {
                 CompleteWave(wave, mob.transform.position);
             }
+        }
+
+        /// <summary>Drops the wave's rune reward, once per wave.</summary>
+        private void DropReward(WaveRuntime wave, Vector3 position)
+        {
+            if (wave.RewardDropped) return;
+            wave.RewardDropped = true;
+
+            if (rewardPrefab != null) Instantiate(rewardPrefab, position, Quaternion.identity, transform);
+            else Debug.LogWarning("WaveManager: rewardPrefab is not assigned, no reward will drop", this);
+            Debug.Log($"[WaveManager] Wave {wave.Number} reward at {position}");
         }
 
         private void CompleteWave(WaveRuntime wave, Vector3 rewardPosition)
@@ -199,10 +233,9 @@ namespace RunicRealm
             CompletedWaves++;
             if (levelProgress != null) levelProgress.ReportWaveCompleted();
 
-            // The reward appears exactly where the mob that closed the wave died
-            if (rewardPrefab != null) Instantiate(rewardPrefab, rewardPosition, Quaternion.identity, transform);
-            else Debug.LogWarning("WaveManager: rewardPrefab is not assigned, no reward will drop", this);
-            Debug.Log($"[WaveManager] Wave {wave.Number} completed, reward at {rewardPosition}");
+            // Normally dropped earlier (rewardThreshold); a completed wave never ends without a reward
+            DropReward(wave, rewardPosition);
+            Debug.Log($"[WaveManager] Wave {wave.Number} completed");
 
             if (!wave.NextStarted)
             {
@@ -225,7 +258,74 @@ namespace RunicRealm
             }
 
             WaveCompleted?.Invoke(wave.Number);
-            if (CompletedWaves >= WaveCount) AllWavesCompleted?.Invoke();
+            if (CompletedWaves >= WaveCount && !BossStage)
+            {
+                AllWavesCompleted?.Invoke();
+                BeginBossStage();
+            }
+        }
+
+        // ---------- Boss ----------
+
+        private void BeginBossStage()
+        {
+            BossStage = true;
+            if (Config.boss == null || Config.boss.prefab == null)
+            {
+                Debug.Log("[WaveManager] All waves done; this floor has no boss", this);
+                return;
+            }
+
+            // The boss is one stage after the last wave: it uses the strength of wave (last + 1)
+            bossStrength = balance.MobStrength(WaveCount + 1, LevelWaves);
+            bossSpawnAt = floorTime + balance.bossStageDelay;
+
+            foreach (WaveEntry entry in Config.bossEscort)
+            {
+                if (entry.mob == null || entry.mob.prefab == null) continue;
+                for (int i = 0; i < entry.count; i++) escortPending.Enqueue(entry.mob);
+            }
+            Debug.Log($"[WaveManager] All waves done: the boss comes in {balance.bossStageDelay:0.#} s", this);
+        }
+
+        private void UpdateBossStage()
+        {
+            if (bossSpawnAt >= 0f && floorTime >= bossSpawnAt)
+            {
+                bossSpawnAt = -1f;
+                SpawnBoss();
+            }
+
+            // The escort trickles in after the boss
+            if (Boss != null && escortPending.Count > 0 && floorTime >= nextEscortTime)
+            {
+                nextEscortTime = floorTime + Config.bossEscortInterval;
+                MobData data = escortPending.Dequeue();
+                Mob escort = Instantiate(data.prefab, PickSpawnPoint(), Quaternion.identity, transform);
+                escort.Init(data, player.transform, bossStrength, null, balance.MobHealthFactor(bossStrength));
+            }
+        }
+
+        private void SpawnBoss()
+        {
+            MobData data = Config.boss;
+            Boss = Instantiate(data.prefab, PickSpawnPoint(), Quaternion.identity, transform);
+            Boss.Init(data, player.transform, bossStrength, null, balance.MobHealthFactor(bossStrength));
+            nextEscortTime = floorTime;
+
+            Mob boss = Boss;
+            boss.Health.Died += () => OnBossDied(boss.transform.position);
+            Debug.Log($"[WaveManager] Boss {data.displayName} appeared (strength ×{bossStrength:0.00})", this);
+            BossSpawned?.Invoke(boss);
+        }
+
+        private void OnBossDied(Vector3 position)
+        {
+            Boss = null;
+            IsBossDefeated = true;
+            if (rewardPrefab != null) Instantiate(rewardPrefab, position, Quaternion.identity, transform);
+            if (levelProgress != null) levelProgress.ReportBossKilled();
+            BossDefeated?.Invoke();
         }
 
         /// <summary>How many kills out of total reach the fraction (at least 1).</summary>

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEditor;
@@ -48,6 +49,23 @@ namespace RunicRealm.EditorTools
         private const string MobDataPath = MobsDataFolder + "/TestMob.asset";
         private const string WaveConfigPath = WavesFolder + "/TestWaves.asset";
         private const string BalancePath = BalanceFolder + "/BalanceConfig.asset";
+        private const string ZigzagMobPrefabPath = MobPrefabsFolder + "/ZigzagMob.prefab";
+        private const string ShooterMobPrefabPath = MobPrefabsFolder + "/ShooterMob.prefab";
+        private const string FlashMobPrefabPath = MobPrefabsFolder + "/FlashMob.prefab";
+        private const string EnemyBulletPrefabPath = ProjectilePrefabsFolder + "/EnemyBullet.prefab";
+        private const string TrailZonePrefabPath = ProjectilePrefabsFolder + "/TrailZone.prefab";
+        private const string SpellZonePrefabPath = ProjectilePrefabsFolder + "/SpellZone.prefab";
+        private const string CasterMobPrefabPath = MobPrefabsFolder + "/CasterMob.prefab";
+        private const string FlankerMobPrefabPath = MobPrefabsFolder + "/FlankerMob.prefab";
+        private const string RuneGiantPrefabPath = MobPrefabsFolder + "/RuneGiantMob.prefab";
+        private const string SplitterPrefabPath = MobPrefabsFolder + "/SplitterMob.prefab";
+        private const string RuneShardPrefabPath = ProjectilePrefabsFolder + "/RuneShard.prefab";
+        private const string MidBossPrefabPath = MobPrefabsFolder + "/BossMiddle.prefab";
+        private const string LowBossPrefabPath = MobPrefabsFolder + "/BossLow.prefab";
+        private const string HighBossPrefabPath = MobPrefabsFolder + "/BossHigh.prefab";
+        private const string LowWavesPath = WavesFolder + "/LowWaves.asset";
+        private const string MidWavesPath = WavesFolder + "/MidWaves.asset";
+        private const string HighWavesPath = WavesFolder + "/HighWaves.asset";
         private const string RewardPrefabPath = PickupPrefabsFolder + "/RuneReward.prefab";
         private const string XpOrbPrefabPath = PickupPrefabsFolder + "/XpOrb.prefab";
         private const string BoltProjectilePath = ProjectilePrefabsFolder + "/MagicBoltProjectile.prefab";
@@ -62,6 +80,11 @@ namespace RunicRealm.EditorTools
         private const string CharmsFolder = Root + "/Data/Charms";
         private const string CharmConfigPath = CharmsFolder + "/CharmConfig.asset";
         private const string ScenePath = ScenesFolder + "/Sandbox.unity";
+        private const string SetupScenePath = ScenesFolder + "/LevelSetup.unity";
+        private const string RosterPath = CharactersFolder + "/CharacterRoster.asset";
+        private const string SkyVolleyPath = RunesDataFolder + "/Special_SkyVolley.asset";
+        private const string StoneRingPath = RunesDataFolder + "/Special_StoneRing.asset";
+        private const string StormCallPath = RunesDataFolder + "/Special_StormCall.asset";
         private const string InputActionsPath = "Assets/Settings/InputSystem_Actions.inputactions";
 
         private const int SpritePixels = 64; // sprite texture size; PPU = 64 → sprite is 1×1 unit
@@ -119,11 +142,7 @@ namespace RunicRealm.EditorTools
 
             // Waves and balance
             EnsureAsset<BalanceConfig>(BalancePath, null);
-            var waveConfig = EnsureAsset<WaveConfig>(WaveConfigPath, w => FillTestWaves(w, mobData));
-            foreach (FloorData data in new[] { lowFloor, midFloor, highFloor })
-            {
-                if (data.waveConfig == null) { data.waveConfig = waveConfig; EditorUtility.SetDirty(data); }
-            }
+            var legacyWaves = EnsureAsset<WaveConfig>(WaveConfigPath, w => FillTestWaves(w, mobData));
             EnsureRewardPrefab(square);
             EnsureMirrorPrefab(square);
 
@@ -144,11 +163,11 @@ namespace RunicRealm.EditorTools
             // Charms: five modifiers + the config (XP bar growth, chances); the config is filled once on creation
             EnsureAsset<CharmConfig>(CharmConfigPath, c => c.charms.AddRange(new[]
             {
-                EnsureCharm("Damage", "Damage", "All runes deal more damage.", CharmType.Damage, CharmGroup.Major, 0.15f),
-                EnsureCharm("Radius", "Radius", "All runes cover a bigger area.", CharmType.Radius, CharmGroup.Major, 0.15f),
-                EnsureCharm("Range", "Range", "All runes reach farther.", CharmType.Range, CharmGroup.Major, 0.15f),
-                EnsureCharm("Cooldown", "Cooldown", "All runes recharge faster.", CharmType.Cooldown, CharmGroup.Minor, 0.10f),
-                EnsureCharm("CharmXp", "Charm XP", "Charm XP fills the bar faster.", CharmType.CharmXp, CharmGroup.Minor, 0.25f),
+                EnsureCharm("Damage", "Damage", "All runes deal more damage.", CharmType.Damage, CharmGroup.Major, 0.06f),
+                EnsureCharm("Radius", "Radius", "All runes cover a bigger area.", CharmType.Radius, CharmGroup.Major, 0.06f),
+                EnsureCharm("Range", "Range", "All runes reach farther.", CharmType.Range, CharmGroup.Major, 0.06f),
+                EnsureCharm("Cooldown", "Cooldown", "All runes recharge faster.", CharmType.Cooldown, CharmGroup.Minor, 0.04f),
+                EnsureCharm("CharmXp", "Charm XP", "Charm XP fills the bar faster.", CharmType.CharmXp, CharmGroup.Minor, 0.1f),
             }));
 
             // Link into assets that may already exist — only fill empty references, never overwrite tuned values
@@ -157,6 +176,56 @@ namespace RunicRealm.EditorTools
                 if (character.startingRune == null) { character.startingRune = boltData; EditorUtility.SetDirty(character); }
             }
             if (mobData.xpOrbPrefab == null) { mobData.xpOrbPrefab = xpOrb; EditorUtility.SetDirty(mobData); }
+
+            // Mobs and waves per floor (concepts in CLAUDE.md), with a boss after the last wave of every floor.
+            // Existing assets are kept (their numbers may be tuned); the floors switch from the old shared
+            // TestWaves to their own wave config only if they still point to it (or to nothing).
+            EnemyProjectile enemyBullet = EnsureEnemyBulletPrefab(circle);
+            TrailZone trailZone = EnsureTrailZonePrefab(circle);
+            Mob zigzagPrefab = EnsureZigzagMobPrefab(circle);
+            Mob shooterPrefab = EnsureShooterMobPrefab(circle);
+            Mob flashPrefab = EnsureFlashMobPrefab(circle);
+
+            HighMobs high = EnsureHighMobs(zigzagPrefab, shooterPrefab, flashPrefab, xpOrb, enemyBullet, trailZone);
+            FloorMobs floorMobs = EnsureFloorMobs(circle, mobPrefab, shooterPrefab, xpOrb, enemyBullet, trailZone);
+
+            // Wave configs are filled only on creation; menu RunicRealm → Reset All Floor Waves refills them
+            var lowWaves = EnsureAsset<WaveConfig>(LowWavesPath, w => FillLowWaves(w, floorMobs));
+            var midWaves = EnsureAsset<WaveConfig>(MidWavesPath, w => FillMidWaves(w, floorMobs));
+            var highWaves = EnsureAsset<WaveConfig>(HighWavesPath, w => FillHighWaves(w, high, floorMobs.highBoss));
+            // Old stub configs have no boss: replace their waves with the real tables
+            if (lowWaves.boss == null) { FillLowWaves(lowWaves, floorMobs); EditorUtility.SetDirty(lowWaves); }
+            if (midWaves.boss == null) { FillMidWaves(midWaves, floorMobs); EditorUtility.SetDirty(midWaves); }
+            if (highWaves.boss == null) { FillHighWaves(highWaves, high, floorMobs.highBoss); EditorUtility.SetDirty(highWaves); }
+            AssignWaves(lowFloor, lowWaves, legacyWaves);
+            AssignWaves(midFloor, midWaves, legacyWaves);
+            AssignWaves(highFloor, highWaves, legacyWaves);
+
+            // Floors: tier is the floor's identity and is always set; artifact bonus and description only when empty
+            SetupFloor(lowFloor, FloorTier.Low, ArtifactType.Magic, "Уникальные мобы: заклинатели, гиганты, делящиеся.");
+            SetupFloor(midFloor, FloorTier.Middle, ArtifactType.Survival, "Обычные мобы с хорошими статами.");
+            SetupFloor(highFloor, FloorTier.High, ArtifactType.Agility, "Быстрые хрупкие мобы, пробивают уклонение и сопротивление.");
+
+            // Starter characters (1 Upper, 1 Lower, 1 General) with their special runes; stub numbers are
+            // written only into characters that have no class buff and no special runes yet
+            var skyVolley = EnsureAsset<RuneData>(SkyVolleyPath, r => FillSkyVolley(r, boltRune));
+            var stoneRing = EnsureAsset<RuneData>(StoneRingPath, r => FillStoneRing(r, auraRune));
+            var stormCall = EnsureAsset<RuneData>(StormCallPath, r => FillStormCall(r, lightningRune));
+            SetupUpperHero(highCharacter, skyVolley);
+            SetupLowerHero(lowCharacter, stoneRing);
+            SetupGeneralHero(midCharacter, stormCall);
+
+            var pool = AssetDatabase.LoadAssetAtPath<RunePool>(RunePoolPath);
+            foreach (RuneData special in new[] { skyVolley, stoneRing, stormCall })
+            {
+                if (!pool.runes.Contains(special)) { pool.runes.Add(special); EditorUtility.SetDirty(pool); }
+            }
+
+            EnsureAsset<CharacterRoster>(RosterPath, r =>
+            {
+                foreach (CharacterData c in new[] { highCharacter, lowCharacter, midCharacter })
+                    r.characters.Add(new CharacterRoster.Entry { character = c, unlockedAtStart = true });
+            });
 
             AssetDatabase.SaveAssets();
 
@@ -176,6 +245,7 @@ namespace RunicRealm.EditorTools
             // The Level object: everything shared by the three floors (runes, charms, XP bar, wave counter)
             var level = new GameObject("Level");
             var levelProgress = level.AddComponent<LevelProgress>();
+            SetField(levelProgress, "balance", balance);
             var charms = level.AddComponent<CharmSystem>();
             SetField(charms, "config", charmConfig);
             var experience = level.AddComponent<CharmExperience>();
@@ -200,6 +270,10 @@ namespace RunicRealm.EditorTools
                 players[i] = floors[i].Character.GetComponent<Health>();
             }
 
+            // Puts the characters chosen on the preparation screen onto the floors (runs before everything else)
+            var applier = level.AddComponent<LevelLoadoutApplier>();
+            SetObjectArray(applier, "floors", floors);
+
             const int startIndex = 1; // the level starts on the Middle floor
             CameraFollow cameraFollow = CreateCamera(floors[startIndex].Character.transform);
 
@@ -212,14 +286,24 @@ namespace RunicRealm.EditorTools
             SetField(floorManager, "cameraFollow", cameraFollow);
             SetField(floorManager, "mirrorPrefab", AssetDatabase.LoadAssetAtPath<GameObject>(MirrorPrefabPath));
 
-            CreateUI(floorManager, players, experience, charms, runes, runePool, balance,
+            // Debug overlay with the mob strength of every floor (F3 shows / hides it)
+            var overlay = level.AddComponent<BalanceDebugOverlay>();
+            SetField(overlay, "floorManager", floorManager);
+            SetField(overlay, "levelProgress", levelProgress);
+            SetField(overlay, "balance", balance);
+
+            CreateUI(floorManager, players, experience, charms, runes, runePool, balance, levelProgress,
                 AssetDatabase.LoadAssetAtPath<Sprite>(TrianglePath), square);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
-            AddSceneToBuildSettings(ScenePath);
             AssetDatabase.SaveAssets();
 
-            Debug.Log($"[SandboxSceneBuilder] Done: {ScenePath}");
+            // The preparation screen is its own scene and comes first in the build
+            BuildSetupScene();
+            SetBuildScenes(SetupScenePath, ScenePath);
+            EditorSceneManager.OpenScene(ScenePath);
+
+            Debug.Log($"[SandboxSceneBuilder] Done: {SetupScenePath} (start here) and {ScenePath}");
         }
 
         // ---------- Scene objects ----------
@@ -367,16 +451,19 @@ namespace RunicRealm.EditorTools
             body.constraints = RigidbodyConstraints2D.FreezeRotation;
 
             go.AddComponent<Health>();
+            go.AddComponent<CharacterStats>(); // final stats: base + class buff (+ artifacts later)
+            go.AddComponent<StatusEffects>(); // slows, stuns and damage debuffs from mobs (High floor trails)
             go.AddComponent<DamageFlash>();
 
             var controller = go.AddComponent<PlayerController>();
             SetField(controller, "characterData", character);
             SetField(controller, "moveAction", FindMoveAction());
 
-            // The XP bar and the pickups feed the level's shared charm XP
-            var xpBar = go.AddComponent<UnitXpBar>();
-            SetField(xpBar, "squareSprite", square);
-            SetField(xpBar, "experience", experience);
+            // HP bar under the character; the charm XP is shown by the bar along the bottom of the screen
+            var hpBar = go.AddComponent<UnitHealthBar>();
+            SetField(hpBar, "squareSprite", square);
+
+            // Pickups feed the level's shared charm XP
             var collector = go.AddComponent<PickupCollector>();
             SetField(collector, "experience", experience);
 
@@ -572,7 +659,7 @@ namespace RunicRealm.EditorTools
         }
 
         private static void CreateUI(FloorManager floorManager, Health[] players, CharmExperience experience,
-            CharmSystem charms, RuneSystem runes, RunePool pool, BalanceConfig balance,
+            CharmSystem charms, RuneSystem runes, RunePool pool, BalanceConfig balance, LevelProgress levelProgress,
             Sprite arrowSprite, Sprite barSprite)
         {
             Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
@@ -625,11 +712,11 @@ namespace RunicRealm.EditorTools
             timerFill.raycastTarget = false;
 
             // HUD: HP text in the top-left corner
-            Text hpText = CreateText("HP Text", canvasGo.transform, font, 40, TextAnchor.UpperLeft);
+            Text hpText = CreateText("HP Text", canvasGo.transform, font, 32, TextAnchor.UpperLeft);
             var hpRect = hpText.rectTransform;
             hpRect.anchorMin = hpRect.anchorMax = hpRect.pivot = new Vector2(0f, 1f);
             hpRect.anchoredPosition = new Vector2(30f, -20f);
-            hpRect.sizeDelta = new Vector2(600f, 60f);
+            hpRect.sizeDelta = new Vector2(1100f, 90f); // two lines: character + class buff, then HP
 
             var hud = canvasGo.AddComponent<PlayerHud>();
             SetField(hud, "floorManager", floorManager);
@@ -726,17 +813,35 @@ namespace RunicRealm.EditorTools
             buttonGo.transform.SetParent(panel.transform, false);
             var buttonRect = buttonGo.GetComponent<RectTransform>();
             buttonRect.sizeDelta = new Vector2(360f, 90f);
-            buttonRect.anchoredPosition = new Vector2(0f, -60f);
+            buttonRect.anchoredPosition = new Vector2(-200f, -60f);
             buttonGo.GetComponent<Image>().color = new Color(0.45f, 0.35f, 0.3f);
 
             Text buttonText = CreateText("Text", buttonGo.transform, font, 44, TextAnchor.MiddleCenter);
             buttonText.text = "Заново";
             Stretch(buttonText.rectTransform);
 
+            // Back to the preparation screen (choose other characters)
+            var setupGo = new GameObject("Setup Button", typeof(RectTransform), typeof(Image), typeof(Button));
+            setupGo.transform.SetParent(panel.transform, false);
+            var setupRect = setupGo.GetComponent<RectTransform>();
+            setupRect.sizeDelta = new Vector2(360f, 90f);
+            setupRect.anchoredPosition = new Vector2(200f, -60f);
+            setupGo.GetComponent<Image>().color = new Color(0.3f, 0.38f, 0.5f);
+            Text setupText = CreateText("Text", setupGo.transform, font, 44, TextAnchor.MiddleCenter);
+            setupText.text = "Подготовка";
+            Stretch(setupText.rectTransform);
+
             var gameOver = canvasGo.AddComponent<GameOverScreen>();
             SetObjectArray(gameOver, "players", players);
             SetField(gameOver, "panel", panel);
             SetField(gameOver, "restartButton", buttonGo.GetComponent<Button>());
+            SetField(gameOver, "setupButton", setupGo.GetComponent<Button>());
+            SetField(gameOver, "titleText", title);
+            SetField(gameOver, "levelProgress", levelProgress);
+
+            // HP bar of the active floor's boss (builds its own UI)
+            var bossBar = canvasGo.AddComponent<BossHealthBar>();
+            SetField(bossBar, "floorManager", floorManager);
 
             // EventSystem is needed for clicking UI; this input module works with the new Input System
             var eventSystem = new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
@@ -1031,6 +1136,602 @@ namespace RunicRealm.EditorTools
             return png;
         }
 
+        // ---------- Mobs (behaviour components, data, waves) ----------
+
+        // Size scale from CLAUDE.md (tiny → giant) as unit scales
+        private const float SizeTiny = 0.5f, SizeSmall = 0.75f, SizeMedium = 1f, SizeLarge = 1.4f,
+            SizeHuge = 1.9f, SizeHefty = 2.5f, SizeGiant = 3.2f;
+
+        private class HighMobs
+        {
+            public MobData weak, swarm, medium, strong, shooter, superShooter;
+            public MobData flashIce, flashFire, flashLightning, flashVoid;
+        }
+
+        /// <summary>A mob object with everything common: sprite, collider, body, Health, Mob, contact attack.</summary>
+        private static GameObject CreateMobBase(string name, Sprite circle)
+        {
+            var go = new GameObject(name);
+
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = circle;
+            sr.color = Color.white; // MobData.color decides
+            sr.sortingOrder = 5; // above the floor, below the player
+
+            go.AddComponent<CircleCollider2D>();
+
+            var body = go.AddComponent<Rigidbody2D>();
+            body.gravityScale = 0f;
+            body.interpolation = RigidbodyInterpolation2D.Interpolate;
+            body.constraints = RigidbodyConstraints2D.FreezeRotation;
+
+            go.AddComponent<Health>();
+            go.AddComponent<Mob>();
+            go.AddComponent<ContactDamage>();
+            go.AddComponent<DamageFlash>();
+            return go;
+        }
+
+        private static Mob EnsureZigzagMobPrefab(Sprite circle)
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<Mob>(ZigzagMobPrefabPath);
+            if (existing != null) return existing;
+
+            GameObject go = CreateMobBase("ZigzagMob", circle);
+            go.AddComponent<ZigzagMovement>();
+            return SavePrefab(go, ZigzagMobPrefabPath).GetComponent<Mob>();
+        }
+
+        private static Mob EnsureShooterMobPrefab(Sprite circle)
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<Mob>(ShooterMobPrefabPath);
+            if (existing != null) return existing;
+
+            GameObject go = CreateMobBase("ShooterMob", circle);
+            go.AddComponent<ChaseMovement>(); // straight lines toward the player
+            go.AddComponent<ShooterAttack>();
+            return SavePrefab(go, ShooterMobPrefabPath).GetComponent<Mob>();
+        }
+
+        private static Mob EnsureFlashMobPrefab(Sprite circle)
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<Mob>(FlashMobPrefabPath);
+            if (existing != null) return existing;
+
+            GameObject go = CreateMobBase("FlashMob", circle);
+            go.AddComponent<TrailEmitter>();
+            go.AddComponent<DashMovement>(); // brings its own LineRenderer for the aim line
+            return SavePrefab(go, FlashMobPrefabPath).GetComponent<Mob>();
+        }
+
+        private static EnemyProjectile EnsureEnemyBulletPrefab(Sprite circle)
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<EnemyProjectile>(EnemyBulletPrefabPath);
+            if (existing != null) return existing;
+
+            var go = new GameObject("EnemyBullet");
+            go.transform.localScale = Vector3.one * 0.35f;
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = circle;
+            sr.color = new Color(1f, 0.35f, 0.3f);
+            sr.sortingOrder = 8;
+            go.AddComponent<CircleCollider2D>().isTrigger = true;
+            var body = go.AddComponent<Rigidbody2D>();
+            body.bodyType = RigidbodyType2D.Kinematic;
+            body.gravityScale = 0f;
+            go.AddComponent<EnemyProjectile>();
+            return SavePrefab(go, EnemyBulletPrefabPath).GetComponent<EnemyProjectile>();
+        }
+
+        private static TrailZone EnsureTrailZonePrefab(Sprite circle)
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<TrailZone>(TrailZonePrefabPath);
+            if (existing != null) return existing;
+
+            // A unit circle; TrailZone.Init scales it to the trail radius
+            var go = new GameObject("TrailZone");
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = circle;
+            sr.sortingOrder = 2; // on the ground, below mobs
+            var collider = go.AddComponent<CircleCollider2D>();
+            collider.isTrigger = true;
+            collider.radius = 0.5f;
+            go.AddComponent<TrailZone>();
+            return SavePrefab(go, TrailZonePrefabPath).GetComponent<TrailZone>();
+        }
+
+        private static MobData EnsureMob(string fileName, Mob prefab, XpOrb orb, System.Action<MobData> fill)
+        {
+            return EnsureAsset<MobData>($"{MobsDataFolder}/{fileName}.asset", m =>
+            {
+                m.prefab = prefab;
+                m.xpOrbPrefab = orb;
+                fill(m);
+            });
+        }
+
+        private static void FillStubMob(MobData m, string name, Color color, float size, float health, float damage,
+            float speed, float xp)
+        {
+            m.displayName = name;
+            m.color = color;
+            m.size = size;
+            m.maxHealth = health;
+            m.contactDamage = damage;
+            m.moveSpeed = speed;
+            m.charmXp = xp;
+        }
+
+        /// <summary>The High floor mob table from CLAUDE.md. All of them pierce dodge and resistance.</summary>
+        private static HighMobs EnsureHighMobs(Mob zigzag, Mob shooter, Mob flash, XpOrb orb,
+            EnemyProjectile bullet, TrailZone zone)
+        {
+            // Speeds relative to each other; the player has 8 without stats
+            const float mainSpeed = 8.5f;   // "fast"
+            const float swarmSpeed = 9f;    // faster than the bare player
+            const float shooterSpeed = 5.5f; // slower than the main mobs
+            const float superSpeed = 4.5f;   // slower than the shooter
+            const float swarmBulletSpeed = swarmSpeed; // shooter bullets: as fast as the swarm
+            const float superBulletSpeed = 18f;        // super-shooter bullets: much faster
+
+            var mobs = new HighMobs();
+
+            // Main mobs: same behaviour, stats grow with the size. Medium zigzags: medium angle, medium legs.
+            mobs.weak = EnsureMob("High_Weak", zigzag, orb, m => FillHigh(m, "High: Main (weak)", Color.white, SizeSmall,
+                health: 15f, damage: 6f, speed: mainSpeed, xp: 1f, zigzag: Zig(35f, 0.9f)));
+            mobs.medium = EnsureMob("High_Medium", zigzag, orb, m => FillHigh(m, "High: Main (medium)", Color.white, SizeMedium,
+                health: 40f, damage: 11f, speed: mainSpeed, xp: 2f, zigzag: Zig(35f, 0.9f)));
+            mobs.strong = EnsureMob("High_Strong", zigzag, orb, m => FillHigh(m, "High: Main (strong)", Color.white, SizeLarge,
+                health: 90f, damage: 18f, speed: mainSpeed, xp: 4f, zigzag: Zig(35f, 0.9f)));
+
+            // Crowd: tiny, faster than the player, small zigzags (short legs) with a medium angle
+            mobs.swarm = EnsureMob("High_Swarm", zigzag, orb, m => FillHigh(m, "High: Swarm", Color.white, SizeTiny,
+                health: 6f, damage: 3f, speed: swarmSpeed, xp: 0.3f, zigzag: Zig(30f, 0.35f)));
+
+            // Shooters: slower, straight lines, aim at the current position
+            mobs.shooter = EnsureMob("High_Shooter", shooter, orb, m =>
+            {
+                FillHigh(m, "High: Shooter", Color.white, SizeSmall, health: 15f, damage: 4f, speed: shooterSpeed, xp: 2f, zigzag: Zig(0f, 1f));
+                m.shooter = new ShooterSettings
+                {
+                    projectilePrefab = bullet, fireInterval = 1.6f, bulletSpeed = swarmBulletSpeed,
+                    bulletDamage = 8f, bulletLifetime = 3f, maxFireDistance = 15f,
+                };
+            });
+            mobs.superShooter = EnsureMob("High_SuperShooter", shooter, orb, m =>
+            {
+                FillHigh(m, "High: Super shooter", Color.white, SizeMedium, health: 30f, damage: 6f, speed: superSpeed, xp: 4f, zigzag: Zig(0f, 1f));
+                m.shooter = new ShooterSettings
+                {
+                    projectilePrefab = bullet, fireInterval = 2.2f, bulletSpeed = superBulletSpeed,
+                    bulletDamage = 14f, bulletLifetime = 2f, maxFireDistance = 15f,
+                };
+            });
+
+            // Flash: one mob per trail type. The mob itself is tinted by its trail color.
+            var ice = new Color(0.5f, 0.8f, 1f);
+            var fire = new Color(1f, 0.5f, 0.2f);
+            var lightning = new Color(1f, 0.95f, 0.4f);
+            var voidColor = new Color(0.65f, 0.3f, 0.95f);
+
+            mobs.flashIce = EnsureMob("High_Flash_Ice", flash, orb, m => FillFlash(m, "High: Flash (ice)", ice,
+                new TrailSettings { type = TrailType.Ice, zonePrefab = zone, color = Alpha(ice, 0.5f),
+                    damagePerSecond = 4f, slowFactor = 0.5f, effectDuration = 0.3f }));
+            mobs.flashFire = EnsureMob("High_Flash_Fire", flash, orb, m => FillFlash(m, "High: Flash (fire)", fire,
+                new TrailSettings { type = TrailType.Fire, zonePrefab = zone, color = Alpha(fire, 0.5f),
+                    damagePerSecond = 8f, effectDuration = 2f }));
+            mobs.flashLightning = EnsureMob("High_Flash_Lightning", flash, orb, m => FillFlash(m, "High: Flash (lightning)", lightning,
+                new TrailSettings { type = TrailType.Lightning, zonePrefab = zone, color = Alpha(lightning, 0.5f),
+                    instantDamage = 15f, stunSeconds = 1f }));
+            mobs.flashVoid = EnsureMob("High_Flash_Void", flash, orb, m => FillFlash(m, "High: Flash (void)", voidColor,
+                new TrailSettings { type = TrailType.Void, zonePrefab = zone, color = Alpha(voidColor, 0.5f),
+                    slowFactor = 0.6f, damageMultiplier = 0.6f, effectDuration = 3f }));
+            return mobs;
+        }
+
+        private static ZigzagSettings Zig(float angle, float leg) => new ZigzagSettings { angleDegrees = angle, legSeconds = leg };
+        private static Color Alpha(Color c, float a) => new Color(c.r, c.g, c.b, a);
+
+        private static void FillHigh(MobData m, string name, Color color, float size, float health, float damage,
+            float speed, float xp, ZigzagSettings zigzag)
+        {
+            FillStubMob(m, name, color, size, health, damage, speed, xp);
+            m.ignoresDodge = true;       // the High floor pierces dodge and resistance
+            m.ignoresResistance = true;
+            m.zigzag = zigzag;
+        }
+
+        private static void FillFlash(MobData m, string name, Color color, TrailSettings trail)
+        {
+            FillHigh(m, name, color, SizeSmall, health: 25f, damage: 12f, speed: 0f, xp: 3f, zigzag: Zig(0f, 1f));
+            m.trail = trail;
+            m.dash = new DashSettings { aimColor = Alpha(color, 0.75f) };
+        }
+
+        private static void AssignWaves(FloorData floor, WaveConfig own, WaveConfig legacy)
+        {
+            if (floor.waveConfig != null && floor.waveConfig != legacy) return; // already customized
+            floor.waveConfig = own;
+            EditorUtility.SetDirty(floor);
+        }
+
+        /// <summary>Alternating light / dim tints: old and new waves stay distinguishable, the mob hue is kept.</summary>
+        private static Color WaveTint(int index) => index % 2 == 0 ? Color.white : new Color(0.65f, 0.65f, 0.72f);
+
+        /// <summary>10 waves of one stub mob, growing in count.</summary>
+        private static void FillStubWaves(WaveConfig config, MobData mob, int baseCount, int perWave)
+        {
+            config.waves = new WaveDefinition[10];
+            for (int i = 0; i < config.waves.Length; i++)
+            {
+                var wave = new WaveDefinition { spawnInterval = 0.8f, tint = WaveTint(i) };
+                wave.mobs.Add(new WaveEntry { mob = mob, count = baseCount + perWave * i });
+                config.waves[i] = wave;
+            }
+        }
+
+        // ---------- Floor mobs, bosses and waves ----------
+
+        /// <summary>Mobs of the Middle and Low floors and the three bosses.</summary>
+        private class FloorMobs
+        {
+            public MobData midGrunt, midBrute, midArcher, midFlanker, lowGiant, lowHulk, lowMage;
+            public MobData lowSplitter, runeGiantIce, runeGiantFire, runeGiantLightning, runeGiantVoid;
+            public MobData midBoss, lowBoss, highBoss;
+        }
+
+        private static MobData LoadMob(string name) => AssetDatabase.LoadAssetAtPath<MobData>($"{MobsDataFolder}/{name}.asset");
+
+        /// <summary>
+        /// Menu: refills the wave configs of all three floors (waves and boss) from the tables below.
+        /// Build Sandbox Scene never overwrites an existing wave config, so run this after it when the tables change.
+        /// </summary>
+        [MenuItem("RunicRealm/Reset All Floor Waves")]
+        public static void ResetAllWaves()
+        {
+            HighMobs high = LoadHighMobs();
+            FloorMobs floor = LoadFloorMobs();
+            var lowWaves = AssetDatabase.LoadAssetAtPath<WaveConfig>(LowWavesPath);
+            var midWaves = AssetDatabase.LoadAssetAtPath<WaveConfig>(MidWavesPath);
+            var highWaves = AssetDatabase.LoadAssetAtPath<WaveConfig>(HighWavesPath);
+            if (high == null || floor == null || lowWaves == null || midWaves == null || highWaves == null)
+            {
+                Debug.LogError("[SandboxSceneBuilder] Mobs or wave configs not found. Run Build Sandbox Scene first.");
+                return;
+            }
+
+            FillLowWaves(lowWaves, floor);
+            FillMidWaves(midWaves, floor);
+            FillHighWaves(highWaves, high, floor.highBoss);
+            foreach (WaveConfig config in new[] { lowWaves, midWaves, highWaves }) EditorUtility.SetDirty(config);
+            AssetDatabase.SaveAssets();
+            Debug.Log("[SandboxSceneBuilder] Waves and bosses of all floors refilled");
+        }
+
+        private static HighMobs LoadHighMobs()
+        {
+            var h = new HighMobs
+            {
+                weak = LoadMob("High_Weak"), swarm = LoadMob("High_Swarm"), medium = LoadMob("High_Medium"),
+                strong = LoadMob("High_Strong"), shooter = LoadMob("High_Shooter"), superShooter = LoadMob("High_SuperShooter"),
+                flashIce = LoadMob("High_Flash_Ice"), flashFire = LoadMob("High_Flash_Fire"),
+                flashLightning = LoadMob("High_Flash_Lightning"), flashVoid = LoadMob("High_Flash_Void"),
+            };
+            bool complete = h.weak && h.swarm && h.medium && h.strong && h.shooter && h.superShooter
+                            && h.flashIce && h.flashFire && h.flashLightning && h.flashVoid;
+            return complete ? h : null;
+        }
+
+        private static FloorMobs LoadFloorMobs()
+        {
+            var f = new FloorMobs
+            {
+                midGrunt = LoadMob("Mid_Grunt"), midBrute = LoadMob("Mid_Brute"), midArcher = LoadMob("Mid_Archer"),
+                midFlanker = LoadMob("Mid_Flanker"),
+                lowSplitter = LoadMob("Low_Splitter"),
+                runeGiantIce = LoadMob("Low_RuneGiant_Ice"), runeGiantFire = LoadMob("Low_RuneGiant_Fire"),
+                runeGiantLightning = LoadMob("Low_RuneGiant_Lightning"), runeGiantVoid = LoadMob("Low_RuneGiant_Void"),
+                lowGiant = LoadMob("Low_Giant"), lowHulk = LoadMob("Low_Hulk"), lowMage = LoadMob("Low_Mage"),
+                midBoss = LoadMob("Boss_Middle"), lowBoss = LoadMob("Boss_Low"), highBoss = LoadMob("Boss_High"),
+            };
+            bool complete = f.midGrunt && f.midBrute && f.midArcher && f.midFlanker && f.lowSplitter
+                            && f.runeGiantIce && f.runeGiantFire && f.runeGiantLightning && f.runeGiantVoid && f.lowGiant && f.lowHulk && f.lowMage
+                            && f.midBoss && f.lowBoss && f.highBoss;
+            return complete ? f : null;
+        }
+
+        private static Mob EnsureCasterMobPrefab(Sprite circle)
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<Mob>(CasterMobPrefabPath);
+            if (existing != null) return existing;
+
+            GameObject go = CreateMobBase("CasterMob", circle);
+            go.AddComponent<ChaseMovement>(); // keeps its distance (MobData.keepDistance)
+            go.AddComponent<SpellCasterAttack>();
+            return SavePrefab(go, CasterMobPrefabPath).GetComponent<Mob>();
+        }
+
+        private static Mob EnsureSplitterPrefab(Sprite circle)
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<Mob>(SplitterPrefabPath);
+            if (existing != null) return existing;
+
+            GameObject go = CreateMobBase("SplitterMob", circle);
+            go.AddComponent<ChaseMovement>();
+            go.AddComponent<DeathSplit>();
+            return SavePrefab(go, SplitterPrefabPath).GetComponent<Mob>();
+        }
+
+        private static Mob EnsureRuneGiantPrefab(Sprite circle)
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<Mob>(RuneGiantPrefabPath);
+            if (existing != null) return existing;
+
+            GameObject go = CreateMobBase("RuneGiantMob", circle);
+            go.AddComponent<ChaseMovement>();
+            go.AddComponent<DeathRune>(); // the rune flies out on death
+            return SavePrefab(go, RuneGiantPrefabPath).GetComponent<Mob>();
+        }
+
+        /// <summary>A small spinning diamond (rotated square) plus a ground circle marking where it lands.</summary>
+        private static RuneShard EnsureRuneShardPrefab(Sprite square, Sprite circle)
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<RuneShard>(RuneShardPrefabPath);
+            if (existing != null) return existing;
+
+            var go = new GameObject("RuneShard");
+            go.transform.localScale = Vector3.one * 0.55f;
+            go.transform.rotation = Quaternion.Euler(0f, 0f, 45f);
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = square;
+            sr.sortingOrder = 9; // above mobs: it flies
+
+            var marker = new GameObject("Marker");
+            marker.transform.SetParent(go.transform, false);
+            var markerSr = marker.AddComponent<SpriteRenderer>();
+            markerSr.sprite = circle;
+            markerSr.sortingOrder = 1;
+
+            var shard = go.AddComponent<RuneShard>();
+            SetField(shard, "marker", marker.transform);
+            return SavePrefab(go, RuneShardPrefabPath).GetComponent<RuneShard>();
+        }
+
+        private static Mob EnsureFlankerMobPrefab(Sprite circle)
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<Mob>(FlankerMobPrefabPath);
+            if (existing != null) return existing;
+
+            GameObject go = CreateMobBase("FlankerMob", circle); // the base already has ContactDamage (FlankMovement listens to its hits)
+            go.AddComponent<FlankMovement>();
+            return SavePrefab(go, FlankerMobPrefabPath).GetComponent<Mob>();
+        }
+
+        private static SpellZone EnsureSpellZonePrefab(Sprite circle)
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<SpellZone>(SpellZonePrefabPath);
+            if (existing != null) return existing;
+
+            // A faint unit circle (the area) with a brighter inner circle that grows until the hit
+            var go = new GameObject("SpellZone");
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = circle;
+            sr.sortingOrder = 1; // on the ground, below trails and mobs
+
+            var fill = new GameObject("Fill");
+            fill.transform.SetParent(go.transform, false);
+            var fillSr = fill.AddComponent<SpriteRenderer>();
+            fillSr.sprite = circle;
+            fillSr.sortingOrder = 2;
+
+            var zone = go.AddComponent<SpellZone>();
+            SetField(zone, "fill", fill.transform);
+            return SavePrefab(go, SpellZonePrefabPath).GetComponent<SpellZone>();
+        }
+
+        /// <summary>A boss prefab: a heavy mob (not pushed around by its crowd) with the given behaviour components.</summary>
+        private static Mob EnsureBossPrefab(string path, string name, Sprite circle, params System.Type[] components)
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<Mob>(path);
+            if (existing != null) return existing;
+
+            GameObject go = CreateMobBase(name, circle);
+            go.GetComponent<Rigidbody2D>().mass = 50f;
+            foreach (System.Type type in components) go.AddComponent(type);
+            return SavePrefab(go, path).GetComponent<Mob>();
+        }
+
+        /// <summary>
+        /// Middle floor: MANY mobs of medium and large size, a few archers. Low floor: big hard-hitting mobs
+        /// and mages. Plus the three bosses. Numbers are stubs to tune in the MobData assets.
+        /// </summary>
+        private static FloorMobs EnsureFloorMobs(Sprite circle, Mob basicPrefab, Mob shooterPrefab, XpOrb orb,
+            EnemyProjectile bullet, TrailZone trailZone)
+        {
+            Mob casterPrefab = EnsureCasterMobPrefab(circle);
+            SpellZone spellZone = EnsureSpellZonePrefab(circle);
+            Mob midBossPrefab = EnsureBossPrefab(MidBossPrefabPath, "BossMiddle", circle, typeof(ChaseMovement), typeof(ShooterAttack));
+            Mob lowBossPrefab = EnsureBossPrefab(LowBossPrefabPath, "BossLow", circle, typeof(ChaseMovement), typeof(SpellCasterAttack));
+            Mob highBossPrefab = EnsureBossPrefab(HighBossPrefabPath, "BossHigh", circle,
+                typeof(TrailEmitter), typeof(DashMovement), typeof(ShooterAttack));
+
+            var f = new FloorMobs();
+
+            // Middle: crowds of medium and large mobs
+            f.midGrunt = EnsureMob("Mid_Grunt", basicPrefab, orb, m => FillStubMob(m, "Middle: Grunt",
+                new Color(0.55f, 0.95f, 0.6f), SizeMedium, health: 30f, damage: 8f, speed: 5.5f, xp: 1f));
+            f.midBrute = EnsureMob("Mid_Brute", basicPrefab, orb, m => FillStubMob(m, "Middle: Brute",
+                new Color(0.35f, 0.75f, 0.45f), SizeLarge, health: 80f, damage: 14f, speed: 4.8f, xp: 2.5f));
+            f.midArcher = EnsureMob("Mid_Archer", shooterPrefab, orb, m =>
+            {
+                FillStubMob(m, "Middle: Archer", new Color(0.8f, 1f, 0.55f), SizeMedium, health: 25f, damage: 5f, speed: 5f, xp: 2f);
+                m.keepDistance = 8f;
+                m.shooter = new ShooterSettings { projectilePrefab = bullet, fireInterval = 2.2f, bulletSpeed = 9f, bulletDamage = 7f, bulletLifetime = 3f };
+            });
+
+            // Flanker: fast, avoids the crowd, goes around the player and attacks from the other side
+            Mob flankerPrefab = EnsureFlankerMobPrefab(circle);
+            f.midFlanker = EnsureMob("Mid_Flanker", flankerPrefab, orb, m =>
+            {
+                FillStubMob(m, "Middle: Flanker", new Color(1f, 0.85f, 0.4f), SizeMedium, health: 35f, damage: 12f, speed: 10f, xp: 2.5f);
+                m.contactInterval = 0.5f;
+                m.flank = new FlankSettings();
+            });
+
+            // Low: big and hard-hitting, plus mages
+            f.lowGiant = EnsureMob("Low_Giant", basicPrefab, orb, m => FillStubMob(m, "Low: Giant",
+                new Color(0.55f, 0.5f, 0.95f), SizeHuge, health: 90f, damage: 22f, speed: 3.8f, xp: 3f));
+            f.lowHulk = EnsureMob("Low_Hulk", basicPrefab, orb, m => FillStubMob(m, "Low: Hulk",
+                new Color(0.4f, 0.35f, 0.8f), SizeHefty, health: 200f, damage: 38f, speed: 3.2f, xp: 6f));
+            f.lowMage = EnsureMob("Low_Mage", casterPrefab, orb, m =>
+            {
+                FillStubMob(m, "Low: Mage", new Color(0.85f, 0.45f, 1f), SizeMedium, health: 30f, damage: 5f, speed: 4.5f, xp: 2.5f);
+                m.keepDistance = 9f;
+                m.spell = new SpellSettings { zonePrefab = spellZone, castInterval = 3.5f, warningSeconds = 1.2f, radius = 2f, damage = 20f };
+            });
+
+            // Splitter: huge → 3 medium → 2 small each
+            Mob splitterPrefab = EnsureSplitterPrefab(circle);
+            var slime = new Color(0.35f, 0.8f, 0.8f);
+            MobData splitSmall = EnsureMob("Low_Splitter_Small", basicPrefab, orb, m => FillStubMob(m, "Low: Splitter (small)",
+                slime, SizeSmall, health: 12f, damage: 8f, speed: 5.5f, xp: 0.5f));
+            MobData splitMedium = EnsureMob("Low_Splitter_Medium", splitterPrefab, orb, m =>
+            {
+                FillStubMob(m, "Low: Splitter (medium)", slime, SizeMedium, health: 30f, damage: 13f, speed: 4.8f, xp: 1f);
+                m.split = new SplitSettings { piece = splitSmall, count = 2, scatter = 0.6f };
+            });
+            f.lowSplitter = EnsureMob("Low_Splitter", splitterPrefab, orb, m =>
+            {
+                FillStubMob(m, "Low: Splitter", slime, SizeHuge, health: 80f, damage: 20f, speed: 4f, xp: 2f);
+                m.split = new SplitSettings { piece = splitMedium, count = 3, scatter = 1f };
+            });
+
+            // Rune giants: a giant with a rune inside; on death the rune flies past the player and leaves a round
+            // zone with a Flash trail effect. One asset per effect type, tinted like the Flash of that type.
+            Mob runeGiantPrefab = EnsureRuneGiantPrefab(circle);
+            RuneShard shard = EnsureRuneShardPrefab(AssetDatabase.LoadAssetAtPath<Sprite>(SquarePath), circle);
+            var ice = new Color(0.5f, 0.8f, 1f);
+            var fire = new Color(1f, 0.5f, 0.2f);
+            var lightning = new Color(1f, 0.95f, 0.4f);
+            var voidColor = new Color(0.65f, 0.3f, 0.95f);
+            f.runeGiantIce = EnsureMob("Low_RuneGiant_Ice", runeGiantPrefab, orb, m => FillRuneGiant(m, "Low: Rune giant (ice)", ice, shard,
+                new TrailSettings { type = TrailType.Ice, damagePerSecond = 5f, slowFactor = 0.5f, effectDuration = 0.3f }, trailZone));
+            f.runeGiantFire = EnsureMob("Low_RuneGiant_Fire", runeGiantPrefab, orb, m => FillRuneGiant(m, "Low: Rune giant (fire)", fire, shard,
+                new TrailSettings { type = TrailType.Fire, damagePerSecond = 9f, effectDuration = 2f }, trailZone));
+            f.runeGiantLightning = EnsureMob("Low_RuneGiant_Lightning", runeGiantPrefab, orb, m => FillRuneGiant(m, "Low: Rune giant (lightning)", lightning, shard,
+                new TrailSettings { type = TrailType.Lightning, instantDamage = 18f, stunSeconds = 1f }, trailZone));
+            f.runeGiantVoid = EnsureMob("Low_RuneGiant_Void", runeGiantPrefab, orb, m => FillRuneGiant(m, "Low: Rune giant (void)", voidColor, shard,
+                new TrailSettings { type = TrailType.Void, slowFactor = 0.6f, damageMultiplier = 0.6f, effectDuration = 3f }, trailZone));
+
+            // Bosses: giant, lots of HP, the floor's theme turned up
+            f.midBoss = EnsureMob("Boss_Middle", midBossPrefab, orb, m =>
+            {
+                FillStubMob(m, "Командир орды", new Color(0.25f, 0.85f, 0.4f), SizeGiant, health: 600f, damage: 25f, speed: 4f, xp: 40f);
+                m.shooter = new ShooterSettings { projectilePrefab = bullet, fireInterval = 3f, bulletSpeed = 8f, bulletDamage = 10f,
+                    bulletLifetime = 4f, maxFireDistance = 18f, bulletsPerShot = 12, spreadDegrees = 360f };
+            });
+            f.lowBoss = EnsureMob("Boss_Low", lowBossPrefab, orb, m =>
+            {
+                FillStubMob(m, "Архимаг-колосс", new Color(0.6f, 0.3f, 0.95f), SizeGiant, health: 800f, damage: 40f, speed: 2.5f, xp: 40f);
+                m.spell = new SpellSettings { zonePrefab = spellZone, castInterval = 2.8f, warningSeconds = 1.4f, radius = 2.4f,
+                    damage = 30f, circlesPerCast = 5, scatter = 4f, maxCastDistance = 20f, color = new Color(0.9f, 0.3f, 0.6f, 0.35f) };
+            });
+            f.highBoss = EnsureMob("Boss_High", highBossPrefab, orb, m =>
+            {
+                var storm = new Color(1f, 0.85f, 0.3f);
+                FillHigh(m, "Повелитель бури", storm, SizeHuge, health: 450f, damage: 20f, speed: 0f, xp: 40f, zigzag: Zig(0f, 1f));
+                m.dash = new DashSettings { dashInterval = 3f, aimSeconds = 1.2f, aimLockSeconds = 0.3f, dashSpeed = 30f, overshoot = 4f,
+                    aimLineWidth = 0.25f, aimColor = Alpha(storm, 0.75f) };
+                m.trail = new TrailSettings { type = TrailType.Lightning, zonePrefab = trailZone, color = Alpha(storm, 0.5f),
+                    radius = 1.1f, instantDamage = 20f, stunSeconds = 1f };
+                m.shooter = new ShooterSettings { projectilePrefab = bullet, fireInterval = 1.2f, bulletSpeed = 16f, bulletDamage = 9f,
+                    bulletLifetime = 2f, maxFireDistance = 16f, bulletsPerShot = 5, spreadDegrees = 50f };
+            });
+            return f;
+        }
+
+        private static void FillRuneGiant(MobData m, string name, Color color, RuneShard shard, TrailSettings zone, TrailZone zonePrefab)
+        {
+            FillStubMob(m, name, Color.Lerp(new Color(0.55f, 0.5f, 0.95f), color, 0.5f), SizeHuge,
+                health: 110f, damage: 22f, speed: 3.6f, xp: 4f);
+            zone.zonePrefab = zonePrefab;
+            zone.color = Alpha(color, 0.5f);
+            zone.radius = 2.5f;
+            zone.lifetime = 3f;
+            m.deathRune = new DeathRuneSettings { shardPrefab = shard, flightSeconds = 1f, overshoot = 2f, zone = zone };
+        }
+
+        private static void AddWave(List<WaveDefinition> waves, float interval, params (MobData mob, int count)[] mobs)
+        {
+            var wave = new WaveDefinition { spawnInterval = interval, tint = WaveTint(waves.Count) };
+            foreach ((MobData mob, int count) in mobs)
+            {
+                if (count > 0) wave.mobs.Add(new WaveEntry { mob = mob, count = count });
+            }
+            waves.Add(wave);
+        }
+
+        private static void SetBoss(WaveConfig config, MobData boss, float interval, params (MobData mob, int count)[] escort)
+        {
+            config.boss = boss;
+            config.bossEscortInterval = interval;
+            config.bossEscort = new List<WaveEntry>();
+            foreach ((MobData mob, int count) in escort) config.bossEscort.Add(new WaveEntry { mob = mob, count = count });
+        }
+
+        /// <summary>
+        /// Middle floor: big crowds — grunts 32 → 68, brutes 4 → 31, archers from wave 1 (4 → 13),
+        /// flankers from wave 2 (1 → 5) that come from the side opposite the crowd.
+        /// </summary>
+        private static void FillMidWaves(WaveConfig config, FloorMobs f)
+        {
+            var waves = new List<WaveDefinition>();
+            for (int i = 0; i < 10; i++)
+                AddWave(waves, 0.22f, (f.midGrunt, 32 + 4 * i), (f.midBrute, 4 + 3 * i), (f.midArcher, 4 + i),
+                    (f.midFlanker, i >= 1 ? 1 + i / 2 : 0));
+            config.waves = waves.ToArray();
+            SetBoss(config, f.midBoss, 0.22f, (f.midGrunt, 50), (f.midBrute, 14), (f.midArcher, 10), (f.midFlanker, 4));
+        }
+
+        /// <summary>
+        /// Low floor: big hard-hitting mobs and mages. Mages from wave 1 (4 → 8), many giants (8 → 26),
+        /// rune giants from wave 1 (one effect type per wave in turn, a second type from wave 5), hulks from wave 3.
+        /// </summary>
+        private static void FillLowWaves(WaveConfig config, FloorMobs f)
+        {
+            MobData[] runeGiants = { f.runeGiantIce, f.runeGiantFire, f.runeGiantLightning, f.runeGiantVoid };
+            var waves = new List<WaveDefinition>();
+            for (int i = 0; i < 10; i++)
+            {
+                AddWave(waves, 0.6f, (f.lowGiant, 8 + 2 * i), (f.lowMage, 4 + i / 2), (f.lowSplitter, 2 + i / 2), (f.lowHulk, i >= 2 ? i / 2 : 0),
+                    (runeGiants[i % 4], 1 + i / 3), (runeGiants[(i + 2) % 4], i >= 4 ? 1 + i / 4 : 0));
+            }
+            config.waves = waves.ToArray();
+            SetBoss(config, f.lowBoss, 0.6f, (f.lowGiant, 12), (f.lowMage, 8), (f.lowHulk, 2),
+                (f.runeGiantIce, 1), (f.runeGiantFire, 1), (f.runeGiantLightning, 1), (f.runeGiantVoid, 1));
+        }
+
+        /// <summary>
+        /// High floor: fast, agile and a lot of ranged attacks. Shooters, a crowd and Flashes already in wave 1,
+        /// all four trail types and the super shooter by wave 3; later waves add numbers and bigger mobs.
+        /// </summary>
+        private static void FillHighWaves(WaveConfig config, HighMobs h, MobData boss)
+        {
+            var waves = new List<WaveDefinition>();
+            AddWave(waves, 0.45f, (h.weak, 6), (h.swarm, 8), (h.shooter, 3), (h.flashIce, 1), (h.flashFire, 1));
+            AddWave(waves, 0.45f, (h.weak, 8), (h.swarm, 14), (h.shooter, 4), (h.flashLightning, 1), (h.flashVoid, 1));
+            AddWave(waves, 0.45f, (h.weak, 6), (h.medium, 4), (h.swarm, 18), (h.shooter, 4), (h.superShooter, 2), (h.flashIce, 1), (h.flashLightning, 1));
+            AddWave(waves, 0.4f, (h.medium, 6), (h.swarm, 22), (h.shooter, 5), (h.superShooter, 3), (h.flashFire, 1), (h.flashVoid, 1));
+            AddWave(waves, 0.4f, (h.medium, 8), (h.strong, 2), (h.shooter, 7), (h.superShooter, 3), (h.swarm, 30), (h.flashIce, 1), (h.flashFire, 1), (h.flashLightning, 1));
+            AddWave(waves, 0.4f, (h.medium, 8), (h.strong, 3), (h.shooter, 6), (h.superShooter, 4), (h.swarm, 30), (h.flashLightning, 2), (h.flashVoid, 1));
+            AddWave(waves, 0.35f, (h.medium, 8), (h.strong, 5), (h.shooter, 8), (h.superShooter, 4), (h.swarm, 40), (h.flashIce, 1), (h.flashVoid, 2));
+            AddWave(waves, 0.4f, (h.strong, 8), (h.shooter, 8), (h.superShooter, 6), (h.swarm, 30), (h.flashIce, 1), (h.flashFire, 1), (h.flashLightning, 1), (h.flashVoid, 1));
+            AddWave(waves, 0.3f, (h.strong, 10), (h.shooter, 8), (h.superShooter, 7), (h.swarm, 50), (h.flashIce, 2), (h.flashFire, 2), (h.flashLightning, 2), (h.flashVoid, 2));
+            AddWave(waves, 0.25f, (h.strong, 10), (h.shooter, 10), (h.superShooter, 8), (h.swarm, 60), (h.flashIce, 2), (h.flashFire, 2), (h.flashLightning, 2), (h.flashVoid, 2));
+            config.waves = waves.ToArray();
+            SetBoss(config, boss, 0.3f, (h.swarm, 30), (h.weak, 8), (h.shooter, 4), (h.flashVoid, 1), (h.flashFire, 1));
+        }
+
         // ---------- Utilities ----------
 
         /// <summary>Writes a value into a private [SerializeField] field the same way the Inspector does.</summary>
@@ -1084,12 +1785,157 @@ namespace RunicRealm.EditorTools
             AssetDatabase.CreateFolder(parent, Path.GetFileName(path));
         }
 
-        private static void AddSceneToBuildSettings(string path)
+        /// <summary>Puts the given scenes first in the build, in this order (the first one opens on launch).</summary>
+        private static void SetBuildScenes(params string[] paths)
         {
-            var scenes = EditorBuildSettings.scenes.ToList();
-            if (scenes.Any(s => s.path == path)) return;
-            scenes.Insert(0, new EditorBuildSettingsScene(path, true));
+            var scenes = EditorBuildSettings.scenes.Where(s => !paths.Contains(s.path)).ToList();
+            scenes.InsertRange(0, paths.Select(p => new EditorBuildSettingsScene(p, true)));
             EditorBuildSettings.scenes = scenes.ToArray();
         }
+
+        // ---------- Characters and the preparation screen ----------
+
+        [MenuItem("RunicRealm/Build Level Setup Scene")]
+        public static void BuildSetupSceneFromMenu()
+        {
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            BuildSetupScene();
+            SetBuildScenes(SetupScenePath, ScenePath);
+        }
+
+        /// <summary>The preparation scene: camera, canvas with LevelSetupScreen (it builds its UI itself), EventSystem.</summary>
+        private static void BuildSetupScene()
+        {
+            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+            var camGo = new GameObject("Main Camera");
+            camGo.tag = "MainCamera";
+            camGo.transform.position = new Vector3(0f, 0f, -10f);
+            var cam = camGo.AddComponent<Camera>();
+            cam.orthographic = true;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.08f, 0.08f, 0.1f);
+            camGo.AddComponent<UniversalAdditionalCameraData>();
+
+            var canvasGo = new GameObject("UI Canvas");
+            var canvas = canvasGo.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            var scaler = canvasGo.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 0.5f;
+            canvasGo.AddComponent<GraphicRaycaster>();
+
+            var screen = canvasGo.AddComponent<LevelSetupScreen>();
+            SetField(screen, "roster", AssetDatabase.LoadAssetAtPath<CharacterRoster>(RosterPath));
+            SetObjectArray(screen, "floors", new Object[]
+            {
+                AssetDatabase.LoadAssetAtPath<FloorData>(LowFloorPath),
+                AssetDatabase.LoadAssetAtPath<FloorData>(FloorPath),
+                AssetDatabase.LoadAssetAtPath<FloorData>(HighFloorPath),
+            });
+            SetField(screen, "balance", AssetDatabase.LoadAssetAtPath<BalanceConfig>(BalancePath));
+
+            new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
+
+            EditorSceneManager.SaveScene(scene, SetupScenePath);
+        }
+
+        private static void SetupFloor(FloorData floor, FloorTier tier, ArtifactType bonus, string description)
+        {
+            floor.tier = tier;
+            if (floor.bonusArtifactType == ArtifactType.None) floor.bonusArtifactType = bonus;
+            if (string.IsNullOrEmpty(floor.description)) floor.description = description;
+            EditorUtility.SetDirty(floor);
+        }
+
+        /// <summary>True for a character that was never set up (old asset or just created).</summary>
+        private static bool NeedsSetup(CharacterData c) =>
+            (c.classBuff == null || c.classBuff.Count == 0) && (c.specialRunes == null || c.specialRunes.Count == 0);
+
+        private static StatModifier Pct(StatType stat, float value) => new StatModifier(stat, StatModifierKind.Percent, value);
+        private static StatModifier Flat(StatType stat, float value) => new StatModifier(stat, StatModifierKind.Flat, value);
+
+        /// <summary>Upper: fast and fragile, strong on the High floor.</summary>
+        private static void SetupUpperHero(CharacterData c, RuneData special)
+        {
+            if (!NeedsSetup(c)) return;
+            c.displayName = "Верхний герой";
+            c.description = "Быстрый и хрупкий. Силён на Высоком этаже.";
+            c.characterClass = CharacterClass.Upper;
+            c.color = new Color(1f, 0.75f, 0.35f);
+            c.baseStats = new CharacterBaseStats { maxHealth = 80f, moveSpeed = 9f, dodgeChance = 0.15f, damageResistance = 0.05f, damage = 1.1f };
+            c.classBuff = new System.Collections.Generic.List<StatModifier>
+                { Pct(StatType.MoveSpeed, 0.2f), Pct(StatType.Damage, 0.2f), Flat(StatType.DodgeChance, 0.1f) };
+            c.defaultArtifactPriority = ArtifactType.Agility;
+            c.specialRunes = new System.Collections.Generic.List<RuneData> { special };
+            EditorUtility.SetDirty(c);
+        }
+
+        /// <summary>Lower: slow and tanky, strong on the Low floor.</summary>
+        private static void SetupLowerHero(CharacterData c, RuneData special)
+        {
+            if (!NeedsSetup(c)) return;
+            c.displayName = "Нижний герой";
+            c.description = "Медленный и живучий. Силён на Низком этаже.";
+            c.characterClass = CharacterClass.Lower;
+            c.color = new Color(0.5f, 0.55f, 1f);
+            c.baseStats = new CharacterBaseStats { maxHealth = 130f, moveSpeed = 7f, dodgeChance = 0.05f, damageResistance = 0.2f, areaRadius = 1.1f };
+            c.classBuff = new System.Collections.Generic.List<StatModifier>
+                { Pct(StatType.MaxHealth, 0.25f), Flat(StatType.DamageResistance, 0.1f), Pct(StatType.AreaRadius, 0.2f) };
+            c.defaultArtifactPriority = ArtifactType.Survival;
+            c.specialRunes = new System.Collections.Generic.List<RuneData> { special };
+            EditorUtility.SetDirty(c);
+        }
+
+        /// <summary>General: average, a small buff on every floor.</summary>
+        private static void SetupGeneralHero(CharacterData c, RuneData special)
+        {
+            if (!NeedsSetup(c)) return;
+            c.displayName = "Общий герой";
+            c.description = "Средний во всём. Небольшой баф на любом этаже.";
+            c.characterClass = CharacterClass.General;
+            c.color = new Color(0.45f, 0.9f, 0.5f);
+            c.baseStats = new CharacterBaseStats { maxHealth = 100f, moveSpeed = 8f, dodgeChance = 0.1f, damageResistance = 0.1f };
+            c.classBuff = new System.Collections.Generic.List<StatModifier>
+                { Pct(StatType.MaxHealth, 0.08f), Pct(StatType.MoveSpeed, 0.08f), Pct(StatType.Damage, 0.08f) };
+            c.defaultArtifactPriority = ArtifactType.Magic;
+            c.specialRunes = new System.Collections.Generic.List<RuneData> { special };
+            EditorUtility.SetDirty(c);
+        }
+
+        private static void FillSpecial(RuneData rune, string name, string description, RuneBehaviour prefab, RuneLevelStats[] levels)
+        {
+            rune.displayName = name;
+            rune.description = description;
+            rune.category = RuneCategory.CharacterSpecial;
+            rune.behaviourPrefab = prefab;
+            rune.maxLevel = levels.Length;
+            rune.levels = levels;
+        }
+
+        private static RuneLevelStats Level(float cooldown, float damage, float range, float radius, float speed, int count) =>
+            new RuneLevelStats { cooldown = cooldown, damage = damage, range = range, radius = radius, projectileSpeed = speed, projectileCount = count };
+
+        private static void FillSkyVolley(RuneData rune, ProjectileRune prefab) => FillSpecial(rune, "Sky Volley",
+            "Особая руна Верхнего героя: залп быстрых снарядов.", prefab, new[]
+            {
+                Level(1.4f, 7f, 12f, 0f, 22f, 3), Level(1.3f, 8f, 12f, 0f, 22f, 4), Level(1.2f, 10f, 13f, 0f, 24f, 4),
+                Level(1.0f, 12f, 13f, 0f, 24f, 5), Level(0.9f, 14f, 14f, 0f, 26f, 6),
+            });
+
+        private static void FillStoneRing(RuneData rune, DamageAuraRune prefab) => FillSpecial(rune, "Stone Ring",
+            "Особая руна Нижнего героя: широкое каменное кольцо вокруг.", prefab, new[]
+            {
+                Level(0.6f, 6f, 0f, 3.5f, 0f, 1), Level(0.6f, 7f, 0f, 4f, 0f, 1), Level(0.6f, 9f, 0f, 4.5f, 0f, 1),
+                Level(0.55f, 11f, 0f, 5f, 0f, 1), Level(0.5f, 14f, 0f, 5.5f, 0f, 1),
+            });
+
+        private static void FillStormCall(RuneData rune, LightningRune prefab) => FillSpecial(rune, "Storm Call",
+            "Особая руна Общего героя: мощные молнии по нескольким целям.", prefab, new[]
+            {
+                Level(2.5f, 25f, 16f, 0f, 0f, 2), Level(2.3f, 30f, 16f, 0f, 0f, 2), Level(2.1f, 35f, 17f, 0f, 0f, 3),
+                Level(1.8f, 42f, 17f, 0f, 0f, 3), Level(1.5f, 50f, 18f, 0f, 0f, 4),
+            });
     }
 }
