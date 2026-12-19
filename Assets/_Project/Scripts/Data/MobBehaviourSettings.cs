@@ -186,11 +186,14 @@ namespace RunicRealm
         [Tooltip("Speed while attacking = moveSpeed × this")]
         [Min(0.1f)] public float attackSpeedMultiplier = 1.2f;
 
-        [Tooltip("How fast the mob can turn while attacking, degrees per second (lower = easier to sidestep)")]
-        [Min(10f)] public float attackTurnSpeed = 200f;
+        [Tooltip("The attack is a straight line to where the player stood; it flies this far past that point, units")]
+        [Min(0f)] public float attackOvershoot = 3f;
 
-        [Tooltip("The attack ends (and flanking starts again) after this long without a hit — from the start of the attack or the last hit")]
+        [Tooltip("Safety limit: an attack longer than this is a miss (e.g. blocked by other mobs), seconds")]
         [Min(0.1f)] public float giveUpSeconds = 1.5f;
+
+        [Tooltip("After one hit (or a miss) the mob backs off to flankDistance and deals no damage for this long, seconds")]
+        [Min(0f)] public float retreatSeconds = 1.5f;
 
         [Tooltip("Sprite color multiplier while attacking, so the attack phase is visible")]
         public Color attackTint = new Color(1f, 0.55f, 0.55f);

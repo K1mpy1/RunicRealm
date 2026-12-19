@@ -406,7 +406,7 @@ namespace RunicRealm.EditorTools
             config.waves = new WaveDefinition[10];
             for (int i = 0; i < config.waves.Length; i++)
             {
-                var wave = new WaveDefinition { spawnInterval = 0.9f, tint = palette[i % palette.Length] };
+                var wave = new WaveDefinition { tint = palette[i % palette.Length] };
                 wave.mobs.Add(new WaveEntry { mob = mob, count = 14 + 4 * i });
                 config.waves[i] = wave;
             }
@@ -1271,8 +1271,8 @@ namespace RunicRealm.EditorTools
             const float swarmSpeed = 9f;    // faster than the bare player
             const float shooterSpeed = 5.5f; // slower than the main mobs
             const float superSpeed = 4.5f;   // slower than the shooter
-            const float swarmBulletSpeed = swarmSpeed; // shooter bullets: as fast as the swarm
-            const float superBulletSpeed = 18f;        // super-shooter bullets: much faster
+            const float swarmBulletSpeed = 10.5f; // shooter bullets: a bit faster than the swarm
+            const float superBulletSpeed = 20.5f;      // super-shooter bullets: much faster
 
             var mobs = new HighMobs();
 
@@ -1364,7 +1364,7 @@ namespace RunicRealm.EditorTools
             config.waves = new WaveDefinition[10];
             for (int i = 0; i < config.waves.Length; i++)
             {
-                var wave = new WaveDefinition { spawnInterval = 0.8f, tint = WaveTint(i) };
+                var wave = new WaveDefinition { tint = WaveTint(i) };
                 wave.mobs.Add(new WaveEntry { mob = mob, count = baseCount + perWave * i });
                 config.waves[i] = wave;
             }
@@ -1566,7 +1566,7 @@ namespace RunicRealm.EditorTools
             {
                 FillStubMob(m, "Middle: Archer", new Color(0.8f, 1f, 0.55f), SizeMedium, health: 25f, damage: 5f, speed: 5f, xp: 2f);
                 m.keepDistance = 8f;
-                m.shooter = new ShooterSettings { projectilePrefab = bullet, fireInterval = 2.2f, bulletSpeed = 9f, bulletDamage = 7f, bulletLifetime = 3f };
+                m.shooter = new ShooterSettings { projectilePrefab = bullet, fireInterval = 2.2f, bulletSpeed = 10.5f, bulletDamage = 7f, bulletLifetime = 3f };
             });
 
             // Flanker: fast, avoids the crowd, goes around the player and attacks from the other side
@@ -1661,9 +1661,9 @@ namespace RunicRealm.EditorTools
             m.deathRune = new DeathRuneSettings { shardPrefab = shard, flightSeconds = 1f, overshoot = 2f, zone = zone };
         }
 
-        private static void AddWave(List<WaveDefinition> waves, float interval, params (MobData mob, int count)[] mobs)
+        private static void AddWave(List<WaveDefinition> waves, params (MobData mob, int count)[] mobs)
         {
-            var wave = new WaveDefinition { spawnInterval = interval, tint = WaveTint(waves.Count) };
+            var wave = new WaveDefinition { tint = WaveTint(waves.Count) };
             foreach ((MobData mob, int count) in mobs)
             {
                 if (count > 0) wave.mobs.Add(new WaveEntry { mob = mob, count = count });
@@ -1671,31 +1671,30 @@ namespace RunicRealm.EditorTools
             waves.Add(wave);
         }
 
-        private static void SetBoss(WaveConfig config, MobData boss, float interval, params (MobData mob, int count)[] escort)
+        private static void SetBoss(WaveConfig config, MobData boss, params (MobData mob, int count)[] escort)
         {
             config.boss = boss;
-            config.bossEscortInterval = interval;
             config.bossEscort = new List<WaveEntry>();
             foreach ((MobData mob, int count) in escort) config.bossEscort.Add(new WaveEntry { mob = mob, count = count });
         }
 
         /// <summary>
-        /// Middle floor: big crowds — grunts 32 → 68, brutes 4 → 31, archers from wave 1 (4 → 13),
-        /// flankers from wave 2 (1 → 5) that come from the side opposite the crowd.
+        /// Middle floor: big crowds — grunts 12 → 21, brutes 2 → 11, archers from wave 1 (2 → 6),
+        /// flankers about a quarter of the grunts (3 → 5) that come from the side opposite the crowd.
         /// </summary>
         private static void FillMidWaves(WaveConfig config, FloorMobs f)
         {
             var waves = new List<WaveDefinition>();
             for (int i = 0; i < 10; i++)
-                AddWave(waves, 0.22f, (f.midGrunt, 32 + 4 * i), (f.midBrute, 4 + 3 * i), (f.midArcher, 4 + i),
-                    (f.midFlanker, i >= 1 ? 1 + i / 2 : 0));
+                AddWave(waves, (f.midGrunt, 12 + i), (f.midBrute, 2 + i), (f.midArcher, 2 + i / 2),
+                    (f.midFlanker, (12 + i) / 4));
             config.waves = waves.ToArray();
-            SetBoss(config, f.midBoss, 0.22f, (f.midGrunt, 50), (f.midBrute, 14), (f.midArcher, 10), (f.midFlanker, 4));
+            SetBoss(config, f.midBoss, (f.midGrunt, 18), (f.midBrute, 6), (f.midArcher, 4), (f.midFlanker, 4));
         }
 
         /// <summary>
-        /// Low floor: big hard-hitting mobs and mages. Mages from wave 1 (4 → 8), many giants (8 → 26),
-        /// rune giants from wave 1 (one effect type per wave in turn, a second type from wave 5), hulks from wave 3.
+        /// Low floor: few mobs, but huge and tanky. Giants 4 → 10, mages from wave 1 (3 → 6), splitters 1 → 3,
+        /// one rune giant type per wave in turn (1 → 3) plus a second type from wave 6, hulks from wave 4 (1 → 3).
         /// </summary>
         private static void FillLowWaves(WaveConfig config, FloorMobs f)
         {
@@ -1703,11 +1702,12 @@ namespace RunicRealm.EditorTools
             var waves = new List<WaveDefinition>();
             for (int i = 0; i < 10; i++)
             {
-                AddWave(waves, 0.6f, (f.lowGiant, 8 + 2 * i), (f.lowMage, 4 + i / 2), (f.lowSplitter, 2 + i / 2), (f.lowHulk, i >= 2 ? i / 2 : 0),
-                    (runeGiants[i % 4], 1 + i / 3), (runeGiants[(i + 2) % 4], i >= 4 ? 1 + i / 4 : 0));
+                AddWave(waves, (f.lowGiant, 4 + 2 * i / 3), (f.lowMage, 3 + i / 3), (f.lowSplitter, 1 + i / 4), (f.lowHulk, i / 3),
+                    (runeGiants[i % 4], 1 + i / 4), (runeGiants[(i + 2) % 4], i >= 5 ? 1 : 0));
             }
             config.waves = waves.ToArray();
-            SetBoss(config, f.lowBoss, 0.6f, (f.lowGiant, 12), (f.lowMage, 8), (f.lowHulk, 2),
+            config.wavesPerExtraGroupMob = 5; // groups of huge mobs grow slower
+            SetBoss(config, f.lowBoss, (f.lowGiant, 5), (f.lowMage, 4), (f.lowHulk, 1),
                 (f.runeGiantIce, 1), (f.runeGiantFire, 1), (f.runeGiantLightning, 1), (f.runeGiantVoid, 1));
         }
 
@@ -1718,18 +1718,18 @@ namespace RunicRealm.EditorTools
         private static void FillHighWaves(WaveConfig config, HighMobs h, MobData boss)
         {
             var waves = new List<WaveDefinition>();
-            AddWave(waves, 0.45f, (h.weak, 6), (h.swarm, 8), (h.shooter, 3), (h.flashIce, 1), (h.flashFire, 1));
-            AddWave(waves, 0.45f, (h.weak, 8), (h.swarm, 14), (h.shooter, 4), (h.flashLightning, 1), (h.flashVoid, 1));
-            AddWave(waves, 0.45f, (h.weak, 6), (h.medium, 4), (h.swarm, 18), (h.shooter, 4), (h.superShooter, 2), (h.flashIce, 1), (h.flashLightning, 1));
-            AddWave(waves, 0.4f, (h.medium, 6), (h.swarm, 22), (h.shooter, 5), (h.superShooter, 3), (h.flashFire, 1), (h.flashVoid, 1));
-            AddWave(waves, 0.4f, (h.medium, 8), (h.strong, 2), (h.shooter, 7), (h.superShooter, 3), (h.swarm, 30), (h.flashIce, 1), (h.flashFire, 1), (h.flashLightning, 1));
-            AddWave(waves, 0.4f, (h.medium, 8), (h.strong, 3), (h.shooter, 6), (h.superShooter, 4), (h.swarm, 30), (h.flashLightning, 2), (h.flashVoid, 1));
-            AddWave(waves, 0.35f, (h.medium, 8), (h.strong, 5), (h.shooter, 8), (h.superShooter, 4), (h.swarm, 40), (h.flashIce, 1), (h.flashVoid, 2));
-            AddWave(waves, 0.4f, (h.strong, 8), (h.shooter, 8), (h.superShooter, 6), (h.swarm, 30), (h.flashIce, 1), (h.flashFire, 1), (h.flashLightning, 1), (h.flashVoid, 1));
-            AddWave(waves, 0.3f, (h.strong, 10), (h.shooter, 8), (h.superShooter, 7), (h.swarm, 50), (h.flashIce, 2), (h.flashFire, 2), (h.flashLightning, 2), (h.flashVoid, 2));
-            AddWave(waves, 0.25f, (h.strong, 10), (h.shooter, 10), (h.superShooter, 8), (h.swarm, 60), (h.flashIce, 2), (h.flashFire, 2), (h.flashLightning, 2), (h.flashVoid, 2));
+            AddWave(waves, (h.weak, 6), (h.swarm, 8), (h.shooter, 3), (h.flashIce, 1), (h.flashFire, 1));
+            AddWave(waves, (h.weak, 8), (h.swarm, 14), (h.shooter, 4), (h.flashLightning, 1), (h.flashVoid, 1));
+            AddWave(waves, (h.weak, 6), (h.medium, 4), (h.swarm, 18), (h.shooter, 4), (h.superShooter, 2), (h.flashIce, 1), (h.flashLightning, 1));
+            AddWave(waves, (h.medium, 6), (h.swarm, 22), (h.shooter, 5), (h.superShooter, 3), (h.flashFire, 1), (h.flashVoid, 1));
+            AddWave(waves, (h.medium, 8), (h.strong, 2), (h.shooter, 7), (h.superShooter, 3), (h.swarm, 30), (h.flashIce, 1), (h.flashFire, 1), (h.flashLightning, 1));
+            AddWave(waves, (h.medium, 8), (h.strong, 3), (h.shooter, 6), (h.superShooter, 4), (h.swarm, 30), (h.flashLightning, 2), (h.flashVoid, 1));
+            AddWave(waves, (h.medium, 8), (h.strong, 5), (h.shooter, 8), (h.superShooter, 4), (h.swarm, 40), (h.flashIce, 1), (h.flashVoid, 2));
+            AddWave(waves, (h.strong, 8), (h.shooter, 8), (h.superShooter, 6), (h.swarm, 30), (h.flashIce, 1), (h.flashFire, 1), (h.flashLightning, 1), (h.flashVoid, 1));
+            AddWave(waves, (h.strong, 10), (h.shooter, 8), (h.superShooter, 7), (h.swarm, 50), (h.flashIce, 2), (h.flashFire, 2), (h.flashLightning, 2), (h.flashVoid, 2));
+            AddWave(waves, (h.strong, 10), (h.shooter, 10), (h.superShooter, 8), (h.swarm, 60), (h.flashIce, 2), (h.flashFire, 2), (h.flashLightning, 2), (h.flashVoid, 2));
             config.waves = waves.ToArray();
-            SetBoss(config, boss, 0.3f, (h.swarm, 30), (h.weak, 8), (h.shooter, 4), (h.flashVoid, 1), (h.flashFire, 1));
+            SetBoss(config, boss, (h.swarm, 30), (h.weak, 8), (h.shooter, 4), (h.flashVoid, 1), (h.flashFire, 1));
         }
 
         // ---------- Utilities ----------

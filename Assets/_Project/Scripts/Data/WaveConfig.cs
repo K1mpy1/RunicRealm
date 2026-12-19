@@ -18,9 +18,6 @@ namespace RunicRealm
     {
         public List<WaveEntry> mobs = new List<WaveEntry>();
 
-        [Tooltip("Seconds between spawns inside this wave (waves spawn gradually)")]
-        [Min(0.05f)] public float spawnInterval = 0.35f;
-
         [Tooltip("Mob color for this wave, so old and new waves look different")]
         public Color tint = Color.white;
     }
@@ -35,6 +32,9 @@ namespace RunicRealm
         [Tooltip("Waves in order; element 0 = wave 1. The boss comes after the last one")]
         public WaveDefinition[] waves = Array.Empty<WaveDefinition>();
 
+        [Tooltip("The first mobs of every wave are always the basic type: the first one in the wave's list")]
+        [Min(0)] public int firstBasicMobs = 4;
+
         [Header("Boss (after the last wave)")]
         [Tooltip("The floor's boss. Empty = the floor has no boss")]
         public MobData boss;
@@ -42,8 +42,36 @@ namespace RunicRealm
         [Tooltip("Mobs that come with the boss (\"boss with a crowd\")")]
         public List<WaveEntry> bossEscort = new List<WaveEntry>();
 
-        [Tooltip("Seconds between escort spawns")]
-        [Min(0.05f)] public float bossEscortInterval = 0.4f;
+        [Header("Spawn groups (several mobs at once, each in its own place)")]
+        [Tooltip("The first waves of the floor use the small 'early' groups below")]
+        [Min(0)] public int earlyWaves = 3;
+        [Min(1)] public int earlyGroupSizeMin = 1;
+        [Min(1)] public int earlyGroupSizeMax = 3;
+
+        [Tooltip("In every early wave this many first groups are always a single mob")]
+        [Min(0)] public int earlySingleGroups = 3;
+
+        [Tooltip("Seconds between groups in the early waves")]
+        [Min(0.05f)] public float earlyGroupInterval = 1.5f;
+
+        [Tooltip("Group size after the early waves: random between min and max")]
+        [Min(1)] public int groupSizeMin = 3;
+        [Min(1)] public int groupSizeMax = 4;
+
+        [Tooltip("After the early waves groups get one mob bigger every N waves (0 = never)")]
+        [Min(0)] public int wavesPerExtraGroupMob = 3;
+
+        [Tooltip("Seconds between groups after the early waves (before the per-wave reduction)")]
+        [Min(0.05f)] public float groupInterval = 3f;
+
+        [Tooltip("How much shorter the pause between groups gets with every wave, seconds")]
+        [Min(0f)] public float groupIntervalPerWave = 0.15f;
+
+        [Tooltip("The pause between groups never gets shorter than this, seconds")]
+        [Min(0.05f)] public float groupIntervalMin = 1.5f;
+
+        [Tooltip("Mobs of one group appear about this many degrees apart around the player, if there is room")]
+        [Range(0f, 120f)] public float groupSpacingDegrees = 50f;
 
         [Header("Spawn placement")]
         [Tooltip("Mobs appear just outside the visible screen. Extra distance beyond the screen edge:")]
@@ -65,5 +93,23 @@ namespace RunicRealm
 
         [Tooltip("Keep spawn points this far away from the barriers")]
         [Min(0f)] public float edgeMargin = 2f;
+
+        /// <summary>Random group size. Waves count from 1 (the boss escort = last wave + 1), groups of a wave from 0.</summary>
+        public int RollGroupSize(int waveNumber, int groupIndex)
+        {
+            if (waveNumber <= earlyWaves)
+                return groupIndex < earlySingleGroups ? 1 : Roll(earlyGroupSizeMin, earlyGroupSizeMax);
+
+            int extra = wavesPerExtraGroupMob > 0 ? (waveNumber - earlyWaves - 1) / wavesPerExtraGroupMob : 0;
+            return Roll(groupSizeMin, groupSizeMax) + extra;
+        }
+
+        /// <summary>Seconds between groups in the wave (1 = first).</summary>
+        public float GroupInterval(int waveNumber)
+            => waveNumber <= earlyWaves
+                ? earlyGroupInterval
+                : Mathf.Max(groupIntervalMin, groupInterval - groupIntervalPerWave * (waveNumber - earlyWaves - 1));
+
+        private static int Roll(int min, int max) => UnityEngine.Random.Range(min, Mathf.Max(min, max) + 1);
     }
 }

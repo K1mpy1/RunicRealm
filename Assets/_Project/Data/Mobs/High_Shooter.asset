@@ -39,7 +39,7 @@ MonoBehaviour:
   shooter:
     projectilePrefab: {fileID: 595315092941366569, guid: c44a96d725167ef4986c0d8845db5d42, type: 3}
     fireInterval: 1.6
-    bulletSpeed: 9
+    bulletSpeed: 10.5
     bulletDamage: 8
     bulletLifetime: 3
     maxFireDistance: 15
