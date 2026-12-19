@@ -9,7 +9,10 @@ namespace RunicRealm
     [CreateAssetMenu(fileName = "FloorData", menuName = "RunicRealm/Floor Data")]
     public class FloorData : ScriptableObject
     {
-            [Header("Arena")]
+        [Tooltip("Floor name shown in the UI")]
+        public string displayName = "New Floor";
+
+        [Header("Arena")]
             [Tooltip("Size of the playable area inside the barriers, in units")]
         public Vector2 arenaSize = new Vector2(100f, 100f);
 

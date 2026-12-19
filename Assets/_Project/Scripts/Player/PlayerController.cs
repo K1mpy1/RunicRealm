@@ -42,7 +42,9 @@ namespace RunicRealm
             if (moveAction != null) moveAction.action.Enable();
         }
 
-        private void OnDisable()
+        // The action is shared by all three characters, and an inactive floor disables its character,
+        // so the action must not be turned off here (it would stop the active character too)
+        private void OnDestroy()
         {
             if (moveAction != null) moveAction.action.Disable();
         }

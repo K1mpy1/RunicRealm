@@ -5,14 +5,15 @@ using UnityEngine.UI;
 namespace RunicRealm
 {
     /// <summary>
-    /// Defeat screen: when the player dies, pauses the game and shows a panel with a Restart button.
-    /// Restart reloads the current scene.
+    /// Defeat screen: when ANY of the characters dies, the level is lost. Pauses the game and shows
+    /// a panel with a Restart button. Restart reloads the current scene.
     /// </summary>
     public class GameOverScreen : MonoBehaviour
     {
-        [SerializeField] private Health player;
+        [Tooltip("All characters of the level (one per floor)")]
+        [SerializeField] private Health[] players;
 
-        [Tooltip("Panel that is hidden until the player dies")]
+        [Tooltip("Panel that is hidden until a character dies")]
         [SerializeField] private GameObject panel;
 
         [SerializeField] private Button restartButton;
@@ -25,12 +26,18 @@ namespace RunicRealm
 
         private void OnEnable()
         {
-            if (player != null) player.Died += OnPlayerDied;
+            foreach (Health player in players)
+            {
+                if (player != null) player.Died += OnPlayerDied;
+            }
         }
 
         private void OnDisable()
         {
-            if (player != null) player.Died -= OnPlayerDied;
+            foreach (Health player in players)
+            {
+                if (player != null) player.Died -= OnPlayerDied;
+            }
         }
 
         private void OnPlayerDied()

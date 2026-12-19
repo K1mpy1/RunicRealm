@@ -28,6 +28,9 @@ namespace RunicRealm
         /// <summary>Fired once, when HP reaches 0.</summary>
         public event Action Died;
 
+        /// <summary>While true all damage is ignored (used during floor transitions).</summary>
+        public bool Invulnerable { get; set; }
+
         public void Initialize(float maxHealth, float dodgeChance, float damageResistance)
         {
             Max = Mathf.Max(1f, maxHealth);
@@ -40,7 +43,7 @@ namespace RunicRealm
         /// <summary>Applies damage after dodge and resistance. Returns the damage actually dealt.</summary>
         public float TakeDamage(DamageInfo info)
         {
-            if (IsDead || info.amount <= 0f) return 0f;
+            if (IsDead || Invulnerable || info.amount <= 0f) return 0f;
 
             float dealt = CalculateDamage(info);
             if (dealt <= 0f)

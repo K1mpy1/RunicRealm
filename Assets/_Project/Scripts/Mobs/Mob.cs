@@ -82,7 +82,8 @@ namespace RunicRealm
         {
             if (Data.xpOrbPrefab != null && Data.charmXp > 0f)
             {
-                XpOrb orb = Instantiate(Data.xpOrbPrefab, transform.position, Quaternion.identity);
+                // The orb belongs to the mob's floor, so it freezes together with it
+                XpOrb orb = Instantiate(Data.xpOrbPrefab, transform.position, Quaternion.identity, transform.parent);
                 // Stronger mobs (later waves) drop more XP
                 orb.Init(Data.charmXp * Mathf.Pow(Strength, Data.xpStrengthExponent));
             }

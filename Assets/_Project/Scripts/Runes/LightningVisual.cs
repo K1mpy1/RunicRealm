@@ -18,6 +18,8 @@ namespace RunicRealm
         [Tooltip("How far the middle points deviate sideways, in units")]
         [Min(0f)] [SerializeField] private float jitter = 0.5f;
 
+        private float timeLeft = 1f;
+
         public void Show(Vector2 from, Vector2 to)
         {
             var line = GetComponent<LineRenderer>();
@@ -37,7 +39,14 @@ namespace RunicRealm
                 line.SetPosition(i, new Vector3(point.x, point.y, 0f));
             }
 
-            Destroy(gameObject, lifetime);
+            timeLeft = lifetime;
+        }
+
+        // Own timer instead of Destroy(go, delay): it stops when the floor is frozen
+        private void Update()
+        {
+            timeLeft -= Time.deltaTime;
+            if (timeLeft <= 0f) Destroy(gameObject);
         }
     }
 }

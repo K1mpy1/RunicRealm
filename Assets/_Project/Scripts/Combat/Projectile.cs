@@ -12,6 +12,7 @@ namespace RunicRealm
         private Rigidbody2D body;
         private DamageInfo damage;
         private bool hasHit;
+        private float timeLeft = 5f; // safety value until Launch sets the real lifetime
 
         private void Awake()
         {
@@ -31,7 +32,14 @@ namespace RunicRealm
             transform.rotation = Quaternion.Euler(0f, 0f, angle);
 
             float lifetime = speed > 0f ? range / speed : 0f;
-            Destroy(gameObject, Mathf.Max(lifetime, 0.05f));
+            timeLeft = Mathf.Max(lifetime, 0.05f);
+        }
+
+        // Own timer instead of Destroy(go, delay): it stops when the floor is frozen (script disabled)
+        private void Update()
+        {
+            timeLeft -= Time.deltaTime;
+            if (timeLeft <= 0f) Destroy(gameObject);
         }
 
         private void OnTriggerEnter2D(Collider2D other)

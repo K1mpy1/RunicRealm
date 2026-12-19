@@ -24,7 +24,7 @@ namespace RunicRealm
             for (int i = 0; i < stats.projectileCount; i++)
             {
                 Vector2 toTarget = (Vector2)targets[i % targets.Count].transform.position - origin;
-                Projectile projectile = Instantiate(projectilePrefab, origin, Quaternion.identity);
+                Projectile projectile = Instantiate(projectilePrefab, origin, Quaternion.identity, SpawnRoot);
                 projectile.Launch(toTarget.normalized, stats.projectileSpeed, stats.range, damage);
             }
             return true;

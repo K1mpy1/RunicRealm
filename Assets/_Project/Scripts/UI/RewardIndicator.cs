@@ -20,6 +20,9 @@ namespace RunicRealm
         [Tooltip("Arrow pulse speed (cosmetic)")]
         [SerializeField] private float pulseSpeed = 6f;
 
+        [Tooltip("Arrow color for the mirror item (rune rewards use the template's color)")]
+        [SerializeField] private Color mirrorColor = new Color(0.6f, 0.9f, 1f);
+
         private readonly List<Image> arrows = new List<Image>();
         private RectTransform canvasRect;
 
@@ -39,7 +42,14 @@ namespace RunicRealm
                 IReadOnlyList<RuneReward> rewards = RuneReward.Active;
                 for (int i = 0; i < rewards.Count; i++)
                 {
-                    if (TryPlaceArrow(GetArrow(used), cam, rewards[i].transform.position)) used++;
+                    if (TryPlaceArrow(GetArrow(used), cam, rewards[i].transform.position, arrowTemplate.color)) used++;
+                }
+
+                // The mirror item is shown the same way, with its own color
+                IReadOnlyList<MirrorPickup> mirrors = MirrorPickup.Active;
+                for (int i = 0; i < mirrors.Count; i++)
+                {
+                    if (TryPlaceArrow(GetArrow(used), cam, mirrors[i].transform.position, mirrorColor)) used++;
                 }
             }
 
@@ -47,8 +57,9 @@ namespace RunicRealm
         }
 
         /// <summary>Positions the arrow on the screen edge toward the target. False = target is visible.</summary>
-        private bool TryPlaceArrow(Image arrow, Camera cam, Vector3 worldPosition)
+        private bool TryPlaceArrow(Image arrow, Camera cam, Vector3 worldPosition, Color color)
         {
+            arrow.color = color;
             Vector3 viewport = cam.WorldToViewportPoint(worldPosition);
             bool visible = viewport.z > 0f && viewport.x > 0f && viewport.x < 1f && viewport.y > 0f && viewport.y < 1f;
             if (visible)

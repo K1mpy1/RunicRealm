@@ -26,6 +26,7 @@ namespace RunicRealm
         public bool IsAttracted => collector != null;
 
         private CharmExperience collector;
+        private Transform destination;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() => active.Clear();
@@ -35,14 +36,18 @@ namespace RunicRealm
 
         public void Init(float amount) => Amount = amount;
 
-        /// <summary>Start flying to this collector.</summary>
-        public void Attract(CharmExperience target) => collector = target;
+        /// <summary>Start flying to the character; the XP goes into the shared bar on arrival.</summary>
+        public void Attract(CharmExperience target, Transform destination)
+        {
+            collector = target;
+            this.destination = destination;
+        }
 
         private void Update()
         {
-            if (collector == null) return;
+            if (collector == null || destination == null) return;
 
-            Vector3 targetPos = collector.transform.position;
+            Vector3 targetPos = destination.position;
             transform.position = Vector3.MoveTowards(transform.position, targetPos, flySpeed * Time.deltaTime);
 
             if ((transform.position - targetPos).sqrMagnitude <= collectDistance * collectDistance)
