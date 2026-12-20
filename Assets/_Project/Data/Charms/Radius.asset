@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Radius
   m_EditorClassIdentifier: Assembly-CSharp::RunicRealm.CharmData
   displayName: Radius
-  description: All runes cover a bigger area.
+  description: "\u0412\u0441\u0435 \u0440\u0443\u043D\u044B \u0434\u0435\u0439\u0441\u0442\u0432\u0443\u044E\u0442 \u043D\u0430 \u0431\u043E\u043B\u044C\u0448\u0435\u0439 \u043F\u043B\u043E\u0449\u0430\u0434\u0438."
   type: 1
   group: 0
   bonusPerPick: 0.06

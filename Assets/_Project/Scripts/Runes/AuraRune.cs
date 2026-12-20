@@ -9,6 +9,8 @@ namespace RunicRealm
     /// </summary>
     public abstract class AuraRune : RuneBehaviour
     {
+        public override string CooldownLabel => "удар раз в";
+
         private void Update()
         {
             UpdateAura(Time.deltaTime);

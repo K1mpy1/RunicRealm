@@ -6,7 +6,8 @@ namespace RunicRealm
 {
     /// <summary>
     /// All characters of the game and which of them are available from the start.
-    /// (Unlocking the rest is an open question in CLAUDE.md; saves will store it later.)
+    /// The others become available once SaveSystem.Unlock is called for them
+    /// (what unlocks them is an open question in CLAUDE.md).
     /// Created in the editor: Create → RunicRealm → Character Roster.
     /// </summary>
     [CreateAssetMenu(fileName = "CharacterRoster", menuName = "RunicRealm/Character Roster")]
@@ -28,8 +29,8 @@ namespace RunicRealm
             var result = new List<CharacterData>();
             foreach (Entry entry in characters)
             {
-                if (entry != null && entry.character != null && entry.unlockedAtStart && !result.Contains(entry.character))
-                    result.Add(entry.character);
+                if (entry == null || entry.character == null || result.Contains(entry.character)) continue;
+                if (entry.unlockedAtStart || SaveSystem.IsUnlocked(entry.character)) result.Add(entry.character);
             }
             return result;
         }

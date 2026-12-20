@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace RunicRealm
@@ -9,6 +10,11 @@ namespace RunicRealm
     [RequireComponent(typeof(Rigidbody2D))]
     public class EnemyProjectile : MonoBehaviour
     {
+        private static readonly List<EnemyProjectile> active = new List<EnemyProjectile>();
+
+        /// <summary>Bullets flying on the active floor (a frozen floor disables its own).</summary>
+        public static IReadOnlyList<EnemyProjectile> Active => active;
+
         [Tooltip("Only objects with this tag take damage")]
         [SerializeField] private string targetTag = "Player";
 
@@ -16,6 +22,20 @@ namespace RunicRealm
         private DamageInfo damage;
         private float timeLeft = 5f;
         private bool hasHit;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => active.Clear();
+
+        private void OnEnable() => active.Add(this);
+        private void OnDisable() => active.Remove(this);
+
+        /// <summary>Stopped by a barrier: disappears without dealing damage.</summary>
+        public void Block()
+        {
+            if (hasHit) return;
+            hasHit = true;
+            Destroy(gameObject);
+        }
 
         private void Awake()
         {
@@ -29,6 +49,7 @@ namespace RunicRealm
             this.damage = damage;
             timeLeft = Mathf.Max(0.05f, lifetime);
             body.linearVelocity = direction * speed;
+            VfxSprites.DressProjectile(gameObject, TryGetComponent(out SpriteRenderer sprite) ? sprite.color : Color.red, 0.12f);
             transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg);
         }
 

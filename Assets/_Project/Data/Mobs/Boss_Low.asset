@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Boss_Low
   m_EditorClassIdentifier: Assembly-CSharp::RunicRealm.MobData
   displayName: "\u0410\u0440\u0445\u0438\u043C\u0430\u0433-\u043A\u043E\u043B\u043E\u0441\u0441"
+  description: "\u0425\u043E\u0437\u044F\u0438\u043D \u041D\u0438\u0437\u043A\u043E\u0433\u043E \u044D\u0442\u0430\u0436\u0430, \u0437\u0430\u0441\u044B\u043F\u0430\u0435\u0442 \u043F\u043E\u043B\u0435 \u0431\u043E\u044F \u0437\u0430\u043A\u043B\u0438\u043D\u0430\u043D\u0438\u044F\u043C\u0438."
   prefab: {fileID: 6431082111892017371, guid: a17f55ae4d0239746a937b4ab3a5895b, type: 3}
   size: 3.2
   color: {r: 0.6, g: 0.3, b: 0.95, a: 1}
@@ -76,8 +77,9 @@ MonoBehaviour:
     arriveAngle: 25
     maxFlankSeconds: 6
     attackSpeedMultiplier: 1.2
-    attackTurnSpeed: 200
+    attackOvershoot: 3
     giveUpSeconds: 1.5
+    retreatSeconds: 1.5
     attackTint: {r: 1, g: 0.55, b: 0.55, a: 1}
   deathRune:
     shardPrefab: {fileID: 0}
@@ -100,6 +102,51 @@ MonoBehaviour:
     piece: {fileID: 0}
     count: 3
     scatter: 1
+  phases:
+  - startsAtHealth: 1
+    moveSpeedMultiplier: 1
+    tint: {r: 1, g: 1, b: 1, a: 1}
+    shooter:
+      projectilePrefab: {fileID: 0}
+      fireInterval: 1.5
+      bulletSpeed: 9
+      bulletDamage: 8
+      bulletLifetime: 4
+      maxFireDistance: 15
+      bulletsPerShot: 1
+      spreadDegrees: 0
+    spell:
+      zonePrefab: {fileID: 7329289807517570387, guid: 58927429d12a48c4d81c4da5fe954fcb, type: 3}
+      castInterval: 2.8
+      warningSeconds: 1.4
+      radius: 2.4
+      damage: 30
+      circlesPerCast: 5
+      scatter: 4
+      maxCastDistance: 20
+      color: {r: 0.9, g: 0.3, b: 0.6, a: 0.35}
+  - startsAtHealth: 0.5
+    moveSpeedMultiplier: 1.3
+    tint: {r: 1, g: 0.6, b: 0.6, a: 1}
+    shooter:
+      projectilePrefab: {fileID: 595315092941366569, guid: c44a96d725167ef4986c0d8845db5d42, type: 3}
+      fireInterval: 3.5
+      bulletSpeed: 7
+      bulletDamage: 15
+      bulletLifetime: 4
+      maxFireDistance: 18
+      bulletsPerShot: 10
+      spreadDegrees: 360
+    spell:
+      zonePrefab: {fileID: 7329289807517570387, guid: 58927429d12a48c4d81c4da5fe954fcb, type: 3}
+      castInterval: 2.2
+      warningSeconds: 1.3
+      radius: 2.4
+      damage: 30
+      circlesPerCast: 7
+      scatter: 5
+      maxCastDistance: 20
+      color: {r: 0.9, g: 0.3, b: 0.6, a: 0.35}
   charmXp: 40
   xpStrengthExponent: 1
   xpOrbPrefab: {fileID: 1156417803885383954, guid: ef8e15953f432c24a9b954053a9684af, type: 3}

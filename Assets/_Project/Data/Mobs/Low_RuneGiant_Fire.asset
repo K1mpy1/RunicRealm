@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3dc7db59b870bc64bb2804a48ab8abeb, type: 3}
   m_Name: Low_RuneGiant_Fire
   m_EditorClassIdentifier: Assembly-CSharp::RunicRealm.MobData
-  displayName: 'Low: Rune giant (fire)'
+  displayName: "\u0420\u0443\u043D\u043D\u044B\u0439 \u0433\u0438\u0433\u0430\u043D\u0442 \u043E\u0433\u043D\u044F"
+  description: "\u041D\u043E\u0441\u0438\u0442 \u0432 \u0441\u0435\u0431\u0435 \u0440\u0443\u043D\u0443. \u041A\u043E\u0433\u0434\u0430 \u043E\u043D \u043F\u043E\u0433\u0438\u0431\u0430\u0435\u0442, \u043E\u043D\u0430 \u043B\u0435\u0442\u0438\u0442 \u043A \u0433\u0435\u0440\u043E\u044E."
   prefab: {fileID: 2498690875909257875, guid: 4e6971fb32e227440b81698fdeaa6e05, type: 3}
   size: 1.9
   color: {r: 0.775, g: 0.5, b: 0.575, a: 1}
@@ -76,8 +77,9 @@ MonoBehaviour:
     arriveAngle: 25
     maxFlankSeconds: 6
     attackSpeedMultiplier: 1.2
-    attackTurnSpeed: 200
+    attackOvershoot: 3
     giveUpSeconds: 1.5
+    retreatSeconds: 1.5
     attackTint: {r: 1, g: 0.55, b: 0.55, a: 1}
   deathRune:
     shardPrefab: {fileID: 4865227855767160240, guid: 73998da88ca64ed44a785d3974b57864, type: 3}
@@ -100,6 +102,7 @@ MonoBehaviour:
     piece: {fileID: 0}
     count: 3
     scatter: 1
+  phases: []
   charmXp: 4
   xpStrengthExponent: 1
   xpOrbPrefab: {fileID: 1156417803885383954, guid: ef8e15953f432c24a9b954053a9684af, type: 3}

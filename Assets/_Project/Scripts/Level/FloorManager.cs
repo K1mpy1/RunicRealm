@@ -14,7 +14,7 @@ namespace RunicRealm
     ///   a preview of the target floor is shown; pressing E again cycles the target (Low → Middle → High → …)
     ///   and restarts the timer; when the timer runs out the transition happens.
     ///   Choosing the current floor cancels (free). A real transition costs one of the limited
-    ///   transitions, which come back when any wave is completed.
+    ///   transitions, which come back when any wave is completed. Leaving a floor whose boss is dead is free.
     /// </summary>
     public class FloorManager : MonoBehaviour
     {
@@ -46,6 +46,12 @@ namespace RunicRealm
         public int TransitionsUsed { get; private set; }
         public int TransitionsLeft =>
             balance != null ? Mathf.Max(0, balance.maxTransitionsWithoutWave - TransitionsUsed) : 0;
+
+        /// <summary>
+        /// The active floor's boss is dead: no waves are left there to win transitions back,
+        /// so leaving it costs nothing (otherwise the player could get stuck on it).
+        /// </summary>
+        public bool FreeTravel => ActiveFloor != null && ActiveFloor.Waves != null && ActiveFloor.Waves.IsBossDefeated;
 
         public bool IsPreviewing { get; private set; }
         public Floor PreviewTarget { get; private set; }
@@ -177,7 +183,7 @@ namespace RunicRealm
             // timeScale 0 means another screen (choice, pause, defeat) is open
             if (!TravelUnlocked || Time.timeScale <= 0f || !pressed) return;
 
-            if (TransitionsLeft > 0) BeginPreview();
+            if (TransitionsLeft > 0 || FreeTravel) BeginPreview();
             else TransitionDenied?.Invoke();
         }
 
@@ -227,8 +233,11 @@ namespace RunicRealm
                 return;
             }
 
-            TransitionsUsed++;
-            TransitionsChanged?.Invoke();
+            if (!FreeTravel)
+            {
+                TransitionsUsed++;
+                TransitionsChanged?.Invoke();
+            }
             SwitchTo(targetIndex);
         }
 

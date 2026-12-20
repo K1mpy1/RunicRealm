@@ -13,10 +13,16 @@ MonoBehaviour:
   m_Name: DamageAura
   m_EditorClassIdentifier: Assembly-CSharp::RunicRealm.RuneData
   displayName: Damage Aura
-  description: Constantly damages enemies around you.
+  description: "\u041F\u043E\u0441\u0442\u043E\u044F\u043D\u043D\u043E \u0440\u0430\u043D\u0438\u0442 \u0432\u0440\u0430\u0433\u043E\u0432 \u0432\u043E\u043A\u0440\u0443\u0433 \u0433\u0435\u0440\u043E\u044F."
+  color: {r: 0.75, g: 0.35, b: 1, a: 1}
+  symbol:
+  - {x: 0, y: 0.75, z: 0.7, w: 0}
+  - {x: 0.7, y: 0, z: 0, w: -0.75}
+  - {x: 0, y: -0.75, z: -0.7, w: 0}
+  - {x: -0.7, y: 0, z: 0, w: 0.75}
+  - {x: 0, y: 0.25, z: 0, w: -0.25}
   category: 0
   floor: {fileID: 0}
-  character: {fileID: 0}
   weight: 1
   behaviourPrefab: {fileID: 1122647013510443208, guid: 7d257885549be52419e1a33444b079b1, type: 3}
   maxLevel: 5
@@ -27,27 +33,37 @@ MonoBehaviour:
     radius: 2.5
     projectileSpeed: 0
     projectileCount: 1
+    effectSeconds: 0
+    pushSpeed: 0
   - cooldown: 0.5
     damage: 5
     range: 0
     radius: 3
     projectileSpeed: 0
     projectileCount: 1
+    effectSeconds: 0
+    pushSpeed: 0
   - cooldown: 0.5
     damage: 6
     range: 0
     radius: 3.5
     projectileSpeed: 0
     projectileCount: 1
+    effectSeconds: 0
+    pushSpeed: 0
   - cooldown: 0.5
     damage: 8
     range: 0
     radius: 4
     projectileSpeed: 0
     projectileCount: 1
+    effectSeconds: 0
+    pushSpeed: 0
   - cooldown: 0.5
     damage: 10
     range: 0
     radius: 4.5
     projectileSpeed: 0
     projectileCount: 1
+    effectSeconds: 0
+    pushSpeed: 0

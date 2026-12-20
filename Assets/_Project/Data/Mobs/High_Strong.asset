@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3dc7db59b870bc64bb2804a48ab8abeb, type: 3}
   m_Name: High_Strong
   m_EditorClassIdentifier: Assembly-CSharp::RunicRealm.MobData
-  displayName: 'High: Main (strong)'
+  displayName: "\u0412\u0438\u0445\u0440\u0435\u0432\u0438\u043A-\u0432\u043E\u0436\u0430\u043A"
+  description: "\u0421\u0430\u043C\u044B\u0439 \u0441\u0438\u043B\u044C\u043D\u044B\u0439 \u0438\u0437 \u0432\u0438\u0445\u0440\u0435\u0432\u0438\u043A\u043E\u0432."
   prefab: {fileID: 4180057893255988519, guid: 18f0d95174b5f5247a10eb64431ebb68, type: 3}
   size: 1.4
   color: {r: 1, g: 1, b: 1, a: 1}
@@ -101,6 +102,7 @@ MonoBehaviour:
     piece: {fileID: 0}
     count: 3
     scatter: 1
+  phases: []
   charmXp: 4
   xpStrengthExponent: 1
   xpOrbPrefab: {fileID: 1156417803885383954, guid: ef8e15953f432c24a9b954053a9684af, type: 3}

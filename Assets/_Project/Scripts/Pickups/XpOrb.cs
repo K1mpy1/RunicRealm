@@ -35,7 +35,12 @@ namespace RunicRealm
         private void OnEnable() => active.Add(this);
         private void OnDisable() => active.Remove(this);
 
-        public void Init(float amount) => Amount = amount;
+        public void Init(float amount)
+        {
+            Amount = amount;
+            if (TryGetComponent(out SpriteRenderer sprite)) sprite.sprite = VfxSprites.Crystal;
+            transform.localScale *= 1.9f; // the crystal is a part of the sprite, the rest is its halo
+        }
 
         /// <summary>Start flying to the character; the XP goes into the shared bar on arrival.</summary>
         /// <param name="xpMultiplier">The collecting character's charm XP gain stat.</param>

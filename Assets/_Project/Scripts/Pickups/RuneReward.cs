@@ -27,6 +27,8 @@ namespace RunicRealm
 
         private bool taken;
 
+        private void Start() => PickupGlow.Add(gameObject, new Color(0.75f, 0.5f, 1f), 4f, UiKit.Glyph("rune1"));
+
         private void Update()
         {
             transform.Rotate(0f, 0f, spinSpeed * Time.deltaTime);

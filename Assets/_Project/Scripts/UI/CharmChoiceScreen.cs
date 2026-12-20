@@ -91,14 +91,26 @@ namespace RunicRealm
             string sign = charm.type == CharmType.Cooldown ? "−" : "+";
             float total = charms.TotalBonus(charm.type);
             string subtitle = $"{sign}{charm.bonusPerPick * 100f:0}%   (сейчас {sign}{total * 100f:0}%)";
-            slots[index].Setup(index, charm.displayName, subtitle, charm.description, Pick);
+            slots[index].Setup(index, charm.displayName, subtitle, charm.description,
+                UiKit.Glyph(charm.type), UiKit.Of(charm.type), Pick);
+        }
+
+        /// <summary>A burst of the charm's color around the character.</summary>
+        private void ShowTaken(CharmData charm)
+        {
+            if (!charms.TryGetComponent(out RuneSystem runes) || runes.ActiveCharacter == null) return;
+            Vector2 position = runes.ActiveCharacter.transform.position;
+            BattleFx.Get().Ring(position, 3f, UiKit.Of(charm.type), 0.5f);
+            BattleFx.Get().Sparks(position, UiKit.Of(charm.type), 16, 14f, 0.4f);
         }
 
         private void Pick(int index)
         {
             if (!isOpen || index < 0 || index >= offered.Count) return;
 
-            charms.Add(offered[index]);
+            CharmData charm = offered[index];
+            charms.Add(charm);
+            ShowTaken(charm);
             pending--;
 
             isOpen = false;

@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3dc7db59b870bc64bb2804a48ab8abeb, type: 3}
   m_Name: Mid_Flanker
   m_EditorClassIdentifier: Assembly-CSharp::RunicRealm.MobData
-  displayName: 'Middle: Flanker'
+  displayName: "\u041E\u0431\u0445\u043E\u0434\u0447\u0438\u043A"
+  description: "\u041D\u0435 \u043B\u0435\u0437\u0435\u0442 \u0432 \u0442\u043E\u043B\u043F\u0443, \u0430 \u0437\u0430\u0445\u043E\u0434\u0438\u0442 \u0441 \u0442\u043E\u0439 \u0441\u0442\u043E\u0440\u043E\u043D\u044B, \u0433\u0434\u0435 \u0433\u0435\u0440\u043E\u044F \u043D\u0435 \u0436\u0434\u0443\u0442."
   prefab: {fileID: 3443604280193033970, guid: c372ff5ed9c30d14db66f7f1bb5d09e9, type: 3}
   size: 1
   color: {r: 1, g: 0.85, b: 0.4, a: 1}
@@ -101,6 +102,7 @@ MonoBehaviour:
     piece: {fileID: 0}
     count: 3
     scatter: 1
+  phases: []
   charmXp: 2.5
   xpStrengthExponent: 1
   xpOrbPrefab: {fileID: 1156417803885383954, guid: ef8e15953f432c24a9b954053a9684af, type: 3}

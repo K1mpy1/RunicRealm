@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Damage
   m_EditorClassIdentifier: Assembly-CSharp::RunicRealm.CharmData
   displayName: Damage
-  description: All runes deal more damage.
+  description: "\u0412\u0441\u0435 \u0440\u0443\u043D\u044B \u043D\u0430\u043D\u043E\u0441\u044F\u0442 \u0431\u043E\u043B\u044C\u0448\u0435 \u0443\u0440\u043E\u043D\u0430."
   type: 0
   group: 0
   bonusPerPick: 0.06

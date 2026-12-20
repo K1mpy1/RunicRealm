@@ -5,7 +5,8 @@ using UnityEngine.InputSystem;
 namespace RunicRealm
 {
     /// <summary>
-    /// Debug overlay for tuning mob strength (F3 shows / hides it, F4 prints the two-floor check to the Console).
+    /// Debug overlay for tuning mob strength (F3 shows / hides it, F4 prints the two-floor check to the Console,
+    /// F5 kills every mob of the active floor: a quick way to the boss; only in the editor and development builds).
     /// For every floor: its wave, the mob strength multiplier new mobs get right now and for the next wave
     /// (split into the floor part (1+a)^wave and the level part (1+b)^totalWaves), and how the player's
     /// modelled power compares to it. Also shows whether the "2 floors are not enough" rule currently holds.
@@ -33,10 +34,21 @@ namespace RunicRealm
 
             if (keyboard.f3Key.wasPressedThisFrame) visible = !visible;
 
+            if (keyboard.f5Key.wasPressedThisFrame && Debug.isDebugBuild && Time.timeScale > 0f) KillAllMobs();
+
             if (keyboard.f4Key.wasPressedThisFrame && balance != null)
             {
                 BalanceParams p = balance.ToParams();
                 Debug.Log("[BalanceDebugOverlay] " + TwoFloorRuleChecker.Report(p, TwoFloorRuleChecker.Check(p, FloorNames)));
+            }
+        }
+
+        // Mob.Active holds only the active floor's mobs; the copy is needed because deaths change the list
+        private static void KillAllMobs()
+        {
+            foreach (Mob mob in new List<Mob>(Mob.Active))
+            {
+                if (mob != null) mob.Health.TakeDamage(new DamageInfo(float.MaxValue, true, true));
             }
         }
 
@@ -69,7 +81,7 @@ namespace RunicRealm
             const float rowHeight = 26f;
             GUILayout.BeginArea(new Rect(16f, 130f, width, 330f), GUI.skin.box);
 
-            GUILayout.Label("Balance debug  (F3 hide · F4 print rule check)", titleStyle);
+            GUILayout.Label("Balance debug  (F3 hide · F4 print rule check · F5 kill all mobs)", titleStyle);
             GUILayout.Label($"Waves completed on the level: <b>{levelWaves}</b>    " +
                             $"Player power (model): <b>×{BalanceModel.PlayerPower(p, cleared):0.00}</b>", labelStyle);
 

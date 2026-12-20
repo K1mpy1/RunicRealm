@@ -221,6 +221,28 @@ namespace RunicRealm
         public TrailSettings zone = new TrailSettings { radius = 2.5f, lifetime = 3f };
     }
 
+    /// <summary>
+    /// One attack phase of a boss (BossPhases component). An attack with an empty prefab is off in this phase.
+    /// </summary>
+    [Serializable]
+    public class BossPhase
+    {
+        [Tooltip("The phase starts when the boss has this fraction of its HP left (the first phase: 1)")]
+        [Range(0f, 1f)] public float startsAtHealth = 1f;
+
+        [Tooltip("ChaseMovement speed = MobData.moveSpeed × this")]
+        [Min(0f)] public float moveSpeedMultiplier = 1f;
+
+        [Tooltip("Multiplied into the boss color, so the phase is visible")]
+        public Color tint = Color.white;
+
+        [Tooltip("ShooterAttack in this phase (empty projectile prefab = does not shoot)")]
+        public ShooterSettings shooter = new ShooterSettings();
+
+        [Tooltip("SpellCasterAttack in this phase (empty zone prefab = does not cast)")]
+        public SpellSettings spell = new SpellSettings();
+    }
+
     /// <summary>Splitting numbers (DeathSplit component): what the mob breaks into when it dies.</summary>
     [Serializable]
     public class SplitSettings

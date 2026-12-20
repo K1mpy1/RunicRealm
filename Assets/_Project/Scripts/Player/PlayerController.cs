@@ -55,6 +55,9 @@ namespace RunicRealm
             name = $"Player ({characterData.displayName})";
             if (TryGetComponent(out DamageFlash flash)) flash.SetBaseColor(characterData.color);
             else if (TryGetComponent(out SpriteRenderer sprite)) sprite.color = characterData.color;
+
+            if (!TryGetComponent(out CharacterVisual visual)) visual = gameObject.AddComponent<CharacterVisual>();
+            visual.Show(characterData);
         }
 
         private void OnEnable()

@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9608f63511978354686bb85beff63224, type: 3}
+  m_Name: ArtifactRate
+  m_EditorClassIdentifier: Assembly-CSharp::RunicRealm.ArtifactData
+  displayName: "\u041A\u043E\u043C\u043F\u0430\u0441 \u0438\u0441\u043A\u0430\u0442\u0435\u043B\u044F"
+  type: 3
+  stat: 12
+  kind: 1
+  commonValue: 0.1
+  rareValue: 0.17
+  epicValue: 0.3

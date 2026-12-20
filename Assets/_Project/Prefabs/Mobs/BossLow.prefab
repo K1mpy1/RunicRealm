@@ -18,6 +18,8 @@ GameObject:
   - component: {fileID: 6719671490783782245}
   - component: {fileID: 6412482174739230851}
   - component: {fileID: 8954028830098902183}
+  - component: {fileID: 342077063893042315}
+  - component: {fileID: 7372132309713647843}
   m_Layer: 0
   m_Name: BossLow
   m_TagString: Untagged
@@ -240,3 +242,27 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 560c418c61d65d546b09915891b95b06, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RunicRealm.SpellCasterAttack
+--- !u!114 &342077063893042315
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8637561818301064795}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 294ec9d822685444a8ae9bea7720356c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RunicRealm.ShooterAttack
+--- !u!114 &7372132309713647843
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8637561818301064795}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 61861199064d4284a9d08c18cd727fa2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RunicRealm.BossPhases

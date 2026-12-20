@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace RunicRealm
@@ -9,7 +10,11 @@ namespace RunicRealm
     [CreateAssetMenu(fileName = "MobData", menuName = "RunicRealm/Mob Data")]
     public class MobData : ScriptableObject
     {
+        [Tooltip("Name shown in the bestiary (and on the HP bar of a boss)")]
         public string displayName = "New Mob";
+
+        [Tooltip("A sentence or two for the bestiary; numbers and abilities are listed there automatically")]
+        [TextArea] public string description;
 
         [Tooltip("Prefab with a Mob component plus behaviour components (movement, attack)")]
         public Mob prefab;
@@ -69,6 +74,9 @@ namespace RunicRealm
 
         [Tooltip("DeathSplit")]
         public SplitSettings split = new SplitSettings();
+
+        [Tooltip("BossPhases: attack phases in order, they replace 'shooter' and 'spell' above. Empty = no phases")]
+        public List<BossPhase> phases = new List<BossPhase>();
 
         [Header("Drop")]
         [Tooltip("Charm XP dropped on death")]

@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3dc7db59b870bc64bb2804a48ab8abeb, type: 3}
   m_Name: Low_Splitter_Small
   m_EditorClassIdentifier: Assembly-CSharp::RunicRealm.MobData
-  displayName: 'Low: Splitter (small)'
+  displayName: "\u0414\u0435\u043B\u044F\u0449\u0438\u0439\u0441\u044F (\u043C\u0430\u043B\u0435\u043D\u044C\u043A\u0438\u0439)"
+  description: "\u041F\u043E\u0441\u043B\u0435\u0434\u043D\u0438\u0439 \u043E\u0441\u043A\u043E\u043B\u043E\u043A, \u0434\u0430\u043B\u044C\u0448\u0435 \u043D\u0435 \u0434\u0435\u043B\u0438\u0442\u0441\u044F."
   prefab: {fileID: 2596971367228159302, guid: 4687d9ccb41ffa847a546031afcd97cc, type: 3}
   size: 0.75
   color: {r: 0.35, g: 0.8, b: 0.8, a: 1}
@@ -76,8 +77,9 @@ MonoBehaviour:
     arriveAngle: 25
     maxFlankSeconds: 6
     attackSpeedMultiplier: 1.2
-    attackTurnSpeed: 200
+    attackOvershoot: 3
     giveUpSeconds: 1.5
+    retreatSeconds: 1.5
     attackTint: {r: 1, g: 0.55, b: 0.55, a: 1}
   deathRune:
     shardPrefab: {fileID: 0}
@@ -100,6 +102,7 @@ MonoBehaviour:
     piece: {fileID: 0}
     count: 3
     scatter: 1
+  phases: []
   charmXp: 0.5
   xpStrengthExponent: 1
   xpOrbPrefab: {fileID: 1156417803885383954, guid: ef8e15953f432c24a9b954053a9684af, type: 3}

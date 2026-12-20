@@ -22,9 +22,13 @@ namespace RunicRealm
             body.gravityScale = 0f;
         }
 
-        public void Launch(Vector2 direction, float speed, float range, DamageInfo damage)
+        private Color color;
+
+        public void Launch(Vector2 direction, float speed, float range, DamageInfo damage, Color color)
         {
             this.damage = damage;
+            this.color = color;
+            VfxSprites.DressProjectile(gameObject, color, 0.16f);
             body.linearVelocity = direction * speed;
 
             // Face the flight direction (matters once projectiles get non-round sprites)
@@ -48,6 +52,7 @@ namespace RunicRealm
             if (!other.TryGetComponent(out Mob mob) || mob.Health.IsDead) return; // ignore player, walls, pickups
 
             hasHit = true;
+            BattleFx.Get().Hit(transform.position, color);
             mob.Health.TakeDamage(damage);
             Destroy(gameObject);
         }

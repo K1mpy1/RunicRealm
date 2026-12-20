@@ -71,6 +71,11 @@ namespace RunicRealm
                 sprite.color = finalColor;
                 if (TryGetComponent(out DamageFlash flash)) flash.SetBaseColor(finalColor);
             }
+
+            gameObject.AddComponent<MobVisual>().Init(this, TryGetComponent(out SpriteRenderer body) ? body.color : Color.white);
+
+            // Last: the first phase overrides the attack numbers and the color set above
+            if (TryGetComponent(out BossPhases bossPhases)) bossPhases.Configure(target, data.phases);
         }
 
         /// <summary>Up to <paramref name="count"/> living mobs within range, nearest first.</summary>

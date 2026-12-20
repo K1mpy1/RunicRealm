@@ -10,6 +10,12 @@ namespace RunicRealm
     [CreateAssetMenu(fileName = "CharacterData", menuName = "RunicRealm/Character Data")]
     public class CharacterData : ScriptableObject
     {
+        [Tooltip("Permanent id in the save file. Empty = the asset's file name; before renaming the file, write its old name here")]
+        [SerializeField] private string saveId;
+
+        /// <summary>How this character is called in the save file.</summary>
+        public string Id => string.IsNullOrEmpty(saveId) ? name : saveId;
+
         [Tooltip("Character name shown in the UI")]
         public string displayName = "New Character";
 

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace RunicRealm
@@ -77,7 +78,37 @@ namespace RunicRealm
         {
             string sign = value >= 0f ? "+" : "−";
             float abs = Mathf.Abs(value);
-            return kind == StatModifierKind.Percent ? $"{StatNames.Of(stat)} {sign}{abs * 100f:0}%" : $"{StatNames.Of(stat)} {sign}{abs:0.##}";
+            // Dodge and resistance are fractions, so their flat bonuses read better as percents too
+            bool percent = kind == StatModifierKind.Percent || stat == StatType.DodgeChance || stat == StatType.DamageResistance;
+            return percent ? $"{StatNames.Of(stat)} {sign}{abs * 100f:0.##}%" : $"{StatNames.Of(stat)} {sign}{abs:0.###}";
+        }
+    }
+
+    /// <summary>The one formula of a final stat, shared by the game and the menus.</summary>
+    public static class StatMath
+    {
+        /// <summary>(base + Σ flat) × (1 + Σ percent) over the modifiers of this stat, kept within sane limits.</summary>
+        public static float Final(StatType stat, float baseValue, IEnumerable<StatModifier> modifiers)
+        {
+            float flat = 0f, percent = 0f;
+            foreach (StatModifier modifier in modifiers)
+            {
+                if (modifier.stat != stat) continue;
+                if (modifier.kind == StatModifierKind.Flat) flat += modifier.value;
+                else percent += modifier.value;
+            }
+
+            float value = (baseValue + flat) * (1f + percent);
+            switch (stat)
+            {
+                case StatType.DodgeChance:
+                case StatType.DamageResistance:
+                    return Mathf.Clamp01(value);
+                case StatType.Cooldown:
+                    return Mathf.Max(0.05f, value);
+                default:
+                    return Mathf.Max(0f, value);
+            }
         }
     }
 
@@ -165,6 +196,16 @@ namespace RunicRealm
                 case ArtifactType.Magic: return "Магия";
                 case ArtifactType.Efficiency: return "Эффективность";
                 default: return "—";
+            }
+        }
+
+        public static string Of(ArtifactRarity rarity)
+        {
+            switch (rarity)
+            {
+                case ArtifactRarity.Rare: return "редкий";
+                case ArtifactRarity.Epic: return "эпический";
+                default: return "обычный";
             }
         }
 

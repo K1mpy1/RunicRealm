@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3dc7db59b870bc64bb2804a48ab8abeb, type: 3}
   m_Name: Low_Mage
   m_EditorClassIdentifier: Assembly-CSharp::RunicRealm.MobData
-  displayName: 'Low: Mage'
+  displayName: "\u041C\u0430\u0433 \u0433\u043B\u0443\u0431\u0438\u043D"
+  description: "\u0420\u0438\u0441\u0443\u0435\u0442 \u043F\u043E\u0434 \u0433\u0435\u0440\u043E\u0435\u043C \u043A\u0440\u0443\u0433\u0438. \u0423 \u043A\u0440\u0443\u0433\u0430 \u0435\u0441\u0442\u044C \u0432\u0440\u0435\u043C\u044F, \u0447\u0442\u043E\u0431\u044B \u0438\u0437 \u043D\u0435\u0433\u043E \u0432\u044B\u0439\u0442\u0438."
   prefab: {fileID: 501214257831564995, guid: f518bf2941b906340af0ebaaad6353d5, type: 3}
   size: 1
   color: {r: 0.85, g: 0.45, b: 1, a: 1}
@@ -76,8 +77,9 @@ MonoBehaviour:
     arriveAngle: 25
     maxFlankSeconds: 6
     attackSpeedMultiplier: 1.2
-    attackTurnSpeed: 200
+    attackOvershoot: 3
     giveUpSeconds: 1.5
+    retreatSeconds: 1.5
     attackTint: {r: 1, g: 0.55, b: 0.55, a: 1}
   deathRune:
     shardPrefab: {fileID: 0}
@@ -100,6 +102,7 @@ MonoBehaviour:
     piece: {fileID: 0}
     count: 3
     scatter: 1
+  phases: []
   charmXp: 2.5
   xpStrengthExponent: 1
   xpOrbPrefab: {fileID: 1156417803885383954, guid: ef8e15953f432c24a9b954053a9684af, type: 3}

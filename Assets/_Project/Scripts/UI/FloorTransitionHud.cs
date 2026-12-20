@@ -4,7 +4,7 @@ using UnityEngine.UI;
 namespace RunicRealm
 {
     /// <summary>
-    /// Mirror UI: transitions left, short messages (mirror appeared / collected / no transitions left),
+    /// Mirror UI: transitions left, short messages (mirror appeared / collected, no transitions left, artifact taken),
     /// and the preview screen (light haze over the target floor, its name and the timer bar).
     /// Reads FloorManager every frame (cheap) and uses unscaled time, because the game is paused
     /// during the preview.
@@ -35,6 +35,10 @@ namespace RunicRealm
 
         private void Awake()
         {
+            // A font with tall lines must not lose a line that is a pixel too high for its box
+            foreach (Text text in new[] { limitText, promptText, previewText })
+                if (text != null) text.verticalOverflow = VerticalWrapMode.Overflow;
+
             if (previewGroup != null) previewGroup.SetActive(false);
             if (limitText != null) limitText.gameObject.SetActive(false);
             if (promptText != null) promptText.gameObject.SetActive(false);
@@ -43,14 +47,19 @@ namespace RunicRealm
         private void OnEnable()
         {
             if (floorManager != null) floorManager.TransitionDenied += OnTransitionDenied;
+            ArtifactPickup.Collected += OnArtifactCollected;
         }
 
         private void OnDisable()
         {
             if (floorManager != null) floorManager.TransitionDenied -= OnTransitionDenied;
+            ArtifactPickup.Collected -= OnArtifactCollected;
         }
 
         private void OnTransitionDenied() => ShowToast("Нет переходов: пройдите волну", 2.5f);
+
+        private void OnArtifactCollected(PlayerController player, ArtifactRoll artifact) =>
+            ShowToast($"{artifact.data.displayName} ({StatNames.Of(artifact.rarity)}): {artifact.Bonus}", toastSeconds);
 
         private void ShowToast(string message, float seconds)
         {
@@ -84,7 +93,9 @@ namespace RunicRealm
             if (limitText == null) return;
             limitText.gameObject.SetActive(floorManager.TravelUnlocked);
             if (floorManager.TravelUnlocked && balance != null)
-                limitText.text = $"Переходы: {floorManager.TransitionsLeft} / {balance.maxTransitionsWithoutWave}";
+                limitText.text = floorManager.FreeTravel
+                    ? "Этаж пройден: уйти можно бесплатно"
+                    : $"Переходы: {floorManager.TransitionsLeft} / {balance.maxTransitionsWithoutWave}";
         }
 
         private void RefreshPrompt()

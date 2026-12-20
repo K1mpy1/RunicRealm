@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3dc7db59b870bc64bb2804a48ab8abeb, type: 3}
   m_Name: High_Shooter
   m_EditorClassIdentifier: Assembly-CSharp::RunicRealm.MobData
-  displayName: 'High: Shooter'
+  displayName: "\u0421\u0442\u0440\u0435\u043B\u043E\u043A \u0431\u0443\u0440\u0438"
+  description: "\u0414\u0435\u0440\u0436\u0438\u0442 \u0433\u0435\u0440\u043E\u044F \u043D\u0430 \u043F\u0440\u0438\u0446\u0435\u043B\u0435 \u0438 \u0432\u044B\u043F\u0443\u0441\u043A\u0430\u0435\u0442 \u0431\u044B\u0441\u0442\u0440\u044B\u0435 \u043F\u0443\u043B\u0438."
   prefab: {fileID: 3051479505037642102, guid: bfbca8d62053ad44e8064cbed8f14772, type: 3}
   size: 0.75
   color: {r: 1, g: 1, b: 1, a: 1}
@@ -20,6 +21,7 @@ MonoBehaviour:
   dodgeChance: 0
   damageResistance: 0
   moveSpeed: 5.5
+  keepDistance: 0
   contactDamage: 4
   contactInterval: 0.75
   ignoresDodge: 1
@@ -43,6 +45,8 @@ MonoBehaviour:
     bulletDamage: 8
     bulletLifetime: 3
     maxFireDistance: 15
+    bulletsPerShot: 1
+    spreadDegrees: 0
   trail:
     type: 0
     zonePrefab: {fileID: 0}
@@ -56,6 +60,49 @@ MonoBehaviour:
     slowFactor: 0.5
     damageMultiplier: 0.6
     effectDuration: 0.3
+  spell:
+    zonePrefab: {fileID: 0}
+    castInterval: 3.5
+    warningSeconds: 1.2
+    radius: 2
+    damage: 20
+    circlesPerCast: 1
+    scatter: 3
+    maxCastDistance: 14
+    color: {r: 0.75, g: 0.35, b: 1, a: 0.35}
+  flank:
+    flankDistance: 7
+    crowdRadius: 14
+    avoidRadius: 3
+    arriveAngle: 25
+    maxFlankSeconds: 6
+    attackSpeedMultiplier: 1.2
+    attackOvershoot: 3
+    giveUpSeconds: 1.5
+    retreatSeconds: 1.5
+    attackTint: {r: 1, g: 0.55, b: 0.55, a: 1}
+  deathRune:
+    shardPrefab: {fileID: 0}
+    flightSeconds: 1
+    overshoot: 2
+    zone:
+      type: 0
+      zonePrefab: {fileID: 0}
+      color: {r: 0.5, g: 0.8, b: 1, a: 0.45}
+      lifetime: 3
+      spacing: 0.9
+      radius: 2.5
+      damagePerSecond: 4
+      instantDamage: 15
+      stunSeconds: 1
+      slowFactor: 0.5
+      damageMultiplier: 0.6
+      effectDuration: 0.3
+  split:
+    piece: {fileID: 0}
+    count: 3
+    scatter: 1
+  phases: []
   charmXp: 2
   xpStrengthExponent: 1
   xpOrbPrefab: {fileID: 1156417803885383954, guid: ef8e15953f432c24a9b954053a9684af, type: 3}

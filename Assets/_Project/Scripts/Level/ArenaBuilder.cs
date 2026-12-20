@@ -3,8 +3,8 @@ using UnityEngine;
 namespace RunicRealm
 {
     /// <summary>
-    /// Builds the test arena when the game starts: floor, 4 edge barriers and a grid of markers
-    /// so movement is visible. Sizes come from FloorData.
+    /// Builds the test arena when the game starts: a stone floor (its slabs make movement visible)
+    /// and 4 edge barriers. Sizes come from FloorData.
     /// The arena is centered on this object (later each floor will have its own offset).
     /// </summary>
     public class ArenaBuilder : MonoBehaviour
@@ -18,15 +18,9 @@ namespace RunicRealm
         [Header("Visuals (cosmetic only, not balance)")]
         [SerializeField] private Color groundColor = new Color(0.18f, 0.2f, 0.24f);
         [SerializeField] private Color wallColor = new Color(0.45f, 0.35f, 0.3f);
-        [SerializeField] private Color markerColor = new Color(0.3f, 0.33f, 0.4f);
 
-        [Tooltip("Spacing of the floor marker grid; 0 = no markers")]
-        [Min(0f)]
-        [SerializeField] private float markerSpacing = 5f;
-
-        [Tooltip("Size of a single marker")]
-        [Min(0.05f)]
-        [SerializeField] private float markerSize = 0.3f;
+        [Tooltip("How much brighter than Ground Color the slabs are (their texture makes them darker)")]
+        [Min(0f)] [SerializeField] private float groundBrightness = 1.35f;
 
         private void Awake()
         {
@@ -39,11 +33,7 @@ namespace RunicRealm
             Vector2 size = floorData.arenaSize;
             float t = floorData.wallThickness;
 
-            // Floor: visual only, no collider
-            CreateBlock("Ground", Vector2.zero, size, groundColor, -10, false);
-
-            // Floor markers so you can see that the character is moving
-            if (markerSpacing > 0f) CreateMarkers(size);
+            CreateGround(size);
 
             // Barriers: just outside the playable area, flush with the edge, overlapping at the corners
             float halfW = size.x / 2f;
@@ -54,31 +44,32 @@ namespace RunicRealm
             CreateBlock("Wall_Right",  new Vector2( halfW + t / 2f, 0f), new Vector2(t, size.y), wallColor, 0, true);
         }
 
-        private void CreateMarkers(Vector2 size)
+        /// <summary>The floor: visual only, no collider. The slab texture repeats over the whole arena.</summary>
+        private void CreateGround(Vector2 size)
         {
-            var parent = new GameObject("Markers").transform;
-            parent.SetParent(transform, false);
+            var color = new Color(groundColor.r * groundBrightness, groundColor.g * groundBrightness, groundColor.b * groundBrightness);
+            SpriteRenderer ground = VfxSprites.Child("Ground", transform, VfxSprites.Ground, color, -10);
+            ground.drawMode = SpriteDrawMode.Tiled;
+            ground.size = size;
 
-            int countX = Mathf.FloorToInt(size.x / markerSpacing);
-            int countY = Mathf.FloorToInt(size.y / markerSpacing);
-            Vector2 start = new Vector2(-countX * markerSpacing / 2f, -countY * markerSpacing / 2f);
-
-            for (int x = 0; x <= countX; x++)
+            // A soft shadow along the barriers gives the arena depth
+            for (int side = 0; side < 4; side++)
             {
-                for (int y = 0; y <= countY; y++)
-                {
-                    Vector2 pos = start + new Vector2(x * markerSpacing, y * markerSpacing);
-                    CreateBlock("Marker", pos, Vector2.one * markerSize, markerColor, -9, false, parent);
-                }
+                bool vertical = side % 2 == 1;
+                Quaternion turn = Quaternion.Euler(0f, 0f, side * 90f);
+                SpriteRenderer shade = VfxSprites.Child("Wall Shade", transform, VfxSprites.EdgeShade, new Color(0f, 0f, 0f, 0.55f), -9);
+                shade.transform.localRotation = turn;
+                shade.transform.localPosition = turn * new Vector3(0f, (vertical ? size.x : size.y) / 2f - 1.5f, 0f);
+                shade.transform.localScale = new Vector3(vertical ? size.y : size.x, 3f, 1f);
             }
         }
 
         /// <summary>Creates a rectangle of the given size (and, if needed, a static collider).</summary>
         private void CreateBlock(string name, Vector2 localPos, Vector2 size, Color color, int sortingOrder,
-            bool solid, Transform parent = null)
+            bool solid)
         {
             var go = new GameObject(name);
-            go.transform.SetParent(parent != null ? parent : transform, false);
+            go.transform.SetParent(transform, false);
             go.transform.localPosition = localPos;
 
             // Stretch the sprite to the required size regardless of its Pixels Per Unit

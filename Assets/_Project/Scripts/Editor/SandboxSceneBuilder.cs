@@ -79,11 +79,21 @@ namespace RunicRealm.EditorTools
         private const string RunePoolPath = RunesDataFolder + "/RunePool.asset";
         private const string CharmsFolder = Root + "/Data/Charms";
         private const string CharmConfigPath = CharmsFolder + "/CharmConfig.asset";
+        private const string ArtifactsFolder = Root + "/Data/Artifacts";
+        private const string ArtifactConfigPath = ArtifactsFolder + "/ArtifactConfig.asset";
+        private const string ArtifactPrefabPath = PickupPrefabsFolder + "/Artifact.prefab";
         private const string ScenePath = ScenesFolder + "/Sandbox.unity";
         private const string SetupScenePath = ScenesFolder + "/LevelSetup.unity";
+        private const string MenuScenePath = ScenesFolder + "/MainMenu.unity";
         private const string RosterPath = CharactersFolder + "/CharacterRoster.asset";
         private const string SkyVolleyPath = RunesDataFolder + "/Special_SkyVolley.asset";
         private const string StoneRingPath = RunesDataFolder + "/Special_StoneRing.asset";
+        private const string FireballPath = RunesDataFolder + "/Fireball.asset";
+        private const string SatellitesPath = RunesDataFolder + "/Satellites.asset";
+        private const string FireballProjectilePath = ProjectilePrefabsFolder + "/Fireball.prefab";
+        private const string FireballRunePrefabPath = RunePrefabsFolder + "/FireballRune.prefab";
+        private const string SatellitesRunePrefabPath = RunePrefabsFolder + "/SatellitesRune.prefab";
+        private const string StoneRingRunePrefabPath = RunePrefabsFolder + "/StoneRingRune.prefab";
         private const string StormCallPath = RunesDataFolder + "/Special_StormCall.asset";
         private const string InputActionsPath = "Assets/Settings/InputSystem_Actions.inputactions";
 
@@ -118,6 +128,7 @@ namespace RunicRealm.EditorTools
             EnsureFolder(ProjectilePrefabsFolder);
             EnsureFolder(PickupPrefabsFolder);
             EnsureFolder(CharmsFolder);
+            EnsureFolder(ArtifactsFolder);
             EnsureFolder(ScenesFolder);
 
             // 2. Sprites (white; color is set on the SpriteRenderer)
@@ -145,6 +156,8 @@ namespace RunicRealm.EditorTools
             var legacyWaves = EnsureAsset<WaveConfig>(WaveConfigPath, w => FillTestWaves(w, mobData));
             EnsureRewardPrefab(square);
             EnsureMirrorPrefab(square);
+            EnsureArtifactPrefab(square);
+            EnsureArtifactConfig();
 
             // Runes and XP
             XpOrb xpOrb = EnsureXpOrbPrefab(circle);
@@ -221,6 +234,8 @@ namespace RunicRealm.EditorTools
                 if (!pool.runes.Contains(special)) { pool.runes.Add(special); EditorUtility.SetDirty(pool); }
             }
 
+            EnsureNewRunes();
+
             EnsureAsset<CharacterRoster>(RosterPath, r =>
             {
                 foreach (CharacterData c in new[] { highCharacter, lowCharacter, midCharacter })
@@ -294,16 +309,19 @@ namespace RunicRealm.EditorTools
 
             CreateUI(floorManager, players, experience, charms, runes, runePool, balance, levelProgress,
                 AssetDatabase.LoadAssetAtPath<Sprite>(TrianglePath), square);
+            AddLevelRewards(balance);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             AssetDatabase.SaveAssets();
 
-            // The preparation screen is its own scene and comes first in the build
+            // The main menu and the preparation screen are their own scenes; the menu opens on launch
+            FillBestiaryTexts();
             BuildSetupScene();
-            SetBuildScenes(SetupScenePath, ScenePath);
+            BuildMenuScene();
+            SetBuildScenes(MenuScenePath, SetupScenePath, ScenePath);
             EditorSceneManager.OpenScene(ScenePath);
 
-            Debug.Log($"[SandboxSceneBuilder] Done: {SetupScenePath} (start here) and {ScenePath}");
+            Debug.Log($"[SandboxSceneBuilder] Done: {MenuScenePath} (start here), {SetupScenePath} and {ScenePath}");
         }
 
         // ---------- Scene objects ----------
@@ -368,6 +386,7 @@ namespace RunicRealm.EditorTools
             SetField(floor, "data", floorData);
             SetField(floor, "character", player.GetComponent<PlayerController>());
             SetField(floor, "waves", waves);
+            AddArtifacts(floor, balance);
             return floor;
         }
 
@@ -662,7 +681,7 @@ namespace RunicRealm.EditorTools
             CharmSystem charms, RuneSystem runes, RunePool pool, BalanceConfig balance, LevelProgress levelProgress,
             Sprite arrowSprite, Sprite barSprite)
         {
-            Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            Font font = UiKit.Font;
 
             // Canvas that scales with the screen resolution
             var canvasGo = new GameObject("UI Canvas");
@@ -861,7 +880,7 @@ namespace RunicRealm.EditorTools
             SetObjectArray(screen, "slots", slots);
         }
 
-        /// <summary>Pause button in the top-right corner and the pause panel (runes and charms lists, Resume).</summary>
+        /// <summary>Pause button in the top-right corner and the empty pause panel.</summary>
         private static void CreatePauseMenu(GameObject canvasGo, Font font, RuneSystem runes, CharmSystem charms)
         {
             // Corner button
@@ -882,42 +901,13 @@ namespace RunicRealm.EditorTools
             Stretch(panel.GetComponent<RectTransform>());
             panel.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.85f);
 
-            Text title = CreateText("Title", panel.transform, font, 80, TextAnchor.MiddleCenter);
-            title.text = "Пауза";
-            title.rectTransform.anchoredPosition = new Vector2(0f, 460f);
-            title.rectTransform.sizeDelta = new Vector2(1000f, 120f);
-
-            Text runesText = CreateListText("Runes Text", panel.transform, font, new Vector2(-480f, 40f));
-            Text charmsText = CreateListText("Charms Text", panel.transform, font, new Vector2(480f, 40f));
-
-            var resumeGo = new GameObject("Resume Button", typeof(RectTransform), typeof(Image), typeof(Button));
-            resumeGo.transform.SetParent(panel.transform, false);
-            var resumeRect = resumeGo.GetComponent<RectTransform>();
-            resumeRect.sizeDelta = new Vector2(420f, 100f);
-            resumeRect.anchoredPosition = new Vector2(0f, -440f);
-            resumeGo.GetComponent<Image>().color = new Color(0.3f, 0.5f, 0.35f);
-            Text resumeLabel = CreateText("Text", resumeGo.transform, font, 48, TextAnchor.MiddleCenter);
-            resumeLabel.text = "Продолжить";
-            Stretch(resumeLabel.rectTransform);
+            // PauseMenu fills the panel itself
 
             var menu = canvasGo.AddComponent<PauseMenu>();
             SetField(menu, "runes", runes);
             SetField(menu, "charms", charms);
             SetField(menu, "panel", panel);
             SetField(menu, "pauseButton", pauseGo.GetComponent<Button>());
-            SetField(menu, "resumeButton", resumeGo.GetComponent<Button>());
-            SetField(menu, "runesText", runesText);
-            SetField(menu, "charmsText", charmsText);
-        }
-
-        /// <summary>A big left-aligned text block for the pause lists.</summary>
-        private static Text CreateListText(string name, Transform parent, Font font, Vector2 position)
-        {
-            Text text = CreateText(name, parent, font, 30, TextAnchor.UpperLeft);
-            text.verticalOverflow = VerticalWrapMode.Overflow;
-            text.rectTransform.anchoredPosition = position;
-            text.rectTransform.sizeDelta = new Vector2(860f, 760f);
-            return text;
         }
 
         private static void CreateCharmChoiceScreen(GameObject canvasGo, Font font, CharmExperience experience,
@@ -1647,7 +1637,71 @@ namespace RunicRealm.EditorTools
                 m.shooter = new ShooterSettings { projectilePrefab = bullet, fireInterval = 1.2f, bulletSpeed = 16f, bulletDamage = 9f,
                     bulletLifetime = 2f, maxFireDistance = 16f, bulletsPerShot = 5, spreadDegrees = 50f };
             });
+            EnsureBossPhases(f, bullet, spellZone);
             return f;
+        }
+
+        // ---------- Boss phases ----------
+
+        /// <summary>Adds the two attack phases to the existing bosses without rebuilding anything (safe to run twice).</summary>
+        [MenuItem("RunicRealm/Add Boss Phases")]
+        public static void AddBossPhases()
+        {
+            EnsureBossPhases(LoadFloorMobs(),
+                AssetDatabase.LoadAssetAtPath<EnemyProjectile>(EnemyBulletPrefabPath),
+                AssetDatabase.LoadAssetAtPath<SpellZone>(SpellZonePrefabPath));
+            AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>
+        /// Template for every boss: phase 1 = the attack it already has, phase 2 (half HP) = redder, stronger and with
+        /// a second kind of attack. Written only into bosses without phases, so tuned numbers stay.
+        /// </summary>
+        private static void EnsureBossPhases(FloorMobs f, EnemyProjectile bullet, SpellZone spellZone)
+        {
+            foreach (string path in new[] { MidBossPrefabPath, LowBossPrefabPath, HighBossPrefabPath }) EnsureBossComponents(path);
+
+            SetPhases(f.midBoss, 1.3f,
+                new ShooterSettings { projectilePrefab = bullet, fireInterval = 2.2f, bulletSpeed = 9f, bulletDamage = 10f,
+                    bulletLifetime = 4f, maxFireDistance = 18f, bulletsPerShot = 16, spreadDegrees = 360f },
+                new SpellSettings { zonePrefab = spellZone, castInterval = 4f, warningSeconds = 1.3f, radius = 2.2f, damage = 20f,
+                    circlesPerCast = 3, scatter = 4f, maxCastDistance = 20f, color = new Color(0.3f, 0.9f, 0.4f, 0.35f) });
+
+            SetPhases(f.lowBoss, 1.3f,
+                new ShooterSettings { projectilePrefab = bullet, fireInterval = 3.5f, bulletSpeed = 7f, bulletDamage = 15f,
+                    bulletLifetime = 4f, maxFireDistance = 18f, bulletsPerShot = 10, spreadDegrees = 360f },
+                new SpellSettings { zonePrefab = spellZone, castInterval = 2.2f, warningSeconds = 1.3f, radius = 2.4f, damage = 30f,
+                    circlesPerCast = 7, scatter = 5f, maxCastDistance = 20f, color = new Color(0.9f, 0.3f, 0.6f, 0.35f) });
+
+            SetPhases(f.highBoss, 1f,
+                new ShooterSettings { projectilePrefab = bullet, fireInterval = 1.5f, bulletSpeed = 14f, bulletDamage = 9f,
+                    bulletLifetime = 2f, maxFireDistance = 16f, bulletsPerShot = 12, spreadDegrees = 360f },
+                new SpellSettings { zonePrefab = spellZone, castInterval = 3f, warningSeconds = 1f, radius = 1.8f, damage = 15f,
+                    circlesPerCast = 2, scatter = 3f, maxCastDistance = 20f, color = new Color(1f, 0.85f, 0.3f, 0.35f) });
+        }
+
+        private static void SetPhases(MobData boss, float secondPhaseSpeed, ShooterSettings shooter, SpellSettings spell)
+        {
+            if (boss == null || boss.phases.Count > 0) return;
+            boss.phases.Add(new BossPhase { startsAtHealth = 1f, shooter = boss.shooter, spell = boss.spell });
+            boss.phases.Add(new BossPhase { startsAtHealth = 0.5f, moveSpeedMultiplier = secondPhaseSpeed,
+                tint = new Color(1f, 0.6f, 0.6f), shooter = shooter, spell = spell });
+            EditorUtility.SetDirty(boss);
+        }
+
+        /// <summary>Every boss prefab can use both attacks and phases; which attack is on is decided by the phase data.</summary>
+        private static void EnsureBossComponents(string prefabPath)
+        {
+            GameObject root = PrefabUtility.LoadPrefabContents(prefabPath);
+            bool changed = false;
+            foreach (System.Type type in new[] { typeof(ShooterAttack), typeof(SpellCasterAttack), typeof(BossPhases) })
+            {
+                if (root.GetComponent(type) != null) continue;
+                root.AddComponent(type);
+                changed = true;
+            }
+            if (changed) PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
+            PrefabUtility.UnloadPrefabContents(root);
         }
 
         private static void FillRuneGiant(MobData m, string name, Color color, RuneShard shard, TrailSettings zone, TrailZone zonePrefab)
@@ -1793,6 +1847,129 @@ namespace RunicRealm.EditorTools
             EditorBuildSettings.scenes = scenes.ToArray();
         }
 
+        // ---------- Saves and level rewards ----------
+
+        /// <summary>Adds the melting of artifacts after a victory to the existing Sandbox scene (safe to run twice).</summary>
+        [MenuItem("RunicRealm/Add Level Rewards To Sandbox Scene")]
+        public static void AddLevelRewardsToScene()
+        {
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            Scene scene = EditorSceneManager.OpenScene(ScenePath);
+            AddLevelRewards(AssetDatabase.LoadAssetAtPath<BalanceConfig>(BalancePath));
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+        }
+
+        /// <summary>LevelRewards on the Level object of the open scene, linked to the victory screen.</summary>
+        private static void AddLevelRewards(BalanceConfig balance)
+        {
+            var progress = Object.FindAnyObjectByType<LevelProgress>();
+            if (!progress.TryGetComponent(out LevelRewards rewards)) rewards = progress.gameObject.AddComponent<LevelRewards>();
+            SetField(rewards, "balance", balance);
+            SetField(rewards, "levelProgress", progress);
+            SetObjectArray(rewards, "floors", Object.FindObjectsByType<Floor>(FindObjectsInactive.Exclude)
+                .OrderBy(f => f.Data.tier).ToArray<Object>());
+            SetField(Object.FindAnyObjectByType<GameOverScreen>(), "levelRewards", rewards);
+        }
+
+        [MenuItem("RunicRealm/Saves/Open Save Folder")]
+        public static void OpenSaveFolder() => EditorUtility.RevealInFinder(SaveSystem.FilePath);
+
+        [MenuItem("RunicRealm/Saves/Delete Save")]
+        public static void DeleteSave()
+        {
+            if (EditorUtility.DisplayDialog("Delete save", "Delete all progress: unlocked characters, permanent stats, completed levels?",
+                    "Delete", "Cancel"))
+                SaveSystem.DeleteAll();
+        }
+
+        // ---------- Artifacts ----------
+
+        /// <summary>Adds artifacts to the existing Sandbox scene without rebuilding it (safe to run twice).</summary>
+        [MenuItem("RunicRealm/Add Artifacts To Sandbox Scene")]
+        public static void AddArtifactsToScene()
+        {
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            EnsureFolder(ArtifactsFolder);
+            EnsureArtifactPrefab(AssetDatabase.LoadAssetAtPath<Sprite>(SquarePath));
+            EnsureArtifactConfig();
+            AssetDatabase.SaveAssets();
+
+            Scene scene = EditorSceneManager.OpenScene(ScenePath);
+            var balance = AssetDatabase.LoadAssetAtPath<BalanceConfig>(BalancePath);
+            foreach (GameObject root in scene.GetRootGameObjects())
+            {
+                if (root.TryGetComponent(out Floor floor)) AddArtifacts(floor, balance);
+            }
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+        }
+
+        /// <summary>The floor's spawner and the component that keeps its character's artifacts.</summary>
+        private static void AddArtifacts(Floor floor, BalanceConfig balance)
+        {
+            if (!floor.Character.TryGetComponent(out CharacterArtifacts _))
+                floor.Character.gameObject.AddComponent<CharacterArtifacts>();
+
+            if (!floor.TryGetComponent(out ArtifactSpawner spawner)) spawner = floor.gameObject.AddComponent<ArtifactSpawner>();
+            SetField(spawner, "config", AssetDatabase.LoadAssetAtPath<ArtifactConfig>(ArtifactConfigPath));
+            SetField(spawner, "balance", balance);
+            SetField(spawner, "pickupPrefab", AssetDatabase.LoadAssetAtPath<ArtifactPickup>(ArtifactPrefabPath));
+        }
+
+        private static void EnsureArtifactPrefab(Sprite square)
+        {
+            if (AssetDatabase.LoadAssetAtPath<ArtifactPickup>(ArtifactPrefabPath) != null) return;
+
+            // A diamond: a square turned by 45°, recolored by rarity when it appears
+            var go = new GameObject("Artifact");
+            go.transform.rotation = Quaternion.Euler(0f, 0f, 45f);
+            go.transform.localScale = Vector3.one * 0.9f;
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = square;
+            sr.sortingOrder = 7;
+            var collider = go.AddComponent<CircleCollider2D>();
+            collider.isTrigger = true;
+            collider.radius = 0.8f; // a bit larger than the visual, so it's easy to grab
+            SetField(go.AddComponent<ArtifactPickup>(), "sprite", sr);
+            SavePrefab(go, ArtifactPrefabPath);
+        }
+
+        /// <summary>The config with one stub artifact per stat; filled once, on creation.</summary>
+        private static void EnsureArtifactConfig() => EnsureAsset<ArtifactConfig>(ArtifactConfigPath, c => c.artifacts.AddRange(new[]
+        {
+            EnsureArtifact("MoveSpeed", "Крыло ветра", ArtifactType.Agility, Pct(StatType.MoveSpeed, 0.04f), 0.07f, 0.12f),
+            EnsureArtifact("Dodge", "Плащ тени", ArtifactType.Agility, Flat(StatType.DodgeChance, 0.02f), 0.035f, 0.06f),
+            EnsureArtifact("PickupRadius", "Магнитный камень", ArtifactType.Agility, Pct(StatType.PickupRadius, 0.12f), 0.2f, 0.35f),
+
+            EnsureArtifact("MaxHealth", "Сердце великана", ArtifactType.Survival, Pct(StatType.MaxHealth, 0.08f), 0.14f, 0.24f),
+            EnsureArtifact("HealthRegen", "Живой корень", ArtifactType.Survival, Flat(StatType.HealthRegen, 0.3f), 0.5f, 0.9f),
+            EnsureArtifact("Resistance", "Каменная кожа", ArtifactType.Survival, Flat(StatType.DamageResistance, 0.02f), 0.035f, 0.06f),
+
+            // About as strong as charms
+            EnsureArtifact("Damage", "Осколок силы", ArtifactType.Magic, Pct(StatType.Damage, 0.06f), 0.1f, 0.18f),
+            EnsureArtifact("Cooldown", "Песочные часы", ArtifactType.Magic, Pct(StatType.Cooldown, -0.04f), -0.07f, -0.12f),
+            EnsureArtifact("AreaRadius", "Кольцо волн", ArtifactType.Magic, Pct(StatType.AreaRadius, 0.06f), 0.1f, 0.18f),
+            EnsureArtifact("Range", "Око дали", ArtifactType.Magic, Pct(StatType.Range, 0.06f), 0.1f, 0.18f),
+
+            // Luck has no artifact yet: what it does is an open question in CLAUDE.md
+            EnsureArtifact("CharmXp", "Книга чар", ArtifactType.Efficiency, Pct(StatType.CharmXpGain, 0.1f), 0.17f, 0.3f),
+            EnsureArtifact("ArtifactRate", "Компас искателя", ArtifactType.Efficiency, Pct(StatType.ArtifactSpawnRate, 0.1f), 0.17f, 0.3f),
+        }));
+
+        private static ArtifactData EnsureArtifact(string fileName, string displayName, ArtifactType type,
+            StatModifier common, float rare, float epic) =>
+            EnsureAsset<ArtifactData>($"{ArtifactsFolder}/{fileName}.asset", a =>
+            {
+                a.displayName = displayName;
+                a.type = type;
+                a.stat = common.stat;
+                a.kind = common.kind;
+                a.commonValue = common.value;
+                a.rareValue = rare;
+                a.epicValue = epic;
+            });
+
         // ---------- Characters and the preparation screen ----------
 
         [MenuItem("RunicRealm/Build Level Setup Scene")]
@@ -1800,11 +1977,70 @@ namespace RunicRealm.EditorTools
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             BuildSetupScene();
-            SetBuildScenes(SetupScenePath, ScenePath);
+            SetBuildScenes(MenuScenePath, SetupScenePath, ScenePath);
         }
 
-        /// <summary>The preparation scene: camera, canvas with LevelSetupScreen (it builds its UI itself), EventSystem.</summary>
-        private static void BuildSetupScene()
+        /// <summary>Only the main menu scene and the bestiary texts; the other scenes are not touched.</summary>
+        [MenuItem("RunicRealm/Build Main Menu Scene")]
+        public static void BuildMenuSceneFromMenu()
+        {
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            FillBestiaryTexts();
+            BuildMenuScene();
+            SetBuildScenes(MenuScenePath, SetupScenePath, ScenePath);
+        }
+
+        private static void BuildSetupScene() => BuildScreenScene<LevelSetupScreen>(SetupScenePath);
+        private static void BuildMenuScene() => BuildScreenScene<MainMenuScreen>(MenuScenePath);
+
+        /// <summary>Names and descriptions of the mobs. Replaces only the old working names and empty descriptions.</summary>
+        private static void FillBestiaryTexts()
+        {
+            var texts = new Dictionary<string, (string name, string description)>
+            {
+                ["High_Weak"] = ("Вихревик", "Быстрый и хрупкий. Виляет на бегу, поэтому в него трудно попасть."),
+                ["High_Medium"] = ("Вихревик-боец", "Крупнее и крепче обычного вихревика, но такой же быстрый."),
+                ["High_Strong"] = ("Вихревик-вожак", "Самый сильный из вихревиков."),
+                ["High_Swarm"] = ("Искра", "Слабая поодиночке, но приходит большими толпами и обгоняет героя."),
+                ["High_Shooter"] = ("Стрелок бури", "Держит героя на прицеле и выпускает быстрые пули."),
+                ["High_SuperShooter"] = ("Снайпер бури", "Медленный, но его пули почти невозможно обогнать."),
+                ["High_Flash_Ice"] = ("Ледяной Флеш", "Замирает, прицеливается и пролетает сквозь героя. Линия показывает, куда он полетит."),
+                ["High_Flash_Fire"] = ("Огненный Флеш", "Замирает, прицеливается и пролетает сквозь героя. Линия показывает, куда он полетит."),
+                ["High_Flash_Lightning"] = ("Молниевый Флеш", "Замирает, прицеливается и пролетает сквозь героя. Линия показывает, куда он полетит."),
+                ["High_Flash_Void"] = ("Пустотный Флеш", "Замирает, прицеливается и пролетает сквозь героя. Линия показывает, куда он полетит."),
+                ["Mid_Grunt"] = ("Рядовой орды", "Основа орды. Опасен числом."),
+                ["Mid_Brute"] = ("Громила", "Большой и живучий, идёт вместе с рядовыми."),
+                ["Mid_Archer"] = ("Лучник", "Не подходит близко и стреляет из-за спин остальных."),
+                ["Mid_Flanker"] = ("Обходчик", "Не лезет в толпу, а заходит с той стороны, где героя не ждут."),
+                ["Low_Giant"] = ("Гигант", "Медленный, но бьёт очень больно."),
+                ["Low_Hulk"] = ("Исполин", "Почти стена. Лучше держаться от него подальше."),
+                ["Low_Mage"] = ("Маг глубин", "Рисует под героем круги. У круга есть время, чтобы из него выйти."),
+                ["Low_Splitter"] = ("Делящийся", "После смерти распадается на части, а те делятся ещё раз."),
+                ["Low_Splitter_Medium"] = ("Делящийся (средний)", "Осколок большого делящегося."),
+                ["Low_Splitter_Small"] = ("Делящийся (маленький)", "Последний осколок, дальше не делится."),
+                ["Low_RuneGiant_Ice"] = ("Рунный гигант льда", "Носит в себе руну. Когда он погибает, она летит к герою."),
+                ["Low_RuneGiant_Fire"] = ("Рунный гигант огня", "Носит в себе руну. Когда он погибает, она летит к герою."),
+                ["Low_RuneGiant_Lightning"] = ("Рунный гигант молнии", "Носит в себе руну. Когда он погибает, она летит к герою."),
+                ["Low_RuneGiant_Void"] = ("Рунный гигант пустоты", "Носит в себе руну. Когда он погибает, она летит к герою."),
+                ["Boss_Middle"] = ("Командир орды", "Ведёт за собой всю орду Среднего этажа."),
+                ["Boss_Low"] = ("Архимаг-колосс", "Хозяин Низкого этажа, засыпает поле боя заклинаниями."),
+                ["Boss_High"] = ("Повелитель бури", "Носится по Высокому этажу молнией и стреляет на лету."),
+            };
+
+            foreach (KeyValuePair<string, (string name, string description)> entry in texts)
+            {
+                MobData mob = LoadMob(entry.Key);
+                if (mob == null) continue;
+                bool workingName = new[] { "High: ", "Middle: ", "Low: " }.Any(prefix => mob.displayName.StartsWith(prefix));
+                if (workingName) mob.displayName = entry.Value.name;
+                if (string.IsNullOrEmpty(mob.description)) mob.description = entry.Value.description;
+                EditorUtility.SetDirty(mob);
+            }
+            AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>A menu scene: camera, canvas with the screen component (it builds its UI itself), EventSystem.</summary>
+        private static void BuildScreenScene<T>(string path) where T : MonoBehaviour
         {
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
@@ -1826,7 +2062,7 @@ namespace RunicRealm.EditorTools
             scaler.matchWidthOrHeight = 0.5f;
             canvasGo.AddComponent<GraphicRaycaster>();
 
-            var screen = canvasGo.AddComponent<LevelSetupScreen>();
+            var screen = canvasGo.AddComponent<T>();
             SetField(screen, "roster", AssetDatabase.LoadAssetAtPath<CharacterRoster>(RosterPath));
             SetObjectArray(screen, "floors", new Object[]
             {
@@ -1835,10 +2071,11 @@ namespace RunicRealm.EditorTools
                 AssetDatabase.LoadAssetAtPath<FloorData>(HighFloorPath),
             });
             SetField(screen, "balance", AssetDatabase.LoadAssetAtPath<BalanceConfig>(BalancePath));
+            if (screen is MainMenuScreen) SetField(screen, "runePool", AssetDatabase.LoadAssetAtPath<RunePool>(RunePoolPath));
 
             new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
 
-            EditorSceneManager.SaveScene(scene, SetupScenePath);
+            EditorSceneManager.SaveScene(scene, path);
         }
 
         private static void SetupFloor(FloorData floor, FloorTier tier, ArtifactType bonus, string description)
@@ -1925,11 +2162,176 @@ namespace RunicRealm.EditorTools
             });
 
         private static void FillStoneRing(RuneData rune, DamageAuraRune prefab) => FillSpecial(rune, "Stone Ring",
-            "Особая руна Нижнего героя: широкое каменное кольцо вокруг.", prefab, new[]
+            StoneRingText, prefab, new[]
             {
-                Level(0.6f, 6f, 0f, 3.5f, 0f, 1), Level(0.6f, 7f, 0f, 4f, 0f, 1), Level(0.6f, 9f, 0f, 4.5f, 0f, 1),
-                Level(0.55f, 11f, 0f, 5f, 0f, 1), Level(0.5f, 14f, 0f, 5.5f, 0f, 1),
+                Level(1.5f, 15f, 0f, 3.5f, 0f, 1), Level(1.5f, 18f, 0f, 4f, 0f, 1), Level(1.5f, 23f, 0f, 4.5f, 0f, 1),
+                Level(1.5f, 30f, 0f, 5f, 0f, 1), Level(1.5f, 42f, 0f, 5.5f, 0f, 1),
             });
+
+        private const string StoneRingText =
+            "Особая руна Нижнего героя: раз в полторы секунды каменное кольцо вокруг героя бьёт всех, кто внутри.";
+
+        // ---------- Fireball, Satellites, Stone Ring blows, colors and symbols ----------
+
+        /// <summary>
+        /// Adds the Fireball and Satellites runes, turns Stone Ring into rare strong blows, gives every rune its color and
+        /// symbol and links the rune list to the main menu. Safe to run twice: tuned numbers are not overwritten.
+        /// </summary>
+        [MenuItem("RunicRealm/Add New Runes")]
+        public static void AddNewRunes()
+        {
+            if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
+            EnsureNewRunes();
+
+            Scene scene = EditorSceneManager.OpenScene(MenuScenePath);
+            SetField(Object.FindAnyObjectByType<MainMenuScreen>(), "runePool", AssetDatabase.LoadAssetAtPath<RunePool>(RunePoolPath));
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+        }
+
+        private static void EnsureNewRunes()
+        {
+            var circle = AssetDatabase.LoadAssetAtPath<Sprite>(CirclePath);
+            AreaStrikeRune fireballPrefab = EnsureFireballPrefab(circle);
+            OrbitRune satellitesPrefab = EnsureSatellitesPrefab();
+
+            var fireball = EnsureAsset<RuneData>(FireballPath, r => FillCommon(r, "Fireball",
+                "Бросает фаерболы в случайных врагов. В месте падения фаербол взрывается и ранит всех вокруг.", fireballPrefab, new[]
+                {
+                    Level(2.4f, 16f, 11f, 2f, 14f, 1), Level(2.2f, 20f, 11f, 2.2f, 14f, 1), Level(2f, 24f, 12f, 2.4f, 15f, 2),
+                    Level(1.8f, 29f, 12f, 2.6f, 15f, 2), Level(1.6f, 35f, 13f, 2.8f, 16f, 3),
+                }));
+            var satellites = EnsureAsset<RuneData>(SatellitesPath, r => FillCommon(r, "Satellites",
+                "Спутники кружат вплотную к герою. Столкнувшись с врагом, спутник ранит его и поднимает барьер: " +
+                "тот отталкивает врагов и останавливает пули.", satellitesPrefab, new[]
+                {
+                    Orbit(0.7f, 8f, 1.5f, 7f, 2, 0.6f, 9f), Orbit(0.7f, 10f, 1.5f, 7.5f, 2, 0.75f, 10f),
+                    Orbit(0.6f, 13f, 1.6f, 8f, 3, 0.75f, 10f), Orbit(0.6f, 16f, 1.6f, 8.5f, 3, 0.9f, 11f),
+                    Orbit(0.5f, 20f, 1.7f, 9f, 4, 1f, 12f),
+                }));
+
+            var pool = AssetDatabase.LoadAssetAtPath<RunePool>(RunePoolPath);
+            foreach (RuneData rune in new[] { fireball, satellites })
+            {
+                if (!pool.runes.Contains(rune)) pool.runes.Add(rune);
+            }
+            EditorUtility.SetDirty(pool);
+
+            UpgradeStoneRing();
+            SetLook(BoltRuneDataPath, new Color(1f, 0.85f, 0.3f), "Выпускает магический снаряд в ближайшего врага.",
+                Line(0f, 0.75f, 0f, -0.75f), Line(0f, 0.75f, 0.4f, 0.3f), Line(0f, 0.75f, -0.4f, 0.3f), Line(-0.35f, -0.3f, 0.35f, -0.3f));
+            SetLook(LightningRuneDataPath, new Color(0.45f, 0.75f, 1f), "Бьёт молнией по случайным врагам.",
+                Line(0.3f, 0.75f, -0.35f, 0.05f), Line(-0.35f, 0.05f, 0.35f, 0.05f), Line(0.35f, 0.05f, -0.3f, -0.75f));
+            SetLook(AuraRuneDataPath, new Color(0.75f, 0.35f, 1f), "Постоянно ранит врагов вокруг героя.",
+                Line(0f, 0.75f, 0.7f, 0f), Line(0.7f, 0f, 0f, -0.75f), Line(0f, -0.75f, -0.7f, 0f), Line(-0.7f, 0f, 0f, 0.75f), Line(0f, 0.25f, 0f, -0.25f));
+            SetLook(FireballPath, new Color(1f, 0.42f, 0.12f), null,
+                Line(0f, 0.8f, -0.55f, -0.2f), Line(-0.55f, -0.2f, 0f, -0.75f), Line(0f, -0.75f, 0.55f, -0.2f), Line(0.55f, -0.2f, 0f, 0.8f), Line(0f, 0.1f, 0f, -0.35f));
+            SetLook(SatellitesPath, new Color(0.3f, 0.95f, 0.85f), null,
+                Line(-0.7f, 0.1f, -0.35f, 0.7f), Line(0.7f, -0.1f, 0.35f, -0.7f), Line(-0.25f, 0f, 0f, 0.25f), Line(0f, 0.25f, 0.25f, 0f), Line(0.25f, 0f, 0f, -0.25f), Line(0f, -0.25f, -0.25f, 0f));
+            SetLook(SkyVolleyPath, new Color(1f, 0.6f, 0.75f), null,
+                Line(0f, 0.75f, 0f, -0.6f), Line(-0.5f, 0.4f, -0.5f, -0.6f), Line(0.5f, 0.4f, 0.5f, -0.6f), Line(0f, 0.75f, -0.25f, 0.45f), Line(0f, 0.75f, 0.25f, 0.45f));
+            SetLook(StoneRingPath, new Color(0.85f, 0.68f, 0.45f), null,
+                Line(-0.4f, 0.7f, 0.4f, 0.7f), Line(0.4f, 0.7f, 0.75f, 0f), Line(0.75f, 0f, 0.4f, -0.7f), Line(0.4f, -0.7f, -0.4f, -0.7f), Line(-0.4f, -0.7f, -0.75f, 0f), Line(-0.75f, 0f, -0.4f, 0.7f));
+            SetLook(StormCallPath, new Color(0.6f, 0.6f, 1f), null,
+                Line(-0.65f, 0.7f, 0.65f, 0.7f), Line(0.15f, 0.7f, -0.3f, 0f), Line(-0.3f, 0f, 0.3f, 0f), Line(0.3f, 0f, -0.15f, -0.75f));
+
+            TranslateCharms();
+            AssetDatabase.SaveAssets();
+        }
+
+        private static AreaStrikeRune EnsureFireballPrefab(Sprite circle)
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<AreaStrikeRune>(FireballRunePrefabPath);
+            if (existing != null) return existing;
+
+            var ball = new GameObject("Fireball");
+            ball.transform.localScale = Vector3.one * 0.8f;
+            var sr = ball.AddComponent<SpriteRenderer>();
+            sr.sprite = circle;
+            sr.color = new Color(1f, 0.5f, 0.2f);
+            sr.sortingOrder = 13; // flies above mobs and characters
+            ball.AddComponent<AreaProjectile>();
+            var projectile = SavePrefab(ball, FireballProjectilePath).GetComponent<AreaProjectile>();
+
+            var go = new GameObject("FireballRune");
+            SetField(go.AddComponent<AreaStrikeRune>(), "projectilePrefab", projectile);
+            return SavePrefab(go, FireballRunePrefabPath).GetComponent<AreaStrikeRune>();
+        }
+
+        private static OrbitRune EnsureSatellitesPrefab()
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<OrbitRune>(SatellitesRunePrefabPath);
+            if (existing != null) return existing;
+            var go = new GameObject("SatellitesRune");
+            go.AddComponent<OrbitRune>(); // draws its satellites itself
+            return SavePrefab(go, SatellitesRunePrefabPath).GetComponent<OrbitRune>();
+        }
+
+        /// <summary>One strong blow every 1.5 seconds instead of frequent weak ticks; the damage per second stays about the same.</summary>
+        private static void UpgradeStoneRing()
+        {
+            var rune = AssetDatabase.LoadAssetAtPath<RuneData>(StoneRingPath);
+            var prefab = AssetDatabase.LoadAssetAtPath<DamageAuraRune>(StoneRingRunePrefabPath);
+            if (prefab == null)
+            {
+                // A copy of the aura prefab with the blows turned on
+                GameObject go = PrefabUtility.LoadPrefabContents(AuraRunePrefabPath);
+                var so = new SerializedObject(go.GetComponent<DamageAuraRune>());
+                so.FindProperty("shockwave").boolValue = true;
+                so.ApplyModifiedPropertiesWithoutUndo();
+                prefab = PrefabUtility.SaveAsPrefabAsset(go, StoneRingRunePrefabPath).GetComponent<DamageAuraRune>();
+                PrefabUtility.UnloadPrefabContents(go);
+            }
+
+            if (rune.behaviourPrefab == prefab) return;
+            FillStoneRing(rune, prefab);
+            EditorUtility.SetDirty(rune);
+        }
+
+        /// <summary>Color and symbol of a rune that has no symbol yet; the text replaces only an old English one.</summary>
+        private static void SetLook(string path, Color color, string russianText, params Vector4[] symbol)
+        {
+            var rune = AssetDatabase.LoadAssetAtPath<RuneData>(path);
+            if (rune.symbol != null && rune.symbol.Length > 0) return;
+            rune.color = color;
+            rune.symbol = symbol;
+            if (russianText != null && IsEnglish(rune.description)) rune.description = russianText;
+            EditorUtility.SetDirty(rune);
+        }
+
+        private static void TranslateCharms()
+        {
+            foreach (CharmData charm in AssetDatabase.LoadAssetAtPath<CharmConfig>(CharmConfigPath).charms)
+            {
+                if (charm == null || !IsEnglish(charm.description)) continue;
+                switch (charm.type)
+                {
+                    case CharmType.Damage: charm.description = "Все руны наносят больше урона."; break;
+                    case CharmType.Radius: charm.description = "Все руны действуют на большей площади."; break;
+                    case CharmType.Range: charm.description = "Все руны достают дальше."; break;
+                    case CharmType.Cooldown: charm.description = "Все руны перезаряжаются быстрее."; break;
+                    case CharmType.CharmXp: charm.description = "Шкала чар заполняется быстрее."; break;
+                }
+                EditorUtility.SetDirty(charm);
+            }
+        }
+
+        private static bool IsEnglish(string text) => string.IsNullOrEmpty(text) || text.All(c => c < 128);
+        private static Vector4 Line(float x1, float y1, float x2, float y2) => new Vector4(x1, y1, x2, y2);
+
+        private static void FillCommon(RuneData rune, string name, string description, RuneBehaviour prefab, RuneLevelStats[] levels)
+        {
+            FillSpecial(rune, name, description, prefab, levels);
+            rune.category = RuneCategory.Common;
+        }
+
+        private static RuneLevelStats Orbit(float hitInterval, float damage, float radius, float speed, int count, float barrierSeconds, float push)
+        {
+            RuneLevelStats level = Level(hitInterval, damage, 0f, radius, speed, count);
+            level.effectSeconds = barrierSeconds;
+            level.pushSpeed = push;
+            return level;
+        }
 
         private static void FillStormCall(RuneData rune, LightningRune prefab) => FillSpecial(rune, "Storm Call",
             "Особая руна Общего героя: мощные молнии по нескольким целям.", prefab, new[]

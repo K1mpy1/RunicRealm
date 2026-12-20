@@ -14,6 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RunicRealm.RuneData
   displayName: Storm Call
   description: "\u041E\u0441\u043E\u0431\u0430\u044F \u0440\u0443\u043D\u0430 \u041E\u0431\u0449\u0435\u0433\u043E \u0433\u0435\u0440\u043E\u044F: \u043C\u043E\u0449\u043D\u044B\u0435 \u043C\u043E\u043B\u043D\u0438\u0438 \u043F\u043E \u043D\u0435\u0441\u043A\u043E\u043B\u044C\u043A\u0438\u043C \u0446\u0435\u043B\u044F\u043C."
+  color: {r: 0.6, g: 0.6, b: 1, a: 1}
+  symbol:
+  - {x: -0.65, y: 0.7, z: 0.65, w: 0.7}
+  - {x: 0.15, y: 0.7, z: -0.3, w: 0}
+  - {x: -0.3, y: 0, z: 0.3, w: 0}
+  - {x: 0.3, y: 0, z: -0.15, w: -0.75}
   category: 2
   floor: {fileID: 0}
   weight: 1
@@ -26,27 +32,37 @@ MonoBehaviour:
     radius: 0
     projectileSpeed: 0
     projectileCount: 2
+    effectSeconds: 0
+    pushSpeed: 0
   - cooldown: 2.3
     damage: 30
     range: 16
     radius: 0
     projectileSpeed: 0
     projectileCount: 2
+    effectSeconds: 0
+    pushSpeed: 0
   - cooldown: 2.1
     damage: 35
     range: 17
     radius: 0
     projectileSpeed: 0
     projectileCount: 3
+    effectSeconds: 0
+    pushSpeed: 0
   - cooldown: 1.8
     damage: 42
     range: 17
     radius: 0
     projectileSpeed: 0
     projectileCount: 3
+    effectSeconds: 0
+    pushSpeed: 0
   - cooldown: 1.5
     damage: 50
     range: 18
     radius: 0
     projectileSpeed: 0
     projectileCount: 4
+    effectSeconds: 0
+    pushSpeed: 0
