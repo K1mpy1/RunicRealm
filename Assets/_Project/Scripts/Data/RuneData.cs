@@ -42,6 +42,12 @@ namespace RunicRealm
 
         [Tooltip("Projectiles per activation")]
         [Min(1)] public int projectileCount;
+
+        [Tooltip("How long the rune's effect lasts, seconds (the barrier of satellites)")]
+        [Min(0f)] public float effectSeconds;
+
+        [Tooltip("How fast the rune pushes mobs away, units per second (the barrier of satellites)")]
+        [Min(0f)] public float pushSpeed;
     }
 
     /// <summary>
@@ -55,6 +61,13 @@ namespace RunicRealm
         public string displayName = "New Rune";
 
         [TextArea] public string description;
+
+        [Header("Look")]
+        [Tooltip("Color of the rune in the menus and of its effects in battle")]
+        public Color color = new Color(1f, 0.9f, 0.3f);
+
+        [Tooltip("Symbol of the rune: a few straight lines, each is x1, y1, x2, y2 (coordinates from −1 to 1)")]
+        public Vector4[] symbol = new Vector4[0];
 
         [Header("Pool")]
         [Tooltip("Common = everywhere; FloorUnique = only on 'floor'; CharacterSpecial = only on the floor of a character that lists it in CharacterData.specialRunes")]

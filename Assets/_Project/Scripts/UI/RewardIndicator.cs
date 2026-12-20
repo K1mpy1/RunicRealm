@@ -5,7 +5,7 @@ using UnityEngine.UI;
 namespace RunicRealm
 {
     /// <summary>
-    /// Screen-edge arrows pointing at wave rewards that are off screen.
+    /// Screen-edge arrows pointing at wave rewards, the mirror and artifacts that are off screen.
     /// One arrow per reward; an arrow hides when its reward is visible.
     /// Put it on the Canvas (the canvas rect is where the arrows are placed).
     /// </summary>
@@ -51,6 +51,13 @@ namespace RunicRealm
                 {
                     if (TryPlaceArrow(GetArrow(used), cam, mirrors[i].transform.position, mirrorColor)) used++;
                 }
+
+                // Artifacts: the arrow has the color of the rarity
+                IReadOnlyList<ArtifactPickup> artifacts = ArtifactPickup.Active;
+                for (int i = 0; i < artifacts.Count; i++)
+                {
+                    if (TryPlaceArrow(GetArrow(used), cam, artifacts[i].transform.position, artifacts[i].Color)) used++;
+                }
             }
 
             for (int i = used; i < arrows.Count; i++) arrows[i].gameObject.SetActive(false);
@@ -94,6 +101,7 @@ namespace RunicRealm
             {
                 Image copy = Instantiate(arrowTemplate, transform);
                 copy.name = "Reward Arrow";
+                copy.transform.SetSiblingIndex(arrowTemplate.transform.GetSiblingIndex()); // under the pause and choice panels
                 arrows.Add(copy);
             }
             return arrows[index];

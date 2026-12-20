@@ -17,6 +17,7 @@ namespace RunicRealm
         protected GameObject Owner { get; private set; }
 
         private CharmSystem charms;
+        private CharacterStats ownerStats;
         private Floor floor;
 
         /// <summary>Numbers for the current level with all charm bonuses applied. Archetypes read only this.</summary>
@@ -63,12 +64,12 @@ namespace RunicRealm
 
         public void Init(GameObject owner, RuneData data, int level, CharmSystem charmSystem)
         {
-            Owner = owner;
             Data = data;
             Level = level;
 
             charms = charmSystem;
-            if (charms != null) charms.Changed += OnCharmsChanged;
+            if (charms != null) charms.Changed += OnBonusesChanged;
+            ChangeOwner(owner);
 
             OnInit();
         }
@@ -76,24 +77,40 @@ namespace RunicRealm
         /// <summary>The rune moved to another character.</summary>
         public void SetOwner(GameObject owner)
         {
-            Owner = owner;
+            ChangeOwner(owner);
             floor = null; // looked up again for the new parent
             OnLevelChanged(); // the new carrier has other stats (e.g. aura radius)
         }
 
-        private void OnDestroy()
+        private void ChangeOwner(GameObject owner)
         {
-            if (charms != null) charms.Changed -= OnCharmsChanged;
+            if (ownerStats != null) ownerStats.Changed -= OnBonusesChanged;
+            Owner = owner;
+            ownerStats = owner != null ? owner.GetComponent<CharacterStats>() : null;
+            if (ownerStats != null) ownerStats.Changed += OnBonusesChanged;
         }
 
-        // Charms change the numbers, so archetypes refresh whatever they cache (e.g. the aura circle size)
-        private void OnCharmsChanged() => OnLevelChanged();
+        private void OnDestroy()
+        {
+            if (charms != null) charms.Changed -= OnBonusesChanged;
+            if (ownerStats != null) ownerStats.Changed -= OnBonusesChanged;
+        }
+
+        // Charms and the carrier's stats (artifacts) change the numbers, so archetypes refresh
+        // whatever they cache (e.g. the aura circle size)
+        private void OnBonusesChanged() => OnLevelChanged();
 
         public void SetLevel(int level)
         {
             Level = Mathf.Clamp(level, 1, Data.MaxLevel);
             OnLevelChanged();
         }
+
+        /// <summary>What projectileCount counts, for the UI ("снарядов"); null = the archetype does not use it.</summary>
+        public virtual string CountLabel => null;
+
+        /// <summary>Text before the cooldown seconds in the UI.</summary>
+        public virtual string CooldownLabel => "перезарядка";
 
         protected virtual void OnInit() { }
         protected virtual void OnLevelChanged() { }

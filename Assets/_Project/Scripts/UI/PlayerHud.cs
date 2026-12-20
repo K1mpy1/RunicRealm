@@ -36,6 +36,7 @@ namespace RunicRealm
         // FloorManager may have announced the floor before this Start, so ask it directly as well.
         private void Start()
         {
+            if (healthText != null) healthText.verticalOverflow = VerticalWrapMode.Overflow; // the font has tall lines
             if (player == null && floorManager != null && floorManager.ActiveFloor != null)
                 SetPlayer(floorManager.ActiveFloor.Character.GetComponent<Health>());
             RefreshXp();
@@ -65,7 +66,7 @@ namespace RunicRealm
                 string buff = stats.ClassBuffActive
                     ? "<color=#7CFC9A>баф класса активен</color>"
                     : "<color=#999999>баф класса не действует</color>";
-                hp = $"{stats.Data.displayName} ({stats.Data.characterClass}) · {buff}\n{hp}";
+                hp = $"{stats.Data.displayName} ({stats.Data.characterClass}) · <size=22>{buff}</size>\n{hp}";
             }
             healthText.text = hp;
         }

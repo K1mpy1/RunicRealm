@@ -11,6 +11,8 @@ namespace RunicRealm
         [Tooltip("What is fired (visual, collider, hit logic)")]
         [SerializeField] private Projectile projectilePrefab;
 
+        public override string CountLabel => "снарядов";
+
         protected override bool TryActivate()
         {
             if (projectilePrefab == null) return false;
@@ -25,7 +27,7 @@ namespace RunicRealm
             {
                 Vector2 toTarget = (Vector2)targets[i % targets.Count].transform.position - origin;
                 Projectile projectile = Instantiate(projectilePrefab, origin, Quaternion.identity, SpawnRoot);
-                projectile.Launch(toTarget.normalized, stats.projectileSpeed, stats.range, damage);
+                projectile.Launch(toTarget.normalized, stats.projectileSpeed, stats.range, damage, Data.color);
             }
             return true;
         }

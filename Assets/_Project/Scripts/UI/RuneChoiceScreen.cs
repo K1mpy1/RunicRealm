@@ -47,6 +47,8 @@ namespace RunicRealm
         public bool Open()
         {
             if (isOpen || pool == null || runes == null || runes.ActiveCharacter == null) return false;
+            // The level ended in this very frame: closing this screen would unpause the finished game
+            if (Time.timeScale <= 0f) return false;
 
             // The pool depends on the floor the character stands on and on the character himself
             PlayerController carrier = runes.ActiveCharacter;

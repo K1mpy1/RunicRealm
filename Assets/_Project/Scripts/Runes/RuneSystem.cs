@@ -83,6 +83,7 @@ namespace RunicRealm
             }
 
             RuneChanged?.Invoke(owned);
+            BattleFx.Get().Ring(carrier.transform.position, 3f, rune.color, 0.5f);
             return true;
         }
 

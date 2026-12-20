@@ -14,7 +14,15 @@ namespace RunicRealm
         [Min(0f)]
         [SerializeField] private float smoothTime = 0.15f;
 
+        private const float ShakeFade = 1.6f; // units of strength lost per second
+
         private Vector3 velocity; // internal state for SmoothDamp
+        private Vector3 shakeOffset;
+        private float shake;
+
+        /// <summary>Shakes the camera; a weaker shake never replaces a stronger one.</summary>
+        /// <param name="strength">Biggest offset in units.</param>
+        public void Shake(float strength) => shake = Mathf.Max(shake, strength);
 
         /// <summary>Change the target (useful when switching floors).</summary>
         public void SetTarget(Transform newTarget, bool snap = false)
@@ -35,13 +43,18 @@ namespace RunicRealm
 
             // Keep the camera's Z, otherwise the 2D scene won't be visible
             Vector3 desired = new Vector3(target.position.x, target.position.y, transform.position.z);
-            transform.position = Vector3.SmoothDamp(transform.position, desired, ref velocity, smoothTime);
+            // The shake is added on top of the smooth position, so it never leaks into the following itself
+            Vector3 smooth = Vector3.SmoothDamp(transform.position - shakeOffset, desired, ref velocity, smoothTime);
+            shake = Mathf.MoveTowards(shake, 0f, ShakeFade * Time.deltaTime);
+            shakeOffset = Time.timeScale > 0f ? (Vector3)(Random.insideUnitCircle * shake) : Vector3.zero;
+            transform.position = smooth + shakeOffset;
         }
 
         private void SnapToTarget()
         {
             transform.position = new Vector3(target.position.x, target.position.y, transform.position.z);
-            velocity = Vector3.zero;
+            velocity = shakeOffset = Vector3.zero;
+            shake = 0f;
         }
     }
 }

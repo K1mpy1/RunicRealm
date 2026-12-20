@@ -60,6 +60,13 @@ namespace RunicRealm
         [Tooltip("Bosses that must be killed (on different floors) to win the level")]
         [Min(1)] public int bossesToWin = 2;
 
+        [Header("Melting artifacts into permanent stats after a victory")]
+        [Tooltip("Part of the artifact bonuses a character keeps forever when they complete the level for the first time")]
+        [Range(0f, 1f)] public float meltFractionFirstClear = 0.2f;
+
+        [Tooltip("The same, if this character has already completed this level")]
+        [Range(0f, 1f)] public float meltFractionRepeat = 0.05f;
+
         [Header("Artifact type odds: chance = weight / sum of weights")]
         [Tooltip("Weight every artifact type has")]
         [Min(0f)] public float artifactBaseWeight = 1f;

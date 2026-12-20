@@ -6,13 +6,15 @@ namespace RunicRealm
 {
     /// <summary>
     /// Final stats of one character: final = (base + Σ flat) × (1 + Σ percent) over all modifiers.
-    /// Sources now: CharacterData.baseStats and the class buff (if active on this character's floor).
-    /// Later sources (artifacts, melted stats between levels) add modifiers with AddModifiers.
+    /// Sources: CharacterData.baseStats, the class buff (if active on this character's floor), the permanent
+    /// stats melted on earlier levels (SaveSystem) and whatever is added with SetModifiers (artifacts).
     /// Pushes survival stats into Health and regenerates HP; movement, pickup, runes and XP read Get().
     /// </summary>
     [RequireComponent(typeof(Health))]
     public class CharacterStats : MonoBehaviour
     {
+        private static readonly object MeltedSource = new object();
+
         private Health health;
         private CharacterData data;
         private readonly List<StatModifier> modifiers = new List<StatModifier>();
@@ -40,6 +42,7 @@ namespace RunicRealm
             data = characterData;
             FloorTier = tier;
             if (ArtifactPriority == ArtifactType.None && data != null) ArtifactPriority = data.defaultArtifactPriority;
+            extraSources[MeltedSource] = SaveSystem.MeltedStats(data);
 
             Rebuild();
             health.Initialize(Get(StatType.MaxHealth), Get(StatType.DodgeChance), Get(StatType.DamageResistance));
@@ -63,25 +66,7 @@ namespace RunicRealm
         public float Get(StatType stat)
         {
             float baseValue = data != null ? data.baseStats.Get(stat) : new CharacterBaseStats().Get(stat);
-            float flat = 0f, percent = 0f;
-            foreach (StatModifier modifier in modifiers)
-            {
-                if (modifier.stat != stat) continue;
-                if (modifier.kind == StatModifierKind.Flat) flat += modifier.value;
-                else percent += modifier.value;
-            }
-
-            float value = (baseValue + flat) * (1f + percent);
-            switch (stat)
-            {
-                case StatType.DodgeChance:
-                case StatType.DamageResistance:
-                    return Mathf.Clamp01(value);
-                case StatType.Cooldown:
-                    return Mathf.Max(0.05f, value);
-                default:
-                    return Mathf.Max(0f, value);
-            }
+            return StatMath.Final(stat, baseValue, modifiers);
         }
 
         private void Rebuild()

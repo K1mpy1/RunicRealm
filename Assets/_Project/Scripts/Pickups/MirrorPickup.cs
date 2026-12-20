@@ -37,7 +37,12 @@ namespace RunicRealm
         private void OnEnable() => active.Add(this);
         private void OnDisable() => active.Remove(this);
 
-        private void Start() => basePosition = transform.position;
+        private void Start()
+        {
+            basePosition = transform.position;
+            if (TryGetComponent(out SpriteRenderer sprite)) sprite.sprite = VfxSprites.Body(BodyShape.Hex); // a cut pane
+            PickupGlow.Add(gameObject, new Color(0.55f, 0.85f, 1f), 5f);
+        }
 
         private void Update()
         {

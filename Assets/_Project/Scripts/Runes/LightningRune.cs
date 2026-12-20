@@ -15,6 +15,8 @@ namespace RunicRealm
         [Tooltip("How high above the target the bolt starts, in units (cosmetic)")]
         [SerializeField] private float skyHeight = 8f;
 
+        public override string CountLabel => "целей";
+
         protected override bool TryActivate()
         {
             RuneLevelStats stats = Stats;
@@ -35,7 +37,7 @@ namespace RunicRealm
 
                 if (visualPrefab != null)
                 {
-                    Instantiate(visualPrefab, SpawnRoot).Show(targetPos + Vector2.up * skyHeight, targetPos);
+                    Instantiate(visualPrefab, SpawnRoot).Show(targetPos + Vector2.up * skyHeight, targetPos, Data.color);
                 }
                 target.Health.TakeDamage(damage);
             }

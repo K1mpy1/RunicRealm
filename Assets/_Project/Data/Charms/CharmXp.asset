@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: CharmXp
   m_EditorClassIdentifier: Assembly-CSharp::RunicRealm.CharmData
   displayName: Charm XP
-  description: Charm XP fills the bar faster.
+  description: "\u0428\u043A\u0430\u043B\u0430 \u0447\u0430\u0440 \u0437\u0430\u043F\u043E\u043B\u043D\u044F\u0435\u0442\u0441\u044F \u0431\u044B\u0441\u0442\u0440\u0435\u0435."
   type: 4
   group: 1
   bonusPerPick: 0.1
