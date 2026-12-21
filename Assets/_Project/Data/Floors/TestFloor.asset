@@ -18,4 +18,6 @@ MonoBehaviour:
   arenaSize: {x: 100, y: 100}
   wallThickness: 2
   waveConfig: {fileID: 11400000, guid: 6b61995bceaf17b4f975b2591a723fe7, type: 2}
+  easyWaveCount: 2
+  easyWaveHealthMultiplier: 0.5
   bonusArtifactType: 1

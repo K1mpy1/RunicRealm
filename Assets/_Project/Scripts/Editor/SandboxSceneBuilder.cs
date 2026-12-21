@@ -812,7 +812,7 @@ namespace RunicRealm.EditorTools
             var indicator = canvasGo.AddComponent<RewardIndicator>();
             SetField(indicator, "arrowTemplate", arrowImage);
 
-            CreateRuneChoiceScreen(canvasGo, font, pool, runes);
+            CreateRuneChoiceScreen(canvasGo, pool, runes, balance);
             CreateCharmChoiceScreen(canvasGo, font, experience, charms);
 
             CreatePauseMenu(canvasGo, font, runes, charms);
@@ -867,17 +867,19 @@ namespace RunicRealm.EditorTools
             eventSystem.transform.SetAsLastSibling();
         }
 
-        /// <summary>Full-screen panel with a title and 3 rune cards; hidden at start by RuneChoiceScreen.</summary>
-        private static void CreateRuneChoiceScreen(GameObject canvasGo, Font font, RunePool pool, RuneSystem runes)
+        /// <summary>Empty full-screen panel of the rune table; RuneChoiceScreen builds the stone and the cards in it.</summary>
+        private static void CreateRuneChoiceScreen(GameObject canvasGo, RunePool pool, RuneSystem runes, BalanceConfig balance)
         {
-            GameObject panel = CreateChoicePanel(canvasGo, font, "RuneChoice Panel", "Выбери руну", 3,
-                new Color(0.3f, 0.26f, 0.34f), out Object[] slots);
+            var panel = new GameObject("RuneChoice Panel", typeof(RectTransform), typeof(Image));
+            panel.transform.SetParent(canvasGo.transform, false);
+            Stretch(panel.GetComponent<RectTransform>());
+            panel.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.8f);
 
             var screen = canvasGo.AddComponent<RuneChoiceScreen>();
             SetField(screen, "pool", pool);
             SetField(screen, "runes", runes);
+            SetField(screen, "balance", balance);
             SetField(screen, "panel", panel);
-            SetObjectArray(screen, "slots", slots);
         }
 
         /// <summary>Pause button in the top-right corner and the empty pause panel.</summary>
@@ -2225,7 +2227,8 @@ namespace RunicRealm.EditorTools
             SetLook(AuraRuneDataPath, new Color(0.75f, 0.35f, 1f), "Постоянно ранит врагов вокруг героя.",
                 Line(0f, 0.75f, 0.7f, 0f), Line(0.7f, 0f, 0f, -0.75f), Line(0f, -0.75f, -0.7f, 0f), Line(-0.7f, 0f, 0f, 0.75f), Line(0f, 0.25f, 0f, -0.25f));
             SetLook(FireballPath, new Color(1f, 0.42f, 0.12f), null,
-                Line(0f, 0.8f, -0.55f, -0.2f), Line(-0.55f, -0.2f, 0f, -0.75f), Line(0f, -0.75f, 0.55f, -0.2f), Line(0.55f, -0.2f, 0f, 0.8f), Line(0f, 0.1f, 0f, -0.35f));
+                // The alchemical sign of fire: a triangle pointing up, with a flame rising from its base
+                Line(-0.7f, -0.6f, 0f, 0.75f), Line(0f, 0.75f, 0.7f, -0.6f), Line(0.7f, -0.6f, -0.7f, -0.6f), Line(0f, -0.6f, 0f, 0.15f));
             SetLook(SatellitesPath, new Color(0.3f, 0.95f, 0.85f), null,
                 Line(-0.7f, 0.1f, -0.35f, 0.7f), Line(0.7f, -0.1f, 0.35f, -0.7f), Line(-0.25f, 0f, 0f, 0.25f), Line(0f, 0.25f, 0.25f, 0f), Line(0.25f, 0f, 0f, -0.25f), Line(0f, -0.25f, -0.25f, 0f));
             SetLook(SkyVolleyPath, new Color(1f, 0.6f, 0.75f), null,

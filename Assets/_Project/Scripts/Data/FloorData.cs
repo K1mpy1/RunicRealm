@@ -30,6 +30,15 @@ namespace RunicRealm
         [Tooltip("Waves of this floor")]
         public WaveConfig waveConfig;
 
+        [Tooltip("The first this many waves of this floor get the HP multiplier below (an easier start; 0 = off)")]
+        [Min(0)] public int easyWaveCount;
+
+        [Tooltip("HP multiplier of the mobs of those first waves (0.5 = half the HP)")]
+        [Range(0.05f, 1f)] public float easyWaveHealthMultiplier = 0.5f;
+
+        /// <summary>Extra HP multiplier of a wave mob by the wave's number on this floor (1-based).</summary>
+        public float WaveHealthFactor(int floorWave) => floorWave <= easyWaveCount ? easyWaveHealthMultiplier : 1f;
+
         [Header("Artifacts")]
         [Tooltip("Artifact type that drops more often on this floor (None = neutral floor)")]
         public ArtifactType bonusArtifactType = ArtifactType.None;

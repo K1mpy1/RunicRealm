@@ -43,11 +43,29 @@ namespace RunicRealm
             Required = charms.Config.xpForFirstCharm;
         }
 
+        /// <summary>Seconds of play the temporary bonus (Boost) still lasts.</summary>
+        public float BoostSecondsLeft { get; private set; }
+
+        private float boost;
+
+        /// <summary>Temporary extra XP (0.5 = +50%) for some seconds of play, e.g. after a failed rune drawing.</summary>
+        public void Boost(float bonus, float seconds)
+        {
+            boost = bonus;
+            BoostSecondsLeft = Mathf.Max(BoostSecondsLeft, seconds);
+        }
+
+        private void Update()
+        {
+            if (BoostSecondsLeft > 0f) BoostSecondsLeft = Mathf.Max(0f, BoostSecondsLeft - Time.deltaTime);
+        }
+
         public void Add(float amount)
         {
             if (amount <= 0f || !enabled) return;
 
-            Current += amount * charms.XpMultiplier;
+            float boostFactor = BoostSecondsLeft > 0f ? 1f + boost : 1f;
+            Current += amount * charms.XpMultiplier * boostFactor;
             while (Current >= Required)
             {
                 Current -= Required;

@@ -39,6 +39,23 @@ namespace RunicRealm
         [Tooltip("Max floor transitions in a row until at least one wave is completed")]
         [Min(0)] public int maxTransitionsWithoutWave = 2;
 
+        [Header("Rune drawing (choice of a rune on the stone)")]
+        [Tooltip("Largest difference between the drawing and the rune's symbol that still counts (0 = exact, ~0.1 = careful, 0.3+ = another sign). " +
+                 "Lower = stricter. The difference of every attempt is written to the Console.")]
+        [Range(0.02f, 0.5f)] public float runeDrawMaxDistance = 0.15f;
+
+        [Tooltip("The closest rune must be at least this much closer than the next offered one, otherwise the drawing is unclear and fails")]
+        [Range(0f, 0.2f)] public float runeDrawMinMargin = 0.02f;
+
+        [Tooltip("A drawing shorter than this (pixels of the 1920×1080 screen, all lines together) is not checked: it is a click, not a rune")]
+        [Min(0f)] public float runeDrawMinLength = 120f;
+
+        [Tooltip("Failed rune: extra charm XP, 0.5 = +50%")]
+        [Min(0f)] public float failedDrawXpBonus = 0.5f;
+
+        [Tooltip("Failed rune: how long the extra charm XP lasts, seconds of play")]
+        [Min(0f)] public float failedDrawXpSeconds = 15f;
+
         [Header("Mob strength: base × (1 + a)^floorWave × (1 + b)^levelWaves")]
         [Tooltip("a — growth per wave on this floor (should be larger than b)")]
         [Min(0f)] public float mobStrengthPerFloorWave = 0.2f;
