@@ -201,7 +201,8 @@ namespace RunicRealm
             // Strength is fixed when the mob spawns: (1 + a)^floorWave × (1 + b)^levelWaves, so mobs that spawn
             // after the player returns from another floor already include the waves cleared meanwhile
             float strength = balance.MobStrength(wave.Number, LevelWaves);
-            mob.Init(data, player.transform, strength, wave.Definition.tint, balance.MobHealthFactor(strength));
+            mob.Init(data, player.transform, strength, wave.Definition.tint,
+                balance.MobHealthFactor(strength) * floorData.WaveHealthFactor(wave.Number));
 
             // A mob spawned after its wave was completed belongs to the wave that took over
             WaveRuntime owner = Resolve(wave);

@@ -2309,11 +2309,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RunicRealm.RuneChoiceScreen
   pool: {fileID: 11400000, guid: e540ffe8a1e94d54096fbf1df30e19bc, type: 2}
   runes: {fileID: 1299949307}
+  balance: {fileID: 11400000, guid: 5fc38dad1c965724fab0008b39e04a7a, type: 2}
   panel: {fileID: 1268144639}
-  slots:
-  - {fileID: 1119369147}
-  - {fileID: 1435713225}
-  - {fileID: 689981419}
 --- !u!114 &746693724
 MonoBehaviour:
   m_ObjectHideFlags: 0
