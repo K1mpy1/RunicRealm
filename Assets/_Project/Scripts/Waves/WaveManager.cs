@@ -96,6 +96,9 @@ namespace RunicRealm
         private readonly List<float> groupAngles = new List<float>();
         private float bossStrength = 1f;
 
+        private readonly List<Mob> stragglers = new List<Mob>();
+        private float nextRegroupAt;
+
         private void Start()
         {
             if (Config == null || balance == null || player == null)
@@ -113,6 +116,7 @@ namespace RunicRealm
             if (player.IsDead) return;
             floorTime += Time.deltaTime; // the floor's own clock: it does not run while the floor is frozen
             TrackPlayerVelocity();
+            RegroupStragglers();
 
             // Gradual spawn: every active wave releases one group of mobs per interval
             for (int i = 0; i < waves.Count; i++)
@@ -136,6 +140,44 @@ namespace RunicRealm
             }
 
             UpdateBossStage();
+        }
+
+        // ---------- Mobs left behind ----------
+
+        /// <summary>
+        /// The player outruns most mobs, so a run in any direction would leave the whole wave behind them. Mobs that
+        /// fell behind off screen on the crowded side come back from the emptiest one, HP and wave unchanged.
+        /// </summary>
+        private void RegroupStragglers()
+        {
+            if (Config.regroupInterval <= 0f || floorTime < nextRegroupAt) return;
+            nextRegroupAt = floorTime + Config.regroupInterval;
+            if (playerVelocity.sqrMagnitude < 1f || owners.Count <= Config.fewMobsThreshold) return;
+
+            Vector2 playerPos = player.transform.position;
+            stragglers.Clear();
+            foreach (Mob mob in owners.Keys)
+            {
+                if (mob == null || mob.TryGetComponent(out DashMovement _)) continue; // a dash would leave its trail across the map
+                Vector2 offset = (Vector2)mob.transform.position - playerPos;
+                if (Vector2.Dot(offset, playerVelocity) >= 0f) continue; // ahead of the player: it will meet them
+                if (offset.magnitude < OffscreenDistance(playerPos, offset.normalized) + mob.transform.localScale.x * 0.5f) continue;
+                if (SideShare(offset, playerPos) > Config.regroupSideShare) stragglers.Add(mob);
+            }
+
+            groupAngles.Clear();
+            for (int i = 0; i < stragglers.Count && i < Config.regroupPerCheck; i++) stragglers[i].Relocate(PickSpawnPoint());
+        }
+
+        /// <summary>Share of the living mobs within 90° of this direction from the player.</summary>
+        private float SideShare(Vector2 direction, Vector2 playerPos)
+        {
+            int same = 0;
+            foreach (Mob mob in owners.Keys)
+            {
+                if (mob != null && Vector2.Dot((Vector2)mob.transform.position - playerPos, direction) > 0f) same++;
+            }
+            return (float)same / owners.Count;
         }
 
         private void StartWave(int number)
@@ -202,7 +244,8 @@ namespace RunicRealm
             // after the player returns from another floor already include the waves cleared meanwhile
             float strength = balance.MobStrength(wave.Number, LevelWaves);
             mob.Init(data, player.transform, strength, wave.Definition.tint,
-                balance.MobHealthFactor(strength) * floorData.WaveHealthFactor(wave.Number));
+                balance.MobHealthFactor(strength, data.healthGrowth) * floorData.WaveHealthFactor(wave.Number),
+                balance.MobDamageFactor(strength), balance.CrowdTeamwork(wave.Number));
 
             // A mob spawned after its wave was completed belongs to the wave that took over
             WaveRuntime owner = Resolve(wave);
@@ -329,7 +372,8 @@ namespace RunicRealm
                 {
                     MobData data = escortPending.Dequeue();
                     Mob escort = Instantiate(data.prefab, PickSpawnPoint(), Quaternion.identity, transform);
-                    escort.Init(data, player.transform, bossStrength, null, balance.MobHealthFactor(bossStrength));
+                    escort.Init(data, player.transform, bossStrength, null,
+                        balance.MobHealthFactor(bossStrength, data.healthGrowth), balance.MobDamageFactor(bossStrength));
                 }
             }
         }
@@ -339,7 +383,8 @@ namespace RunicRealm
             MobData data = Config.boss;
             groupAngles.Clear();
             Boss = Instantiate(data.prefab, PickSpawnPoint(), Quaternion.identity, transform);
-            Boss.Init(data, player.transform, bossStrength, null, balance.MobHealthFactor(bossStrength));
+            Boss.Init(data, player.transform, bossStrength, null,
+                balance.MobHealthFactor(bossStrength, data.healthGrowth), balance.MobDamageFactor(bossStrength));
             nextEscortTime = floorTime;
 
             Mob boss = Boss;

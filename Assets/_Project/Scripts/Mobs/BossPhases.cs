@@ -58,11 +58,11 @@ namespace RunicRealm
             MobData data = mob.Data;
 
             if (TryGetComponent(out ChaseMovement chase))
-                chase.Configure(target, data.moveSpeed * phase.moveSpeedMultiplier, data.keepDistance);
+                chase.Configure(target, data.moveSpeed * phase.moveSpeedMultiplier, data.keepDistance, data.crowd);
             if (TryGetComponent(out ShooterAttack shooter))
-                shooter.Configure(target, phase.shooter, mob.Strength, data.ignoresDodge, data.ignoresResistance);
+                shooter.Configure(target, phase.shooter, mob.DamageFactor, data.ignoresDodge, data.ignoresResistance);
             if (TryGetComponent(out SpellCasterAttack caster))
-                caster.Configure(target, phase.spell, mob.Strength, data.ignoresDodge, data.ignoresResistance);
+                caster.Configure(target, phase.spell, mob.DamageFactor, data.ignoresDodge, data.ignoresResistance);
             if (TryGetComponent(out DamageFlash flash)) flash.SetBaseColor(data.color * phase.tint);
 
             Debug.Log($"[BossPhases] {data.displayName}: phase {index + 1} / {phases.Count}", this);

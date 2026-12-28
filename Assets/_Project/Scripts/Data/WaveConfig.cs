@@ -94,6 +94,16 @@ namespace RunicRealm
         [Tooltip("Keep spawn points this far away from the barriers")]
         [Min(0f)] public float edgeMargin = 2f;
 
+        [Header("Mobs left behind")]
+        [Tooltip("Seconds between checks for mobs that fell behind off screen; they come back from the emptiest side (0 = never)")]
+        [Min(0f)] public float regroupInterval = 0.5f;
+
+        [Tooltip("At most this many mobs come back per check")]
+        [Min(1)] public int regroupPerCheck = 2;
+
+        [Tooltip("Only when more than this share of the mobs is on the same side of the player")]
+        [Range(0f, 1f)] public float regroupSideShare = 0.5f;
+
         /// <summary>Random group size. Waves count from 1 (the boss escort = last wave + 1), groups of a wave from 0.</summary>
         public int RollGroupSize(int waveNumber, int groupIndex)
         {

@@ -3,7 +3,7 @@ using UnityEngine;
 namespace RunicRealm
 {
     /// <summary>
-    /// Fires bullets (one, a fan or a ring) at the target's CURRENT position (no lead) at a fixed interval, while within
+    /// Fires bullets (one, a fan or a ring) at the target's current position (or ahead of it: leadFactor) at a fixed interval, while within
     /// maxFireDistance. Reusable attack component; combine with any movement. Configured by Mob.Init().
     /// </summary>
     public class ShooterAttack : MonoBehaviour
@@ -39,6 +39,7 @@ namespace RunicRealm
             if (toTarget.sqrMagnitude > settings.maxFireDistance * settings.maxFireDistance) return; // keep the shot ready
 
             nextShotIn = settings.fireInterval;
+            Vector2 aim = Aim(toTarget);
 
             // One bullet straight at the player, or a fan of bullets centered on the player
             int count = Mathf.Max(1, settings.bulletsPerShot);
@@ -49,11 +50,23 @@ namespace RunicRealm
 
             for (int i = 0; i < count; i++)
             {
-                Vector2 direction = Quaternion.Euler(0f, 0f, start + step * i) * toTarget.normalized;
+                Vector2 direction = Quaternion.Euler(0f, 0f, start + step * i) * aim;
                 // Bullets belong to the mob's floor, so they freeze together with it
                 EnemyProjectile bullet = Instantiate(settings.projectilePrefab, transform.position, Quaternion.identity, transform.parent);
                 bullet.Launch(direction, settings.bulletSpeed, settings.bulletLifetime, info);
             }
+        }
+
+        /// <summary>Shot direction. With a lead the bullet meets a player who keeps running the same way.</summary>
+        private Vector2 Aim(Vector2 toTarget)
+        {
+            if (settings.leadFactor <= 0f || !target.TryGetComponent(out Rigidbody2D targetBody)) return toTarget.normalized;
+
+            // Two steps are enough: the flight time to the first guess, then to the corrected one
+            Vector2 velocity = targetBody.linearVelocity * settings.leadFactor;
+            Vector2 aim = toTarget;
+            for (int i = 0; i < 2; i++) aim = toTarget + velocity * (aim.magnitude / settings.bulletSpeed);
+            return aim.sqrMagnitude > 0.01f ? aim.normalized : toTarget.normalized;
         }
     }
 }

@@ -15,5 +15,36 @@ MonoBehaviour:
   nextWaveStartThreshold: 0.7
   rewardThreshold: 0.7
   waveCompleteThreshold: 0.95
-  mobStrengthPerFloorWave: 0.2
+  maxAliveWaveFraction: 0.5
+  mirrorAppearsAtWave: 3
+  mirrorMinDistance: 20
+  mirrorMaxDistance: 25
+  mirrorEdgeMargin: 3
+  transitionTimer: 2.5
+  maxTransitionsWithoutWave: 2
+  runeDrawMaxDistance: 0.15
+  runeDrawMinMargin: 0.02
+  runeDrawMinLength: 120
+  failedDrawXpBonus: 0.5
+  failedDrawXpSeconds: 15
+  mobStrengthPerFloorWave: 0.22
   mobStrengthPerLevelWave: 0.06
+  mobHealthMultiplier: 1.25
+  mobHealthStrengthExponent: 1
+  mobDamageStrengthExponent: 0.4
+  crowdTeamworkAtStart: 0.3
+  crowdTeamworkFullAtWave: 6
+  bossStageDelay: 3
+  bossesToWin: 2
+  meltFractionFirstClear: 0.2
+  meltFractionRepeat: 0.05
+  artifactBaseWeight: 1
+  artifactFloorBonusWeight: 1
+  artifactPriorityWeight: 1.5
+  playerPowerPerWave: 0.05
+  floorExclusiveBonus: 0.6
+  floorExclusiveFullAtWave: 4
+  comfortRatio: 0.85
+  bossStrengthMultiplier: 1.3
+  modelWavesPerFloor: 10
+  modelStartFloorIndex: 1

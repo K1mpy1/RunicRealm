@@ -141,7 +141,9 @@ namespace RunicRealm
 
             if (Has<ZigzagMovement>(mob)) traits.Add("Приближается зигзагом");
             if (Has<ChaseMovement>(mob))
-                traits.Add(mob.keepDistance > 0f ? $"Держится на расстоянии около {mob.keepDistance:0.#}" : "Идёт прямо на героя");
+                traits.Add(mob.keepDistance > 0f ? $"Держится на расстоянии около {mob.keepDistance:0.#}"
+                    : mob.crowd.encircleRadius > 0f ? "Окружает героя вместе с остальными"
+                    : mob.crowd.leadSeconds >= 1f ? "Бежит наперерез" : "Идёт прямо на героя");
             if (Has<FlankMovement>(mob)) traits.Add("Обходит толпу и нападает с другой стороны");
             if (Has<DashMovement>(mob))
                 traits.Add($"Целится {mob.dash.aimSeconds:0.#} с, рывок раз в {mob.dash.dashInterval:0.#} с");
@@ -160,10 +162,14 @@ namespace RunicRealm
             }
             else
             {
-                if (Has<ShooterAttack>(mob) && mob.shooter.projectilePrefab != null) traits.Add(Capital(Shots(mob.shooter)));
+                if (Has<ShooterAttack>(mob) && mob.shooter.projectilePrefab != null)
+                    traits.Add(Capital(Shots(mob.shooter)) + (mob.shooter.leadFactor > 0f ? ", с упреждением" : ""));
                 if (Has<SpellCasterAttack>(mob) && mob.spell.zonePrefab != null) traits.Add(Capital(Spell(mob.spell)));
             }
 
+            if (Has<RuneThrower>(mob))
+                traits.Add($"Раз в {mob.thrower.throwInterval:0.#} с бросает ловушку на {mob.thrower.zone.lifetime:0.#} с: " + Effect(mob.thrower.zone));
+            if (Has<WallCaster>(mob)) traits.Add($"Раз в {mob.wall.castInterval:0.#} с поднимает стену на {mob.wall.lifetime:0.#} с");
             if (Has<TrailEmitter>(mob)) traits.Add("Оставляет след: " + Effect(mob.trail));
             if (Has<DeathRune>(mob)) traits.Add("После смерти выпускает руну, она взрывается зоной: " + Effect(mob.deathRune.zone));
             if (Has<DeathSplit>(mob) && mob.split.piece != null)

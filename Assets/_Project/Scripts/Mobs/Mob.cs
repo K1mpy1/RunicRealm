@@ -31,37 +31,60 @@ namespace RunicRealm
         private void OnEnable() => active.Add(this);
         private void OnDisable() => active.Remove(this);
 
-        /// <summary>Strength multiplier this mob was spawned with (scales HP and damage).</summary>
+        /// <summary>Moves the mob to another place (off screen); it then attacks from there.</summary>
+        public void Relocate(Vector2 point)
+        {
+            transform.position = point;
+            if (TryGetComponent(out Rigidbody2D body)) body.position = point;
+            if (TryGetComponent(out ChaseMovement chase)) chase.TakeSide();
+            if (TryGetComponent(out ZigzagMovement zigzag)) zigzag.TakeSide();
+        }
+
+        /// <summary>Strength multiplier this mob was spawned with; HP, damage and XP are derived from it.</summary>
         public float Strength { get; private set; } = 1f;
 
-        /// <param name="strength">Multiplier for damage (wave growth); fixed for the mob's whole life.</param>
+        /// <summary>Multiplier of everything this mob hurts with: touch, bullets, spells, zones.</summary>
+        public float DamageFactor { get; private set; } = 1f;
+
+        /// <summary>How well this mob surrounds the player with the others, 0..1.</summary>
+        public float Teamwork { get; private set; } = 1f;
+
+        /// <param name="strength">Wave growth; fixed for the mob's whole life.</param>
         /// <param name="tint">Optional color, e.g. to tell waves apart.</param>
         /// <param name="healthFactor">Multiplier for HP; negative = same as strength.</param>
-        public void Init(MobData data, Transform target, float strength = 1f, Color? tint = null, float healthFactor = -1f)
+        /// <param name="damageFactor">Multiplier for damage; negative = same as strength.</param>
+        /// <param name="teamwork">How well the mob surrounds the player with the others, 0..1 (BalanceConfig.CrowdTeamwork).</param>
+        public void Init(MobData data, Transform target, float strength = 1f, Color? tint = null,
+            float healthFactor = -1f, float damageFactor = -1f, float teamwork = 1f)
         {
             Data = data;
             Strength = strength;
+            Teamwork = teamwork;
+            DamageFactor = damageFactor >= 0f ? damageFactor : strength;
             transform.localScale = Vector3.one * data.size;
 
             Health.Initialize(data.maxHealth * (healthFactor >= 0f ? healthFactor : strength), data.dodgeChance, data.damageResistance);
             Health.Died += OnDied;
 
             // Behaviour components are optional: a mob gets only the ones on its prefab
-            if (TryGetComponent(out ChaseMovement chase)) chase.Configure(target, data.moveSpeed, data.keepDistance);
-            if (TryGetComponent(out ZigzagMovement zigzag)) zigzag.Configure(target, data.moveSpeed, data.zigzag);
+            if (TryGetComponent(out ChaseMovement chase)) chase.Configure(target, data.moveSpeed, data.keepDistance, data.crowd, teamwork);
+            if (TryGetComponent(out ZigzagMovement zigzag)) zigzag.Configure(target, data.moveSpeed, data.zigzag, data.crowd, teamwork);
             if (TryGetComponent(out DashMovement dash)) dash.Configure(target, data.dash);
             if (TryGetComponent(out ShooterAttack shooter))
-                shooter.Configure(target, data.shooter, strength, data.ignoresDodge, data.ignoresResistance);
+                shooter.Configure(target, data.shooter, DamageFactor, data.ignoresDodge, data.ignoresResistance);
             if (TryGetComponent(out TrailEmitter trail))
-                trail.Configure(data.trail, strength, data.ignoresDodge, data.ignoresResistance);
+                trail.Configure(data.trail, DamageFactor, data.ignoresDodge, data.ignoresResistance);
             if (TryGetComponent(out DeathRune deathRune))
-                deathRune.Configure(target, data.deathRune, strength, data.ignoresDodge, data.ignoresResistance);
+                deathRune.Configure(target, data.deathRune, DamageFactor, data.ignoresDodge, data.ignoresResistance);
+            if (TryGetComponent(out RuneThrower thrower))
+                thrower.Configure(target, data.thrower, DamageFactor, data.ignoresDodge, data.ignoresResistance);
+            if (TryGetComponent(out WallCaster waller)) waller.Configure(target, data.wall);
             if (TryGetComponent(out DeathSplit split)) split.Configure(target, data.split);
             if (TryGetComponent(out FlankMovement flank)) flank.Configure(target, data.moveSpeed, data.flank);
             if (TryGetComponent(out SpellCasterAttack caster))
-                caster.Configure(target, data.spell, strength, data.ignoresDodge, data.ignoresResistance);
+                caster.Configure(target, data.spell, DamageFactor, data.ignoresDodge, data.ignoresResistance);
             if (TryGetComponent(out ContactDamage contact))
-                contact.Configure(data.contactDamage * strength, data.contactInterval,
+                contact.Configure(data.contactDamage * DamageFactor, data.contactInterval,
                     data.ignoresDodge, data.ignoresResistance);
 
             // Mob color × wave tint; a white-colored mob without a tint keeps the prefab color

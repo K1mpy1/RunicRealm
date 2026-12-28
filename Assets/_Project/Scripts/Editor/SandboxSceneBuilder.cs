@@ -18,7 +18,7 @@ namespace RunicRealm.EditorTools
     /// Run from the editor: menu RunicRealm → Build Sandbox Scene.
     /// Lives in an Editor folder, so it is not included in game builds.
     /// </summary>
-    public static class SandboxSceneBuilder
+    public static partial class SandboxSceneBuilder
     {
         private const string Root = "Assets/_Project";
         private const string SpritesFolder = Root + "/Art/Sprites";
@@ -201,6 +201,9 @@ namespace RunicRealm.EditorTools
 
             HighMobs high = EnsureHighMobs(zigzagPrefab, shooterPrefab, flashPrefab, xpOrb, enemyBullet, trailZone);
             FloorMobs floorMobs = EnsureFloorMobs(circle, mobPrefab, shooterPrefab, xpOrb, enemyBullet, trailZone);
+
+            EnsureNewMobs(floorMobs, high, circle, xpOrb, enemyBullet, trailZone);
+            TuneNewFields();
 
             // Wave configs are filled only on creation; menu RunicRealm → Reset All Floor Waves refills them
             var lowWaves = EnsureAsset<WaveConfig>(LowWavesPath, w => FillLowWaves(w, floorMobs));
@@ -498,10 +501,10 @@ namespace RunicRealm.EditorTools
             rune.levels = new[]
             {
                 BoltLevel(cooldown: 1.0f, damage: 10f, count: 1),
-                BoltLevel(cooldown: 0.9f, damage: 12f, count: 1),
-                BoltLevel(cooldown: 0.8f, damage: 14f, count: 2),
-                BoltLevel(cooldown: 0.7f, damage: 16f, count: 2),
-                BoltLevel(cooldown: 0.6f, damage: 20f, count: 3),
+                BoltLevel(cooldown: 0.9f, damage: 15f, count: 1),
+                BoltLevel(cooldown: 0.8f, damage: 22f, count: 2),
+                BoltLevel(cooldown: 0.7f, damage: 32f, count: 2),
+                BoltLevel(cooldown: 0.6f, damage: 45f, count: 3),
             };
         }
 
@@ -626,10 +629,10 @@ namespace RunicRealm.EditorTools
             rune.levels = new[]
             {
                 LightningLevel(cooldown: 1.8f, damage: 18f, count: 1),
-                LightningLevel(cooldown: 1.6f, damage: 22f, count: 1),
-                LightningLevel(cooldown: 1.4f, damage: 26f, count: 2),
-                LightningLevel(cooldown: 1.2f, damage: 30f, count: 2),
-                LightningLevel(cooldown: 1.0f, damage: 36f, count: 3),
+                LightningLevel(cooldown: 1.6f, damage: 26f, count: 1),
+                LightningLevel(cooldown: 1.4f, damage: 38f, count: 2),
+                LightningLevel(cooldown: 1.2f, damage: 55f, count: 2),
+                LightningLevel(cooldown: 1.0f, damage: 78f, count: 3),
             };
         }
 
@@ -652,10 +655,10 @@ namespace RunicRealm.EditorTools
             rune.levels = new[]
             {
                 AuraLevel(damage: 4f, radius: 2.5f),
-                AuraLevel(damage: 5f, radius: 3.0f),
-                AuraLevel(damage: 6f, radius: 3.5f),
-                AuraLevel(damage: 8f, radius: 4.0f),
-                AuraLevel(damage: 10f, radius: 4.5f),
+                AuraLevel(damage: 6f, radius: 3.0f),
+                AuraLevel(damage: 9f, radius: 3.5f),
+                AuraLevel(damage: 13f, radius: 4.0f),
+                AuraLevel(damage: 18f, radius: 4.5f),
             };
         }
 
@@ -1137,7 +1140,7 @@ namespace RunicRealm.EditorTools
         private class HighMobs
         {
             public MobData weak, swarm, medium, strong, shooter, superShooter;
-            public MobData flashIce, flashFire, flashLightning, flashVoid;
+            public MobData flashIce, flashFire, flashLightning, flashVoid, seer;
         }
 
         /// <summary>A mob object with everything common: sprite, collider, body, Health, Mob, contact attack.</summary>
@@ -1369,6 +1372,7 @@ namespace RunicRealm.EditorTools
         {
             public MobData midGrunt, midBrute, midArcher, midFlanker, lowGiant, lowHulk, lowMage;
             public MobData lowSplitter, runeGiantIce, runeGiantFire, runeGiantLightning, runeGiantVoid;
+            public MobData midInterceptor, midTrapper, lowMason;
             public MobData midBoss, lowBoss, highBoss;
         }
 
@@ -1388,7 +1392,7 @@ namespace RunicRealm.EditorTools
             var highWaves = AssetDatabase.LoadAssetAtPath<WaveConfig>(HighWavesPath);
             if (high == null || floor == null || lowWaves == null || midWaves == null || highWaves == null)
             {
-                Debug.LogError("[SandboxSceneBuilder] Mobs or wave configs not found. Run Build Sandbox Scene first.");
+                Debug.LogError("[SandboxSceneBuilder] Mobs or wave configs not found. Run Add New Mobs And Balance (or Build Sandbox Scene) first.");
                 return;
             }
 
@@ -1408,9 +1412,10 @@ namespace RunicRealm.EditorTools
                 strong = LoadMob("High_Strong"), shooter = LoadMob("High_Shooter"), superShooter = LoadMob("High_SuperShooter"),
                 flashIce = LoadMob("High_Flash_Ice"), flashFire = LoadMob("High_Flash_Fire"),
                 flashLightning = LoadMob("High_Flash_Lightning"), flashVoid = LoadMob("High_Flash_Void"),
+                seer = LoadMob(SeerName),
             };
             bool complete = h.weak && h.swarm && h.medium && h.strong && h.shooter && h.superShooter
-                            && h.flashIce && h.flashFire && h.flashLightning && h.flashVoid;
+                            && h.flashIce && h.flashFire && h.flashLightning && h.flashVoid && h.seer;
             return complete ? h : null;
         }
 
@@ -1419,14 +1424,15 @@ namespace RunicRealm.EditorTools
             var f = new FloorMobs
             {
                 midGrunt = LoadMob("Mid_Grunt"), midBrute = LoadMob("Mid_Brute"), midArcher = LoadMob("Mid_Archer"),
-                midFlanker = LoadMob("Mid_Flanker"),
-                lowSplitter = LoadMob("Low_Splitter"),
+                midFlanker = LoadMob("Mid_Flanker"), midInterceptor = LoadMob(InterceptorName), midTrapper = LoadMob(TrapperName),
+                lowSplitter = LoadMob("Low_Splitter"), lowMason = LoadMob(MasonName),
                 runeGiantIce = LoadMob("Low_RuneGiant_Ice"), runeGiantFire = LoadMob("Low_RuneGiant_Fire"),
                 runeGiantLightning = LoadMob("Low_RuneGiant_Lightning"), runeGiantVoid = LoadMob("Low_RuneGiant_Void"),
                 lowGiant = LoadMob("Low_Giant"), lowHulk = LoadMob("Low_Hulk"), lowMage = LoadMob("Low_Mage"),
                 midBoss = LoadMob("Boss_Middle"), lowBoss = LoadMob("Boss_Low"), highBoss = LoadMob("Boss_High"),
             };
-            bool complete = f.midGrunt && f.midBrute && f.midArcher && f.midFlanker && f.lowSplitter
+            bool complete = f.midGrunt && f.midBrute && f.midArcher && f.midFlanker && f.midInterceptor && f.midTrapper
+                            && f.lowMason && f.lowSplitter
                             && f.runeGiantIce && f.runeGiantFire && f.runeGiantLightning && f.runeGiantVoid && f.lowGiant && f.lowHulk && f.lowMage
                             && f.midBoss && f.lowBoss && f.highBoss;
             return complete ? f : null;
@@ -1735,22 +1741,24 @@ namespace RunicRealm.EditorTools
         }
 
         /// <summary>
-        /// Middle floor: big crowds — grunts 12 → 21, brutes 2 → 11, archers from wave 1 (2 → 6),
-        /// flankers about a quarter of the grunts (3 → 5) that come from the side opposite the crowd.
+        /// Middle floor: big crowds — grunts 14 → 41 (weak, die in a few hits), brutes 2 → 11 (elites), archers from wave 1 (2 → 6),
+        /// flankers (3 → 5) from the side opposite the crowd; against running in circles: interceptors from wave 4, trappers from wave 5.
         /// </summary>
         private static void FillMidWaves(WaveConfig config, FloorMobs f)
         {
             var waves = new List<WaveDefinition>();
             for (int i = 0; i < 10; i++)
-                AddWave(waves, (f.midGrunt, 12 + i), (f.midBrute, 2 + i), (f.midArcher, 2 + i / 2),
-                    (f.midFlanker, (12 + i) / 4));
+                AddWave(waves, (f.midGrunt, 14 + 3 * i), (f.midBrute, 2 + i), (f.midArcher, 2 + i / 2),
+                    (f.midFlanker, (12 + i) / 4), (f.midInterceptor, i >= 3 ? i / 3 + 1 : 0), (f.midTrapper, i >= 4 ? i / 4 : 0));
             config.waves = waves.ToArray();
-            SetBoss(config, f.midBoss, (f.midGrunt, 18), (f.midBrute, 6), (f.midArcher, 4), (f.midFlanker, 4));
+            SetSpawnPace(config);
+            SetBoss(config, f.midBoss, (f.midGrunt, 24), (f.midBrute, 6), (f.midArcher, 4), (f.midFlanker, 4), (f.midInterceptor, 3));
         }
 
         /// <summary>
         /// Low floor: few mobs, but huge and tanky. Giants 4 → 10, mages from wave 1 (3 → 6), splitters 1 → 3,
         /// one rune giant type per wave in turn (1 → 3) plus a second type from wave 6, hulks from wave 4 (1 → 3).
+    /// Masons from wave 3 (1 → 2) block the running route with stone walls.
         /// </summary>
         private static void FillLowWaves(WaveConfig config, FloorMobs f)
         {
@@ -1759,17 +1767,19 @@ namespace RunicRealm.EditorTools
             for (int i = 0; i < 10; i++)
             {
                 AddWave(waves, (f.lowGiant, 4 + 2 * i / 3), (f.lowMage, 3 + i / 3), (f.lowSplitter, 1 + i / 4), (f.lowHulk, i / 3),
-                    (runeGiants[i % 4], 1 + i / 4), (runeGiants[(i + 2) % 4], i >= 5 ? 1 : 0));
+                    (runeGiants[i % 4], 1 + i / 4), (runeGiants[(i + 2) % 4], i >= 5 ? 1 : 0), (f.lowMason, i >= 2 ? 1 + (i - 2) / 4 : 0));
             }
             config.waves = waves.ToArray();
+            SetSpawnPace(config);
             config.wavesPerExtraGroupMob = 5; // groups of huge mobs grow slower
-            SetBoss(config, f.lowBoss, (f.lowGiant, 5), (f.lowMage, 4), (f.lowHulk, 1),
+            SetBoss(config, f.lowBoss, (f.lowGiant, 5), (f.lowMage, 4), (f.lowHulk, 1), (f.lowMason, 1),
                 (f.runeGiantIce, 1), (f.runeGiantFire, 1), (f.runeGiantLightning, 1), (f.runeGiantVoid, 1));
         }
 
         /// <summary>
         /// High floor: fast, agile and a lot of ranged attacks. Shooters, a crowd and Flashes already in wave 1,
         /// all four trail types and the super shooter by wave 3; later waves add numbers and bigger mobs.
+    /// Seers from wave 3 (1 → 4) shoot ahead of a running player.
         /// </summary>
         private static void FillHighWaves(WaveConfig config, HighMobs h, MobData boss)
         {
@@ -1784,8 +1794,11 @@ namespace RunicRealm.EditorTools
             AddWave(waves, (h.strong, 8), (h.shooter, 8), (h.superShooter, 6), (h.swarm, 30), (h.flashIce, 1), (h.flashFire, 1), (h.flashLightning, 1), (h.flashVoid, 1));
             AddWave(waves, (h.strong, 10), (h.shooter, 8), (h.superShooter, 7), (h.swarm, 50), (h.flashIce, 2), (h.flashFire, 2), (h.flashLightning, 2), (h.flashVoid, 2));
             AddWave(waves, (h.strong, 10), (h.shooter, 10), (h.superShooter, 8), (h.swarm, 60), (h.flashIce, 2), (h.flashFire, 2), (h.flashLightning, 2), (h.flashVoid, 2));
+            // Seers from wave 3: 1, 1, 2, 2, 3, 3, 4, 4
+            for (int i = 2; i < waves.Count; i++) waves[i].mobs.Add(new WaveEntry { mob = h.seer, count = i / 2 });
             config.waves = waves.ToArray();
-            SetBoss(config, boss, (h.swarm, 30), (h.weak, 8), (h.shooter, 4), (h.flashVoid, 1), (h.flashFire, 1));
+            SetSpawnPace(config);
+            SetBoss(config, boss, (h.swarm, 30), (h.weak, 8), (h.shooter, 4), (h.seer, 2), (h.flashVoid, 1), (h.flashFire, 1));
         }
 
         // ---------- Utilities ----------
@@ -2159,15 +2172,15 @@ namespace RunicRealm.EditorTools
         private static void FillSkyVolley(RuneData rune, ProjectileRune prefab) => FillSpecial(rune, "Sky Volley",
             "Особая руна Верхнего героя: залп быстрых снарядов.", prefab, new[]
             {
-                Level(1.4f, 7f, 12f, 0f, 22f, 3), Level(1.3f, 8f, 12f, 0f, 22f, 4), Level(1.2f, 10f, 13f, 0f, 24f, 4),
-                Level(1.0f, 12f, 13f, 0f, 24f, 5), Level(0.9f, 14f, 14f, 0f, 26f, 6),
+                Level(1.4f, 7f, 12f, 0f, 22f, 3), Level(1.3f, 10f, 12f, 0f, 22f, 4), Level(1.2f, 15f, 13f, 0f, 24f, 4),
+                Level(1.0f, 21f, 13f, 0f, 24f, 5), Level(0.9f, 30f, 14f, 0f, 26f, 6),
             });
 
         private static void FillStoneRing(RuneData rune, DamageAuraRune prefab) => FillSpecial(rune, "Stone Ring",
             StoneRingText, prefab, new[]
             {
-                Level(1.5f, 15f, 0f, 3.5f, 0f, 1), Level(1.5f, 18f, 0f, 4f, 0f, 1), Level(1.5f, 23f, 0f, 4.5f, 0f, 1),
-                Level(1.5f, 30f, 0f, 5f, 0f, 1), Level(1.5f, 42f, 0f, 5.5f, 0f, 1),
+                Level(1.5f, 15f, 0f, 3.5f, 0f, 1), Level(1.5f, 22f, 0f, 4f, 0f, 1), Level(1.5f, 33f, 0f, 4.5f, 0f, 1),
+                Level(1.5f, 50f, 0f, 5f, 0f, 1), Level(1.5f, 75f, 0f, 5.5f, 0f, 1),
             });
 
         private const string StoneRingText =
@@ -2200,16 +2213,16 @@ namespace RunicRealm.EditorTools
             var fireball = EnsureAsset<RuneData>(FireballPath, r => FillCommon(r, "Fireball",
                 "Бросает фаерболы в случайных врагов. В месте падения фаербол взрывается и ранит всех вокруг.", fireballPrefab, new[]
                 {
-                    Level(2.4f, 16f, 11f, 2f, 14f, 1), Level(2.2f, 20f, 11f, 2.2f, 14f, 1), Level(2f, 24f, 12f, 2.4f, 15f, 2),
-                    Level(1.8f, 29f, 12f, 2.6f, 15f, 2), Level(1.6f, 35f, 13f, 2.8f, 16f, 3),
+                    Level(2.4f, 16f, 11f, 2f, 14f, 1), Level(2.2f, 24f, 11f, 2.2f, 14f, 1), Level(2f, 34f, 12f, 2.4f, 15f, 2),
+                    Level(1.8f, 48f, 12f, 2.6f, 15f, 2), Level(1.6f, 68f, 13f, 2.8f, 16f, 3),
                 }));
             var satellites = EnsureAsset<RuneData>(SatellitesPath, r => FillCommon(r, "Satellites",
                 "Спутники кружат вплотную к герою. Столкнувшись с врагом, спутник ранит его и поднимает барьер: " +
                 "тот отталкивает врагов и останавливает пули.", satellitesPrefab, new[]
                 {
-                    Orbit(0.7f, 8f, 1.5f, 7f, 2, 0.6f, 9f), Orbit(0.7f, 10f, 1.5f, 7.5f, 2, 0.75f, 10f),
-                    Orbit(0.6f, 13f, 1.6f, 8f, 3, 0.75f, 10f), Orbit(0.6f, 16f, 1.6f, 8.5f, 3, 0.9f, 11f),
-                    Orbit(0.5f, 20f, 1.7f, 9f, 4, 1f, 12f),
+                    Orbit(0.7f, 8f, 1.5f, 7f, 2, 0.6f, 9f), Orbit(0.7f, 12f, 1.5f, 7.5f, 2, 0.75f, 10f),
+                    Orbit(0.6f, 18f, 1.6f, 8f, 3, 0.75f, 10f), Orbit(0.6f, 26f, 1.6f, 8.5f, 3, 0.9f, 11f),
+                    Orbit(0.5f, 36f, 1.7f, 9f, 4, 1f, 12f),
                 }));
 
             var pool = AssetDatabase.LoadAssetAtPath<RunePool>(RunePoolPath);
@@ -2339,8 +2352,8 @@ namespace RunicRealm.EditorTools
         private static void FillStormCall(RuneData rune, LightningRune prefab) => FillSpecial(rune, "Storm Call",
             "Особая руна Общего героя: мощные молнии по нескольким целям.", prefab, new[]
             {
-                Level(2.5f, 25f, 16f, 0f, 0f, 2), Level(2.3f, 30f, 16f, 0f, 0f, 2), Level(2.1f, 35f, 17f, 0f, 0f, 3),
-                Level(1.8f, 42f, 17f, 0f, 0f, 3), Level(1.5f, 50f, 18f, 0f, 0f, 4),
+                Level(2.5f, 25f, 16f, 0f, 0f, 2), Level(2.3f, 37f, 16f, 0f, 0f, 2), Level(2.1f, 55f, 17f, 0f, 0f, 3),
+                Level(1.8f, 80f, 17f, 0f, 0f, 3), Level(1.5f, 115f, 18f, 0f, 0f, 4),
             });
     }
 }

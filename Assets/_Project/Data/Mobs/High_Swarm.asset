@@ -18,10 +18,19 @@ MonoBehaviour:
   size: 0.5
   color: {r: 1, g: 1, b: 1, a: 1}
   maxHealth: 6
+  healthGrowth: 0.5
   dodgeChance: 0
   damageResistance: 0
   moveSpeed: 9
   keepDistance: 0
+  crowd:
+    encircleRadius: 4
+    commitDistance: 3.5
+    slotJitterDegrees: 40
+    leadSeconds: 0.2
+    leadRandomness: 1
+    separationGap: 0.7
+    separationStrength: 0.9
   contactDamage: 3
   contactInterval: 0.75
   ignoresDodge: 1
@@ -47,6 +56,7 @@ MonoBehaviour:
     maxFireDistance: 15
     bulletsPerShot: 1
     spreadDegrees: 0
+    leadFactor: 0
   trail:
     type: 0
     zonePrefab: {fileID: 0}
@@ -68,6 +78,7 @@ MonoBehaviour:
     damage: 20
     circlesPerCast: 1
     scatter: 3
+    extraLeadSeconds: 0
     maxCastDistance: 14
     color: {r: 0.75, g: 0.35, b: 1, a: 0.35}
   flank:
@@ -98,6 +109,37 @@ MonoBehaviour:
       slowFactor: 0.5
       damageMultiplier: 0.6
       effectDuration: 0.3
+  thrower:
+    throwInterval: 5
+    maxDistance: 14
+    leadSeconds: 1.4
+    shardPrefab: {fileID: 0}
+    flightSeconds: 1
+    zone:
+      type: 0
+      zonePrefab: {fileID: 0}
+      color: {r: 0.5, g: 0.8, b: 1, a: 0.45}
+      lifetime: 7
+      spacing: 0.9
+      radius: 1.8
+      damagePerSecond: 4
+      instantDamage: 15
+      stunSeconds: 1
+      slowFactor: 0.5
+      damageMultiplier: 0.6
+      effectDuration: 0.3
+  wall:
+    pillarPrefab: {fileID: 0}
+    castInterval: 7
+    maxDistance: 16
+    warningSeconds: 0.8
+    lifetime: 4
+    distanceAhead: 2.5
+    pillars: 5
+    spacing: 1.1
+    pillarSize: 1.2
+    curve: 0.12
+    color: {r: 0.62, g: 0.55, b: 0.48, a: 1}
   split:
     piece: {fileID: 0}
     count: 3

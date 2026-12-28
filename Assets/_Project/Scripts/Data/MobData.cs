@@ -28,6 +28,12 @@ namespace RunicRealm
 
         [Header("Survival")]
         [Min(1f)] public float maxHealth = 20f;
+        /// <summary>healthGrowth of a mob nobody has tuned yet.</summary>
+        public const float DefaultHealthGrowth = 0.7f;
+
+        [Tooltip("How fast HP follows the wave strength: weak mobs 0.5 (always die in a few hits), ordinary 0.7, elites 0.9, bosses 1.1")]
+        [Range(0f, 1.5f)] public float healthGrowth = DefaultHealthGrowth;
+
         [Range(0f, 1f)] public float dodgeChance = 0f;
         [Range(0f, 1f)] public float damageResistance = 0f;
 
@@ -37,6 +43,9 @@ namespace RunicRealm
 
         [Tooltip("ChaseMovement: the mob stops coming closer than this and backs off (ranged mobs, mages). 0 = runs into the player")]
         [Min(0f)] public float keepDistance = 0f;
+
+        [Tooltip("ChaseMovement, ZigzagMovement: how the mob surrounds the player instead of joining one clump behind them")]
+        public CrowdSettings crowd = new CrowdSettings();
 
         [Header("Contact attack")]
         [Min(0f)] public float contactDamage = 10f;
@@ -71,6 +80,12 @@ namespace RunicRealm
 
         [Tooltip("DeathRune")]
         public DeathRuneSettings deathRune = new DeathRuneSettings();
+
+        [Tooltip("RuneThrower")]
+        public ThrowSettings thrower = new ThrowSettings();
+
+        [Tooltip("WallCaster")]
+        public WallSettings wall = new WallSettings();
 
         [Tooltip("DeathSplit")]
         public SplitSettings split = new SplitSettings();

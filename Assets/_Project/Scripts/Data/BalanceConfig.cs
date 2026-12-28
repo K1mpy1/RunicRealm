@@ -23,8 +23,8 @@ namespace RunicRealm
         [Range(0.05f, 1f)] public float maxAliveWaveFraction = 0.5f;
 
         [Header("Mirror (item that unlocks floor transitions)")]
-        [Tooltip("The mirror item drops after this many completed waves on the starting floor")]
-        [Min(1)] public int mirrorOpensAfterWaves = 2;
+        [Tooltip("The mirror item appears as soon as this wave starts on the starting floor")]
+        [Min(1)] public int mirrorAppearsAtWave = 3;
 
         [Tooltip("The mirror item appears this far from the character (min..max, units)")]
         [Min(1f)] public float mirrorMinDistance = 20f;
@@ -58,17 +58,27 @@ namespace RunicRealm
 
         [Header("Mob strength: base × (1 + a)^floorWave × (1 + b)^levelWaves")]
         [Tooltip("a — growth per wave on this floor (should be larger than b)")]
-        [Min(0f)] public float mobStrengthPerFloorWave = 0.2f;
+        [Min(0f)] public float mobStrengthPerFloorWave = 0.22f;
 
         [Tooltip("b — growth per wave completed anywhere on the level")]
         [Min(0f)] public float mobStrengthPerLevelWave = 0.06f;
 
-        [Header("Mob health (on top of the strength above)")]
+        [Header("How HP and damage follow the strength above")]
         [Tooltip("All mob HP is multiplied by this")]
-        [Min(0.1f)] public float mobHealthMultiplier = 1.5f;
+        [Min(0.1f)] public float mobHealthMultiplier = 1.25f;
 
-        [Tooltip("Mob HP grows as strength ^ this (damage grows as strength ^ 1). Above 1 = HP grows faster than damage")]
-        [Min(0.5f)] public float mobHealthStrengthExponent = 1.3f;
+        [Tooltip("Mob HP grows as strength ^ (this × MobData.healthGrowth). Weak mobs have a small healthGrowth, so they keep dying in a few hits; elites and bosses a big one")]
+        [Min(0.5f)] public float mobHealthStrengthExponent = 1f;
+
+        [Tooltip("Mob damage grows as strength ^ this. Below 1 = late mobs hurt more, but one touch does not kill a healthy character")]
+        [Range(0f, 1.5f)] public float mobDamageStrengthExponent = 0.4f;
+
+        [Header("Crowd teamwork (how well mobs surround the player and cut them off)")]
+        [Tooltip("Share of MobData.crowd encircling and lead on the first wave of a floor. 1 = mobs work together at full strength from the start")]
+        [Range(0f, 1f)] public float crowdTeamworkAtStart = 0.3f;
+
+        [Tooltip("Floor wave from which the teamwork is full")]
+        [Min(1)] public int crowdTeamworkFullAtWave = 6;
 
         [Header("Bosses")]
         [Tooltip("Seconds after the last wave of a floor is completed before its boss appears")]
@@ -116,7 +126,7 @@ namespace RunicRealm
 
         [Header("Player power model (ONLY for the debug overlay and the balance check; the game does not read it)")]
         [Tooltip("g — how much stronger the player gets per wave completed on any floor (runes, charms, artifacts in general)")]
-        [Min(0f)] public float playerPowerPerWave = 0.12f;
+        [Min(0f)] public float playerPowerPerWave = 0.05f;
 
         [Tooltip("e — extra power from things that only exist on their own floor (unique runes, the character's own runes, artifacts), " +
                  "gained in full after 'floorExclusiveFullAtWave' waves on that floor")]
@@ -128,7 +138,7 @@ namespace RunicRealm
         [Min(0.1f)] public float comfortRatio = 0.85f;
 
         [Tooltip("The boss fight (after the last wave) counts as this many times stronger than one more normal wave")]
-        [Min(1f)] public float bossStrengthMultiplier = 1.5f;
+        [Min(1f)] public float bossStrengthMultiplier = 1.3f;
 
         [Tooltip("Normal waves per floor in the model (the boss comes after them)")]
         [Min(1)] public int modelWavesPerFloor = 10;
@@ -139,16 +149,24 @@ namespace RunicRealm
         /// <summary>
         /// Mob strength multiplier: (1 + a)^(floorWave - 1) × (1 + b)^levelWaves.
         /// Floor wave 1 is the base strength; levelWaves = waves completed on all floors together.
-        /// Applies to mob HP and damage.
+        /// HP and damage follow it with their own exponents (MobHealthFactor, MobDamageFactor).
         /// </summary>
         public float MobStrength(int floorWave, int levelWaves)
         {
             return BalanceModel.MobStrength(mobStrengthPerFloorWave, mobStrengthPerLevelWave, floorWave, levelWaves);
         }
 
-        /// <summary>HP multiplier of a mob with this strength: mobHealthMultiplier × strength ^ mobHealthStrengthExponent.</summary>
-        public float MobHealthFactor(float strength) =>
-            mobHealthMultiplier * Mathf.Pow(Mathf.Max(0.01f, strength), mobHealthStrengthExponent);
+        /// <summary>HP multiplier of a mob with this strength; growth = MobData.healthGrowth.</summary>
+        public float MobHealthFactor(float strength, float growth = 1f) =>
+            mobHealthMultiplier * Mathf.Pow(Mathf.Max(0.01f, strength), mobHealthStrengthExponent * growth);
+
+        /// <summary>Damage multiplier of a mob with this strength.</summary>
+        public float MobDamageFactor(float strength) => Mathf.Pow(Mathf.Max(0.01f, strength), mobDamageStrengthExponent);
+
+        /// <summary>How well mobs of this floor wave work together, 0..1: grows evenly up to crowdTeamworkFullAtWave.</summary>
+        public float CrowdTeamwork(int floorWave) =>
+            crowdTeamworkFullAtWave <= 1 ? 1f
+                : Mathf.Lerp(crowdTeamworkAtStart, 1f, (floorWave - 1f) / (crowdTeamworkFullAtWave - 1f));
 
         /// <summary>Copy of the model numbers for BalanceModel / TwoFloorRuleChecker.</summary>
         public BalanceParams ToParams() => new BalanceParams
@@ -161,10 +179,11 @@ namespace RunicRealm
             comfortRatio = comfortRatio,
             bossStrengthMultiplier = bossStrengthMultiplier,
             wavesPerFloor = modelWavesPerFloor,
-            mirrorOpensAfterWaves = mirrorOpensAfterWaves,
+            mirrorOpensAfterWaves = mirrorAppearsAtWave - 1,
             startFloorIndex = modelStartFloorIndex,
-            // How hard a mob is ≈ HP × damage: the geometric mean of their growth exponents
-            difficultyExponent = (1f + mobHealthStrengthExponent) / 2f,
+            // How hard a wave is ≈ HP × damage: the geometric mean of their growth. The full HP exponent (elites) also
+            // stands in for the growing number of mobs, which the model does not count
+            difficultyExponent = (mobDamageStrengthExponent + mobHealthStrengthExponent) / 2f,
         };
     }
 }

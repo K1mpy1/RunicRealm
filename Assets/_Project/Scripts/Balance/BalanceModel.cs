@@ -20,7 +20,7 @@ namespace RunicRealm
         public int wavesPerFloor;
         public int mirrorOpensAfterWaves;
         public int startFloorIndex;
-        public float difficultyExponent;      // mob difficulty = strength ^ this (HP grows faster than damage); 0 = 1
+        public float difficultyExponent;      // mob difficulty = strength ^ this; 0 = 1
     }
 
     /// <summary>

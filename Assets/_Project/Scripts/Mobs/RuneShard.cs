@@ -3,9 +3,9 @@ using UnityEngine;
 namespace RunicRealm
 {
     /// <summary>
-    /// A rune flying from a dead mob to its landing point (a straight line, fixed flight time, spinning).
+    /// A rune flying from a mob to its landing point (a straight line, fixed flight time, spinning).
     /// The landing point is marked on the ground during the flight. On landing it leaves a round TrailZone
-    /// with the configured effect and disappears. Created by DeathRune.
+    /// with the configured effect and disappears. Created by DeathRune and RuneThrower.
     /// </summary>
     public class RuneShard : MonoBehaviour
     {

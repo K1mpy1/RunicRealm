@@ -32,7 +32,7 @@ namespace RunicRealm
                 Vector3 offset = Quaternion.Euler(0f, 0f, startAngle + 360f * i / settings.count) * Vector3.right * settings.scatter;
                 // Pieces belong to the parent's floor, so they freeze together with it
                 Mob piece = Instantiate(settings.piece.prefab, transform.position + offset, Quaternion.identity, transform.parent);
-                piece.Init(settings.piece, target, parent.Strength, null, healthFactor);
+                piece.Init(settings.piece, target, parent.Strength, null, healthFactor, parent.DamageFactor, parent.Teamwork);
             }
         }
     }

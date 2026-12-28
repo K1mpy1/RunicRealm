@@ -32,7 +32,8 @@ namespace RunicRealm
         {
             if (mob.TryGetComponent(out BossPhases _)) return BodyShape.Star;
             if (mob.TryGetComponent(out DashMovement _)) return BodyShape.Diamond;
-            if (mob.TryGetComponent(out SpellCasterAttack _)) return BodyShape.Hex;
+            if (mob.TryGetComponent(out SpellCasterAttack _) || mob.TryGetComponent(out RuneThrower _)
+                || mob.TryGetComponent(out WallCaster _)) return BodyShape.Hex;
             return mob.TryGetComponent(out ShooterAttack _) ? BodyShape.Square : BodyShape.Octagon;
         }
 

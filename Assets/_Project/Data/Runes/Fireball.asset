@@ -35,7 +35,7 @@ MonoBehaviour:
     effectSeconds: 0
     pushSpeed: 0
   - cooldown: 2.2
-    damage: 20
+    damage: 24
     range: 11
     radius: 2.2
     projectileSpeed: 14
@@ -43,7 +43,7 @@ MonoBehaviour:
     effectSeconds: 0
     pushSpeed: 0
   - cooldown: 2
-    damage: 24
+    damage: 34
     range: 12
     radius: 2.4
     projectileSpeed: 15
@@ -51,7 +51,7 @@ MonoBehaviour:
     effectSeconds: 0
     pushSpeed: 0
   - cooldown: 1.8
-    damage: 29
+    damage: 48
     range: 12
     radius: 2.6
     projectileSpeed: 15
@@ -59,7 +59,7 @@ MonoBehaviour:
     effectSeconds: 0
     pushSpeed: 0
   - cooldown: 1.6
-    damage: 35
+    damage: 68
     range: 13
     radius: 2.8
     projectileSpeed: 16

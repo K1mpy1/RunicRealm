@@ -92,7 +92,7 @@ namespace RunicRealm
 
             cameraFollow.SetTarget(ActiveFloor.Character.transform, snap: true);
 
-            ActiveFloor.Waves.WaveCompleted += OnStartFloorWaveCompleted;
+            ActiveFloor.Waves.WaveStarted += OnStartFloorWaveStarted;
             if (levelProgress != null) levelProgress.WavesCompletedChanged += OnAnyWaveCompleted;
             MirrorPickup.Collected += OnMirrorCollected;
 
@@ -103,7 +103,7 @@ namespace RunicRealm
         {
             if (floors != null && startFloorIndex < floors.Length && floors[startFloorIndex] != null
                 && floors[startFloorIndex].Waves != null)
-                floors[startFloorIndex].Waves.WaveCompleted -= OnStartFloorWaveCompleted;
+                floors[startFloorIndex].Waves.WaveStarted -= OnStartFloorWaveStarted;
             if (levelProgress != null) levelProgress.WavesCompletedChanged -= OnAnyWaveCompleted;
             MirrorPickup.Collected -= OnMirrorCollected;
 
@@ -112,10 +112,10 @@ namespace RunicRealm
 
         // ---------- Mirror ----------
 
-        private void OnStartFloorWaveCompleted(int waveNumber)
+        private void OnStartFloorWaveStarted(int waveNumber)
         {
             if (MirrorSpawned) return;
-            if (floors[startFloorIndex].Waves.CompletedWaves >= balance.mirrorOpensAfterWaves) SpawnMirror();
+            if (waveNumber >= balance.mirrorAppearsAtWave) SpawnMirror();
         }
 
         /// <summary>The mirror drops once as an item on the starting floor, 20–25 units from its character.</summary>

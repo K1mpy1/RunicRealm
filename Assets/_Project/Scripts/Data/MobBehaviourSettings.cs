@@ -3,6 +3,35 @@ using UnityEngine;
 
 namespace RunicRealm
 {
+    /// <summary>How a mob behaves in a crowd (CrowdSteering, used by ChaseMovement and ZigzagMovement).</summary>
+    [Serializable]
+    public class CrowdSettings
+    {
+        [Tooltip("While far away the mob heads this far to its own side of the player instead of straight at them, so the crowd surrounds the player. 0 = straight")]
+        [Min(0f)] public float encircleRadius = 7f;
+
+        [Tooltip("Closer than this the mob goes straight at the player")]
+        [Min(0f)] public float commitDistance = 3.5f;
+
+        [Tooltip("The mob's side = the side it appeared on ± this many degrees")]
+        [Range(0f, 180f)] public float slotJitterDegrees = 40f;
+
+        [Tooltip("How fast the mob gives up a crowded side for a free one, degrees around the player per second (0 = keeps its side)")]
+        [Min(0f)] public float spreadDegreesPerSecond = 60f;
+
+        [Tooltip("The mob aims where a running player will be this many seconds later (cuts circles). 0 = at the current position")]
+        [Min(0f)] public float leadSeconds = 0.45f;
+
+        [Tooltip("1 = every mob uses a random part of the lead (0..100%), 0 = all use the full lead")]
+        [Range(0f, 1f)] public float leadRandomness = 1f;
+
+        [Tooltip("Free space the mob tries to keep to its neighbours, units")]
+        [Min(0f)] public float separationGap = 0.7f;
+
+        [Tooltip("How strongly it keeps that space (0 = ignores the neighbours)")]
+        [Range(0f, 2f)] public float separationStrength = 0.9f;
+    }
+
     /// <summary>Zigzag movement numbers (ZigzagMovement component).</summary>
     [Serializable]
     public class ZigzagSettings
@@ -70,6 +99,9 @@ namespace RunicRealm
 
         [Tooltip("Fan width for several bullets, degrees (360 = a ring around the mob)")]
         [Range(0f, 360f)] public float spreadDegrees = 0f;
+
+        [Tooltip("0 = aims at the current position. 1 = aims exactly where the player will be if they keep running the same way")]
+        [Range(0f, 1f)] public float leadFactor = 0f;
     }
 
     public enum TrailType
@@ -151,6 +183,9 @@ namespace RunicRealm
         [Tooltip("How far from the player the extra circles land, units")]
         [Min(0f)] public float scatter = 3f;
 
+        [Tooltip("The extra circles land around the place the player will reach in this many seconds (0 = around the player)")]
+        [Min(0f)] public float extraLeadSeconds = 0f;
+
         [Tooltip("The mob only casts when the target is closer than this")]
         [Min(1f)] public float maxCastDistance = 14f;
 
@@ -219,6 +254,69 @@ namespace RunicRealm
         [Tooltip("The zone left by the explosion: type, color, radius, how long it lasts and its effect. " +
                  "Zone prefab = the TrailZone prefab")]
         public TrailSettings zone = new TrailSettings { radius = 2.5f, lifetime = 3f };
+    }
+
+    /// <summary>
+    /// Throwing runes at a living player (RuneThrower): every interval a rune flies to the spot the player is running
+    /// to and leaves a long-lasting zone there, so running the same circle again leads into it.
+    /// </summary>
+    [Serializable]
+    public class ThrowSettings
+    {
+        [Tooltip("Seconds between throws")]
+        [Min(0.5f)] public float throwInterval = 5f;
+
+        [Tooltip("The mob only throws when the target is closer than this")]
+        [Min(1f)] public float maxDistance = 14f;
+
+        [Tooltip("The rune lands where the running player will be this many seconds later (a standing player: right at them)")]
+        [Min(0f)] public float leadSeconds = 1.4f;
+
+        [Tooltip("The flying rune prefab (has a RuneShard)")]
+        public RuneShard shardPrefab;
+
+        [Tooltip("Flight time, seconds: the landing spot is marked meanwhile")]
+        [Min(0.1f)] public float flightSeconds = 1f;
+
+        [Tooltip("The zone it leaves: type, color, radius, how long it lasts and its effect. Zone prefab = the TrailZone prefab")]
+        public TrailSettings zone = new TrailSettings { radius = 1.8f, lifetime = 7f };
+    }
+
+    /// <summary>Raising a short stone wall in front of a running player (WallCaster + StonePillar).</summary>
+    [Serializable]
+    public class WallSettings
+    {
+        [Tooltip("One stone of the wall (has a StonePillar)")]
+        public StonePillar pillarPrefab;
+
+        [Tooltip("Seconds between walls")]
+        [Min(0.5f)] public float castInterval = 7f;
+
+        [Tooltip("The mob only casts when the target is closer than this")]
+        [Min(1f)] public float maxDistance = 16f;
+
+        [Tooltip("Seconds from the mark on the ground to the solid stone (time to turn away)")]
+        [Min(0.1f)] public float warningSeconds = 0.8f;
+
+        [Tooltip("How long the wall stands, seconds")]
+        [Min(0.1f)] public float lifetime = 4f;
+
+        [Tooltip("The wall rises this far ahead of the place the player will reach during the warning, units")]
+        [Min(0f)] public float distanceAhead = 2.5f;
+
+        [Tooltip("Stones in the wall")]
+        [Min(1)] public int pillars = 5;
+
+        [Tooltip("Distance between neighbouring stones, units (smaller than the size = no gaps)")]
+        [Min(0.1f)] public float spacing = 1.1f;
+
+        [Tooltip("Diameter of one stone, units")]
+        [Min(0.1f)] public float pillarSize = 1.2f;
+
+        [Tooltip("How much the ends bend toward the player (0 = a straight wall)")]
+        [Range(0f, 0.5f)] public float curve = 0.12f;
+
+        public Color color = new Color(0.62f, 0.55f, 0.48f);
     }
 
     /// <summary>

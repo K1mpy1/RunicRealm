@@ -41,9 +41,11 @@ namespace RunicRealm
             if (((Vector2)transform.position - targetPos).sqrMagnitude > maxDistance * maxDistance) return; // keep it ready
 
             nextCastIn = settings.castInterval;
+            Vector2 ahead = settings.extraLeadSeconds > 0f && target.TryGetComponent(out Rigidbody2D targetBody)
+                ? targetPos + targetBody.linearVelocity * settings.extraLeadSeconds : targetPos;
             for (int i = 0; i < settings.circlesPerCast; i++)
             {
-                Vector2 point = i == 0 ? targetPos : targetPos + Random.insideUnitCircle * settings.scatter;
+                Vector2 point = i == 0 ? targetPos : ahead + Random.insideUnitCircle * settings.scatter;
                 // Circles belong to the mob's floor, so they freeze together with it
                 SpellZone zone = Instantiate(settings.zonePrefab, point, Quaternion.identity, transform.parent);
                 zone.Init(settings, new DamageInfo(damage, ignoresDodge, ignoresResistance, gameObject));
