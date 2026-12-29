@@ -10,7 +10,7 @@ namespace RunicRealm
     public class CharacterVisual : MonoBehaviour
     {
         private Health health;
-        private SpriteRenderer glow, circle, sign;
+        private SpriteRenderer glow, circle, sign, protection;
 
         /// <summary>Creates the parts on the first call and repaints them for the given character.</summary>
         public void Show(CharacterData data)
@@ -32,6 +32,9 @@ namespace RunicRealm
             circle = VfxSprites.Child("Circle", transform, VfxSprites.MagicCircle, Color.white, 2, 1.7f);
             sign = VfxSprites.Child("Sign", transform, null, new Color(0f, 0f, 0f, 0.65f), sprite.sortingOrder + 1, 0.42f);
 
+            protection = VfxSprites.Child("Protection", transform, VfxSprites.AuraDisc, new Color(0.8f, 0.95f, 1f, 0.75f), 12, 2.3f);
+            protection.enabled = false;
+
             health = GetComponent<Health>();
             health.Damaged += OnDamaged;
             health.Dodged += OnDodged;
@@ -40,6 +43,7 @@ namespace RunicRealm
         private void Update()
         {
             if (circle != null) circle.transform.Rotate(0f, 0f, 25f * Time.deltaTime);
+            if (protection != null) protection.enabled = health.IsProtected;
         }
 
         private void OnDamaged(float amount)

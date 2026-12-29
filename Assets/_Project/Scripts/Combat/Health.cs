@@ -40,13 +40,19 @@ namespace RunicRealm
         /// <summary>While true all damage is ignored (used during floor transitions).</summary>
         public bool Invulnerable { get; set; }
 
+        /// <summary>Damage is ignored for a short time after arriving on a floor (see ProtectFor); the player also walks through mobs.</summary>
+        public bool IsProtected => Time.time < protectedUntil;
+
         /// <summary>Points that take damage before HP (the shield rune).</summary>
         public float Shield { get; private set; }
 
         /// <summary>Damage taken from everything is multiplied by this (a curse on a mob); 1 = as usual.</summary>
         public float DamageTakenMultiplier { get; set; } = 1f;
 
-        private float leechBudget, leechTime;
+        private float leechBudget, leechTime, protectedUntil;
+
+        /// <summary>Ignores all damage for this many seconds of game time (a pause does not use them up).</summary>
+        public void ProtectFor(float seconds) => protectedUntil = Mathf.Max(protectedUntil, Time.time + seconds);
 
         /// <summary>Restores the shield up to the amount; a stronger one that is still up stays.</summary>
         public void RaiseShield(float amount)
@@ -104,7 +110,7 @@ namespace RunicRealm
         /// <summary>Applies damage after dodge and resistance. Returns the damage actually dealt.</summary>
         public float TakeDamage(DamageInfo info)
         {
-            if (IsDead || Invulnerable || info.amount <= 0f) return 0f;
+            if (IsDead || Invulnerable || IsProtected || info.amount <= 0f) return 0f;
 
             float dealt = CalculateDamage(info);
             if (dealt <= 0f)

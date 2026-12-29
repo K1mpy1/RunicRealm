@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -21,6 +22,9 @@ namespace RunicRealm
         private StatusEffects statuses;
         private CharacterStats stats;
         private Vector2 moveInput;
+        private Collider2D ownCollider;
+        private Health health;
+        private readonly HashSet<Collider2D> passedMobs = new HashSet<Collider2D>(); // mobs walked through right now
 
         public CharacterData Data => characterData;
         public CharacterStats Stats => stats;
@@ -30,6 +34,8 @@ namespace RunicRealm
             body = GetComponent<Rigidbody2D>();
             statuses = GetComponent<StatusEffects>(); // optional: slows and stuns from mobs
             stats = GetComponent<CharacterStats>();
+            ownCollider = GetComponent<Collider2D>();
+            health = GetComponent<Health>();
 
             // Top-down: no gravity, and collisions must not rotate the character
             body.gravityScale = 0f;
@@ -86,6 +92,32 @@ namespace RunicRealm
             float speed = stats.Get(StatType.MoveSpeed);
             if (statuses != null) speed *= statuses.SpeedMultiplier; // 0 while stunned
             body.linearVelocity = moveInput * speed;
+
+            UpdateGhost();
+        }
+
+        /// <summary>
+        /// While protected after a floor transition the character walks through mobs (walls and stones still stop it).
+        /// Checked every physics step, because new mobs can appear during the protection.
+        /// </summary>
+        private void UpdateGhost()
+        {
+            if (health.IsProtected)
+            {
+                foreach (Mob mob in Mob.Active)
+                {
+                    if (mob.TryGetComponent(out Collider2D other) && passedMobs.Add(other))
+                        Physics2D.IgnoreCollision(ownCollider, other, true);
+                }
+            }
+            else if (passedMobs.Count > 0)
+            {
+                foreach (Collider2D other in passedMobs)
+                {
+                    if (other != null) Physics2D.IgnoreCollision(ownCollider, other, false); // null = the mob died
+                }
+                passedMobs.Clear();
+            }
         }
     }
 }

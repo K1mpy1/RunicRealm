@@ -42,6 +42,9 @@ namespace RunicRealm
         [Tooltip("Max floor transitions in a row until at least one wave is completed")]
         [Min(0)] public int maxTransitionsWithoutWave = 2;
 
+        [Tooltip("Seconds after arriving on another floor when the character takes no damage and walks through mobs. Only the first transition after a completed wave gives it (0 = off)")]
+        [Min(0f)] public float arrivalProtectionSeconds = 1f;
+
         [Header("Rune drawing (choice of a rune on the stone)")]
         [Tooltip("Largest difference between the drawing and the rune's symbol that still counts (0 = exact, ~0.07 = usual, 0.2+ = another sign). " +
                  "Lower = stricter. The difference of every attempt is written to the Console.")]

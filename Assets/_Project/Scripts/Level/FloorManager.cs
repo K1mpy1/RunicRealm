@@ -34,6 +34,7 @@ namespace RunicRealm
 
         private int targetIndex;
         private FloorSwipe swipe;
+        private bool arrivalProtectionReady; // earned by completing a wave, spent by the next transition
 
         public IReadOnlyList<Floor> Floors => floors;
         public Floor ActiveFloor { get; private set; }
@@ -169,6 +170,7 @@ namespace RunicRealm
 
         private void OnAnyWaveCompleted(int totalWaves)
         {
+            arrivalProtectionReady = true;
             if (TransitionsUsed == 0) return;
             TransitionsUsed = 0;
             TransitionsChanged?.Invoke();
@@ -250,6 +252,10 @@ namespace RunicRealm
                 TransitionsChanged?.Invoke();
             }
             SwitchTo(targetIndex);
+
+            if (!arrivalProtectionReady) return;
+            arrivalProtectionReady = false;
+            ActiveFloor.Character.GetComponent<Health>().ProtectFor(balance.arrivalProtectionSeconds);
         }
 
         private void SwitchTo(int index)
