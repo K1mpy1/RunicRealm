@@ -63,6 +63,7 @@ namespace RunicRealm
                 case CharmType.Range: return new Color(0.4f, 0.75f, 1f);
                 case CharmType.Cooldown: return new Color(1f, 0.8f, 0.36f);
                 case CharmType.Projectiles: return new Color(1f, 0.45f, 0.85f);
+                case CharmType.Lifesteal: return new Color(0.92f, 0.2f, 0.32f);
                 default: return new Color(0.42f, 0.95f, 0.62f);
             }
         }
@@ -87,17 +88,6 @@ namespace RunicRealm
             float x = Mathf.Abs(p.x), y = Mathf.Abs(p.y);
             return Mathf.Max(Mathf.Max(x, y), (x + y) * 0.70711f);
         }
-
-        /// <summary>
-        /// The top right quarter of an octagonal ring with straight, even gaps to its neighbours.
-        /// Turn it by 90° to get the other quarters.
-        /// </summary>
-        public static Sprite RingQuarter => Shape("ring-quarter", 512, (p, px) =>
-        {
-            const float inner = 0.36f, outer = 0.985f, halfGap = 0.014f;
-            float ring = Mathf.Abs(OctagonRadius(p) - (inner + outer) / 2f) - (outer - inner) / 2f;
-            return Cover(Mathf.Max(ring, halfGap - Mathf.Min(p.x, p.y)), px);
-        });
 
         private static float Cover(float distance, float pixel) => SpriteFactory.Cover(distance, pixel);
 
@@ -126,6 +116,7 @@ namespace RunicRealm
             ["charm-cooldown"] = new[] { S(-.5f, .7f, .5f, .7f), S(-.5f, -.7f, .5f, -.7f), S(-.45f, .7f, .45f, -.7f), S(.45f, .7f, -.45f, -.7f) },
             ["charm-charmxp"] = new[] { S(0, .75f, .2f, .2f), S(.2f, .2f, .75f, 0), S(.75f, 0, .2f, -.2f), S(.2f, -.2f, 0, -.75f), S(0, -.75f, -.2f, -.2f), S(-.2f, -.2f, -.75f, 0), S(-.75f, 0, -.2f, .2f), S(-.2f, .2f, 0, .75f) },
             ["charm-projectiles"] = new[] { S(-.75f, .35f, .35f, .35f), S(.35f, .35f, 0, .7f), S(.35f, .35f, 0, 0), S(-.75f, -.45f, -.05f, -.45f), S(.5f, -.1f, .5f, -.8f), S(.15f, -.45f, .85f, -.45f) },
+            ["charm-lifesteal"] = new[] { S(0, .75f, -.5f, -.1f), S(0, .75f, .5f, -.1f), S(-.5f, -.1f, 0, -.7f), S(.5f, -.1f, 0, -.7f), S(-.22f, -.15f, .22f, -.15f), S(0, .07f, 0, -.37f) },
             ["rune0"] = new[] { S(-.2f, .75f, -.2f, -.75f), S(-.2f, .3f, .45f, .75f), S(-.2f, -.15f, .45f, .3f) },
             ["rune1"] = new[] { S(-.35f, .75f, -.35f, -.75f), S(.35f, .75f, .35f, -.75f), S(-.35f, .25f, .35f, -.25f) },
             ["rune2"] = new[] { S(-.3f, .75f, -.3f, -.75f), S(-.3f, .4f, .4f, 0), S(.4f, 0, -.3f, -.4f) },

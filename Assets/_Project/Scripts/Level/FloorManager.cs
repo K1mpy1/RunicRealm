@@ -33,6 +33,7 @@ namespace RunicRealm
         [SerializeField] private GameObject mirrorPrefab;
 
         private int targetIndex;
+        private FloorSwipe swipe;
 
         public IReadOnlyList<Floor> Floors => floors;
         public Floor ActiveFloor { get; private set; }
@@ -55,6 +56,10 @@ namespace RunicRealm
 
         public bool IsPreviewing { get; private set; }
         public Floor PreviewTarget { get; private set; }
+
+        /// <summary>The floor on the screen: the previewed one during the preview, otherwise the active one.</summary>
+        public Floor ViewedFloor => PreviewTarget != null ? PreviewTarget : ActiveFloor;
+
         public float PreviewTimeLeft { get; private set; }
         public float TimerFraction =>
             balance != null && balance.transitionTimer > 0f ? Mathf.Clamp01(PreviewTimeLeft / balance.transitionTimer) : 0f;
@@ -91,6 +96,7 @@ namespace RunicRealm
             runes.Initialize(characters, ActiveFloor.Character);
 
             cameraFollow.SetTarget(ActiveFloor.Character.transform, snap: true);
+            swipe = cameraFollow.gameObject.AddComponent<FloorSwipe>();
 
             ActiveFloor.Waves.WaveStarted += OnStartFloorWaveStarted;
             if (levelProgress != null) levelProgress.WavesCompletedChanged += OnAnyWaveCompleted;
@@ -213,10 +219,15 @@ namespace RunicRealm
             if (PreviewTimeLeft <= 0f) EndPreview();
         }
 
+        /// <summary>Swipes to the target floor: up to a higher floor, down to a lower one.</summary>
         private void ShowPreview()
         {
+            int shownIndex = Array.IndexOf(floors, ViewedFloor);
             PreviewTarget = floors[targetIndex];
-            cameraFollow.SetTarget(PreviewTarget.Character.transform, snap: true);
+            if (targetIndex == shownIndex) return; // a level with one floor
+
+            Color color = PreviewTarget.Data != null ? UiKit.Of(PreviewTarget.Data.tier) : Color.white;
+            swipe.Play(PreviewTarget.Character.transform, targetIndex > shownIndex, balance.floorSwipeSeconds, color);
         }
 
         private void EndPreview()

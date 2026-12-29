@@ -7,7 +7,7 @@ namespace RunicRealm.EditorTools
 {
     /// <summary>
     /// The runes of the four builds (Guardian, Duelist, Volley, Field) and the four characters made for them:
-    /// 8 common runes, 4 for each floor, 2 special ones for each new character. Existing assets are never overwritten,
+    /// 8 common runes, 4 for each floor, 2 special ones for each new character; the first three characters get a second special one. Existing assets are never overwritten,
     /// so the numbers can be tuned in the Inspector and the menu item can be run again.
     /// </summary>
     public static partial class SandboxSceneBuilder
@@ -66,8 +66,8 @@ namespace RunicRealm.EditorTools
                 null,
                 Line(0.5f, 0.7f, -0.5f, 0.7f), Line(-0.5f, 0.7f, -0.5f, 0f), Line(-0.5f, 0f, 0.5f, 0f), Line(0.5f, 0f, 0.5f, -0.7f), Line(0.5f, -0.7f, -0.5f, -0.7f));
             RuneData spiritGuard = Rune("Special_SpiritGuard", "Spirit Guard", RuneCategory.CharacterSpecial, RuneBuild.Volley, p.guard, new Color(0.55f, 0.6f, 1f),
-                "Большие духи-стражи летают вокруг героя: бьют и останавливают врагов, гасят пули.",
-                Levels(cooldown: F(0.6f), damage: F(7, 10, 15, 21, 32), radius: F(2.6f, 2.7f, 2.8f, 2.9f, 3f), speed: 8f, count: N(2, 2, 3, 3, 4)),
+                "Большие духи-стражи летают вокруг героя: бьют и останавливают врагов. Погасив пулю, страж тускнеет: пока блок не восстановится, пули пролетают.",
+                Levels(cooldown: F(0.6f), damage: F(7, 10, 15, 21, 32), radius: F(2.6f, 2.7f, 2.8f, 2.9f, 3f), speed: 8f, count: N(2, 2, 3, 3, 4), block: F(3f, 2.7f, 2.4f, 2.1f, 1.8f)),
                 r => r.effects.stunSeconds = 0.3f,
                 Line(-0.7f, 0.6f, 0.7f, 0.6f), Line(-0.4f, 0.6f, -0.4f, -0.7f), Line(0.4f, 0.6f, 0.4f, -0.7f));
 
@@ -88,7 +88,27 @@ namespace RunicRealm.EditorTools
                 },
                 Line(-0.75f, 0.3f, -0.35f, 0.75f), Line(-0.35f, 0.75f, 0.1f, 0.3f), Line(0.1f, 0.3f, 0.6f, 0.75f), Line(-0.6f, -0.75f, -0.1f, -0.3f), Line(-0.1f, -0.3f, 0.35f, -0.75f), Line(0.35f, -0.75f, 0.75f, -0.3f));
 
-            runes.AddRange(new[] { phantomSlash, killShot, bloodRing, titanHeart, wispSwarm, spiritGuard, acidFlask, toxicMist });
+            // Second special runes of the first three characters: they start with the first one and find this one on their floor
+            RuneData starfall = Rune("Special_Starfall", "Starfall", RuneCategory.CharacterSpecial, RuneBuild.Volley, AssetDatabase.LoadAssetAtPath<LightningRune>(LightningRunePrefabPath), new Color(1f, 0.85f, 0.5f),
+                "Звёзды падают с неба на случайных врагов и взрываются, задевая соседних.",
+                Levels(cooldown: F(2.6f, 2.4f, 2.2f, 2f, 1.8f), damage: F(18, 25, 34, 42, 54), range: F(14), radius: F(1.8f, 1.9f, 2f, 2.1f, 2.2f), count: N(2, 2, 3, 4, 5)),
+                null,
+                Line(-0.6f, 0.7f, 0f, 0.2f), Line(0f, 0.2f, 0.6f, 0.7f), Line(-0.6f, 0f, 0f, -0.5f), Line(0f, -0.5f, 0.6f, 0f));
+            RuneData boulder = Rune("Special_Boulder", "Boulder", RuneCategory.CharacterSpecial, RuneBuild.Guardian, AssetDatabase.LoadAssetAtPath<AreaStrikeRune>(FireballRunePrefabPath), new Color(0.75f, 0.55f, 0.35f),
+                "Герой бросает тяжёлый валун: он глушит всех, на кого упал. Растёт от максимального HP.",
+                Levels(cooldown: F(3f, 2.8f, 2.6f, 2.4f, 2.2f), damage: F(26, 36, 48, 62, 70), range: F(10), radius: F(2.2f, 2.4f, 2.6f, 2.8f, 3f), speed: 11f, count: N(1, 1, 1, 2, 2)),
+                r => { r.effects.stunSeconds = 0.5f; r.effects.push = 0.8f; Grow(r, StatType.MaxHealth, 100f, 0.006f); },
+                Line(0f, 0.75f, 0f, 0f), Line(0f, 0f, -0.6f, -0.7f), Line(0f, 0f, 0.6f, -0.7f));
+            RuneData stormCloud = Rune("Special_StormCloud", "Storm Cloud", RuneCategory.CharacterSpecial, RuneBuild.None, p.zone, new Color(0.5f, 0.7f, 0.95f),
+                "Грозовая туча повисает над врагами: ранит и замедляет всех под ней. Повышает урон всех рун.",
+                Levels(cooldown: F(4f, 3.8f, 3.6f, 3.3f, 3f), damage: F(6, 8, 11, 16, 22), range: F(11), radius: F(2.4f, 2.6f, 2.8f, 3f, 3.2f), count: N(1, 1, 2, 2, 3), seconds: F(3f, 3.2f, 3.5f, 3.7f, 4f)),
+                r => { r.effects.slow = 0.25f; r.effects.slowSeconds = 0.8f; r.passivePerLevel.Add(Pct(StatType.Damage, 0.02f)); },
+                Line(0.4f, 0.75f, 0.4f, -0.4f), Line(0.4f, -0.4f, 0f, -0.75f), Line(0f, -0.75f, -0.4f, -0.4f));
+            AddSpecial(HighCharacterPath, starfall);
+            AddSpecial(LowCharacterPath, boulder);
+            AddSpecial(CharacterPath, stormCloud);
+
+            runes.AddRange(new[] { phantomSlash, killShot, bloodRing, titanHeart, wispSwarm, spiritGuard, acidFlask, toxicMist, starfall, boulder, stormCloud });
             var pool = AssetDatabase.LoadAssetAtPath<RunePool>(RunePoolPath);
             foreach (RuneData rune in runes)
             {
@@ -207,8 +227,8 @@ namespace RunicRealm.EditorTools
                     r => r.floor = high,
                     Line(-0.7f, 0.5f, 0.7f, 0.5f), Line(-0.7f, 0f, 0.4f, 0f), Line(-0.7f, -0.5f, 0.1f, -0.5f)),
                 Rune("High_StormMirror", "Storm Mirror", floorRune, RuneBuild.Guardian, p.reflect, new Color(0.8f, 0.9f, 1f),
-                    "Останавливает пули возле героя и бьёт в ответ. Повышает максимальное HP.",
-                    Levels(cooldown: F(1.6f, 1.4f, 1.2f, 1.05f, 0.9f), damage: F(18, 26, 38, 55, 80), range: F(14), radius: F(3f, 3.2f, 3.4f, 3.6f, 3.8f), speed: 20f, count: N(2, 3, 3, 4, 5)),
+                    "Зеркало отбивает пулю обратно во врага. Потом перезаряжается, и пули пролетают. Повышает максимальное HP.",
+                    Levels(cooldown: F(3.5f, 3.1f, 2.7f, 2.2f, 1.8f), damage: F(20, 30, 42, 60, 85), range: F(14), radius: F(3f, 3.2f, 3.4f, 3.6f, 3.8f), speed: 20f),
                     r => { r.floor = high; Grow(r, StatType.MaxHealth, 100f, 0.006f); r.passivePerLevel.Add(Pct(StatType.MaxHealth, 0.02f)); },
                     Line(-0.4f, 0.75f, -0.4f, -0.75f), Line(-0.4f, 0f, 0.5f, 0.7f), Line(-0.4f, 0f, 0.5f, -0.7f)),
                 Rune("High_Tailwind", "Tailwind", floorRune, RuneBuild.Duelist, p.trail, new Color(0.55f, 0.95f, 1f),
@@ -397,7 +417,7 @@ namespace RunicRealm.EditorTools
 
         /// <summary>Five levels; an array with one number means "the same on every level". No count = nothing to count.</summary>
         private static RuneLevelStats[] Levels(float[] cooldown, float[] damage, float[] range = null, float[] radius = null,
-            float speed = 0f, int[] count = null, float[] seconds = null, float[] push = null)
+            float speed = 0f, int[] count = null, float[] seconds = null, float[] push = null, float[] block = null)
         {
             var levels = new RuneLevelStats[5];
             for (int i = 0; i < levels.Length; i++)
@@ -405,7 +425,7 @@ namespace RunicRealm.EditorTools
                 levels[i] = new RuneLevelStats
                 {
                     cooldown = At(cooldown, i), damage = At(damage, i), range = At(range, i), radius = At(radius, i), projectileSpeed = speed,
-                    projectileCount = At(count, i), effectSeconds = At(seconds, i), pushSpeed = At(push, i),
+                    projectileCount = At(count, i), effectSeconds = At(seconds, i), pushSpeed = At(push, i), blockCooldown = At(block, i),
                 };
             }
             return levels;
@@ -439,6 +459,14 @@ namespace RunicRealm.EditorTools
             c.color = color;
             c.startingRune = start;
             c.specialRunes = new List<RuneData> { start, second };
+        }
+
+        private static void AddSpecial(string characterPath, RuneData rune)
+        {
+            var character = AssetDatabase.LoadAssetAtPath<CharacterData>(characterPath);
+            if (character == null || character.specialRunes.Contains(rune)) return;
+            character.specialRunes.Add(rune);
+            EditorUtility.SetDirty(character);
         }
 
         /// <summary>

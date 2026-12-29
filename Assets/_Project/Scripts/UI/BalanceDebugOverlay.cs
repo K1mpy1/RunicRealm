@@ -18,7 +18,7 @@ namespace RunicRealm
         [SerializeField] private LevelProgress levelProgress;
         [SerializeField] private BalanceConfig balance;
 
-        [SerializeField] private bool visible = true;
+        [SerializeField] private bool visible;
 
         private static readonly string[] FloorNames = { "Low", "Middle", "High" };
 

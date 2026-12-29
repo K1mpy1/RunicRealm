@@ -173,7 +173,7 @@ namespace RunicRealm.EditorTools
             // The pool is filled once, on creation: later you edit its list in the Inspector
             EnsureAsset<RunePool>(RunePoolPath, p => p.runes.AddRange(new[] { boltData, lightningData, auraData }));
 
-            // Charms: six modifiers + the config (XP bar growth, chances); the config is filled once on creation
+            // Charms: seven modifiers + the config (XP bar growth, chances); the config is filled once on creation
             EnsureAsset<CharmConfig>(CharmConfigPath, c => c.charms.AddRange(new[]
             {
                 EnsureCharm("Damage", "Damage", "All runes deal more damage.", CharmType.Damage, CharmGroup.Major, 0.06f),
@@ -182,6 +182,7 @@ namespace RunicRealm.EditorTools
                 EnsureCharm("Cooldown", "Cooldown", "All runes recharge faster.", CharmType.Cooldown, CharmGroup.Minor, 0.04f),
                 EnsureCharm("CharmXp", "Charm XP", "Charm XP fills the bar faster.", CharmType.CharmXp, CharmGroup.Minor, 0.1f),
                 EnsureCharm("Projectiles", "Extra Projectile", "One more projectile for the runes.", CharmType.Projectiles, CharmGroup.Rare, 1f),
+                EnsureCharm("Lifesteal", "Lifesteal", "The runes' damage heals the character.", CharmType.Lifesteal, CharmGroup.Minor, 0.01f),
             }));
 
             // Link into assets that may already exist — only fill empty references, never overwrite tuned values
@@ -313,7 +314,7 @@ namespace RunicRealm.EditorTools
             SetField(overlay, "balance", balance);
 
             CreateUI(floorManager, players, experience, charms, runes, runePool, balance, levelProgress,
-                AssetDatabase.LoadAssetAtPath<Sprite>(TrianglePath), square);
+                AssetDatabase.LoadAssetAtPath<Sprite>(TrianglePath));
             AddLevelRewards(balance);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -684,7 +685,7 @@ namespace RunicRealm.EditorTools
 
         private static void CreateUI(FloorManager floorManager, Health[] players, CharmExperience experience,
             CharmSystem charms, RuneSystem runes, RunePool pool, BalanceConfig balance, LevelProgress levelProgress,
-            Sprite arrowSprite, Sprite barSprite)
+            Sprite arrowSprite)
         {
             Font font = UiKit.Font;
 
@@ -697,112 +698,17 @@ namespace RunicRealm.EditorTools
             scaler.referenceResolution = new Vector2(1920f, 1080f);
             canvasGo.AddComponent<GraphicRaycaster>();
 
-            // Mirror preview: a light haze over the world (created first, so the HUD is drawn above it)
-            var previewGroup = new GameObject("Mirror Preview", typeof(RectTransform));
-            previewGroup.transform.SetParent(canvasGo.transform, false);
-            Stretch(previewGroup.GetComponent<RectTransform>());
-
-            var haze = new GameObject("Haze", typeof(RectTransform), typeof(Image));
-            haze.transform.SetParent(previewGroup.transform, false);
-            Stretch(haze.GetComponent<RectTransform>());
-            var hazeImage = haze.GetComponent<Image>();
-            hazeImage.color = new Color(0.85f, 0.92f, 1f, 0.4f);
-            hazeImage.raycastTarget = false;
-
-            Text previewText = CreateText("Preview Text", previewGroup.transform, font, 56, TextAnchor.MiddleCenter);
-            previewText.rectTransform.anchorMin = previewText.rectTransform.anchorMax = new Vector2(0.5f, 1f);
-            previewText.rectTransform.pivot = new Vector2(0.5f, 1f);
-            previewText.rectTransform.anchoredPosition = new Vector2(0f, -170f);
-            previewText.rectTransform.sizeDelta = new Vector2(1500f, 200f);
-            previewText.color = new Color(0.1f, 0.12f, 0.2f);
-
-            var timerBack = new GameObject("Timer Back", typeof(RectTransform), typeof(Image));
-            timerBack.transform.SetParent(previewGroup.transform, false);
-            var timerBackRect = timerBack.GetComponent<RectTransform>();
-            timerBackRect.sizeDelta = new Vector2(700f, 36f);
-            timerBackRect.anchoredPosition = new Vector2(0f, -330f);
-            timerBack.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.5f);
-            timerBack.GetComponent<Image>().raycastTarget = false;
-
-            var timerFillGo = new GameObject("Timer Fill", typeof(RectTransform), typeof(Image));
-            timerFillGo.transform.SetParent(timerBack.transform, false);
-            Stretch(timerFillGo.GetComponent<RectTransform>());
-            var timerFill = timerFillGo.GetComponent<Image>();
-            timerFill.sprite = barSprite;
-            timerFill.type = Image.Type.Filled;
-            timerFill.fillMethod = Image.FillMethod.Horizontal;
-            timerFill.fillOrigin = (int)Image.OriginHorizontal.Left;
-            timerFill.color = new Color(0.55f, 0.75f, 1f);
-            timerFill.raycastTarget = false;
-
-            // HUD: HP text in the top-left corner
-            Text hpText = CreateText("HP Text", canvasGo.transform, font, 32, TextAnchor.UpperLeft);
-            var hpRect = hpText.rectTransform;
-            hpRect.anchorMin = hpRect.anchorMax = hpRect.pivot = new Vector2(0f, 1f);
-            hpRect.anchoredPosition = new Vector2(30f, -20f);
-            hpRect.sizeDelta = new Vector2(1100f, 90f); // two lines: character + class buff, then HP
-
+            // HUD: every part builds its UI in code (see HudRoot)
             var hud = canvasGo.AddComponent<PlayerHud>();
             SetField(hud, "floorManager", floorManager);
-            SetField(hud, "healthText", hpText);
             SetField(hud, "charmExperience", experience);
-
-            // Wave number at the top center
-            Text waveText = CreateText("Wave Text", canvasGo.transform, font, 48, TextAnchor.UpperCenter);
-            var waveRect = waveText.rectTransform;
-            waveRect.anchorMin = waveRect.anchorMax = waveRect.pivot = new Vector2(0.5f, 1f);
-            waveRect.anchoredPosition = new Vector2(0f, -20f);
-            waveRect.sizeDelta = new Vector2(800f, 70f);
 
             var waveHud = canvasGo.AddComponent<WaveHud>();
             SetField(waveHud, "floorManager", floorManager);
-            SetField(waveHud, "waveText", waveText);
-
-            // Transitions left (under the wave text) and the mirror prompt (above the XP bar)
-            Text limitText = CreateText("Transitions Text", canvasGo.transform, font, 36, TextAnchor.UpperCenter);
-            limitText.rectTransform.anchorMin = limitText.rectTransform.anchorMax = limitText.rectTransform.pivot = new Vector2(0.5f, 1f);
-            limitText.rectTransform.anchoredPosition = new Vector2(0f, -90f);
-            limitText.rectTransform.sizeDelta = new Vector2(800f, 50f);
-            limitText.color = new Color(0.7f, 0.85f, 1f);
-
-            Text promptText = CreateText("Mirror Prompt", canvasGo.transform, font, 44, TextAnchor.LowerCenter);
-            promptText.rectTransform.anchorMin = promptText.rectTransform.anchorMax = promptText.rectTransform.pivot = new Vector2(0.5f, 0f);
-            promptText.rectTransform.anchoredPosition = new Vector2(0f, 60f);
-            promptText.rectTransform.sizeDelta = new Vector2(1400f, 70f);
 
             var transitionHud = canvasGo.AddComponent<FloorTransitionHud>();
             SetField(transitionHud, "floorManager", floorManager);
             SetField(transitionHud, "balance", balance);
-            SetField(transitionHud, "limitText", limitText);
-            SetField(transitionHud, "promptText", promptText);
-            SetField(transitionHud, "previewGroup", previewGroup);
-            SetField(transitionHud, "previewText", previewText);
-            SetField(transitionHud, "timerFill", timerFill);
-
-            // Charm XP bar along the bottom edge of the screen
-            var barGo = new GameObject("Charm XP Bar", typeof(RectTransform), typeof(Image));
-            barGo.transform.SetParent(canvasGo.transform, false);
-            var barRect = barGo.GetComponent<RectTransform>();
-            barRect.anchorMin = new Vector2(0f, 0f);
-            barRect.anchorMax = new Vector2(1f, 0f);
-            barRect.pivot = new Vector2(0.5f, 0f);
-            barRect.offsetMin = Vector2.zero;
-            barRect.offsetMax = new Vector2(0f, 28f);
-            var barBack = barGo.GetComponent<Image>();
-            barBack.color = new Color(0f, 0f, 0f, 0.6f);
-            barBack.raycastTarget = false;
-
-            var fillGo = new GameObject("Fill", typeof(RectTransform), typeof(Image));
-            fillGo.transform.SetParent(barGo.transform, false);
-            Stretch(fillGo.GetComponent<RectTransform>());
-            var fillImage = fillGo.GetComponent<Image>();
-            fillImage.sprite = barSprite;
-            fillImage.type = Image.Type.Filled;
-            fillImage.fillMethod = Image.FillMethod.Horizontal;
-            fillImage.fillOrigin = (int)Image.OriginHorizontal.Left;
-            fillImage.color = new Color(0.4f, 1f, 0.6f);
-            fillImage.raycastTarget = false;
-            SetField(hud, "xpFill", fillImage);
 
             // Arrow template for the off-screen reward indicator (copied per reward at runtime)
             var arrowGo = new GameObject("Reward Arrow Template", typeof(RectTransform), typeof(Image));
@@ -2123,6 +2029,7 @@ namespace RunicRealm.EditorTools
                 { Pct(StatType.MoveSpeed, 0.2f), Pct(StatType.Damage, 0.2f), Flat(StatType.DodgeChance, 0.1f) };
             c.defaultArtifactPriority = ArtifactType.Agility;
             c.specialRunes = new System.Collections.Generic.List<RuneData> { special };
+            c.startingRune = special;
             EditorUtility.SetDirty(c);
         }
 
@@ -2139,6 +2046,7 @@ namespace RunicRealm.EditorTools
                 { Pct(StatType.MaxHealth, 0.25f), Flat(StatType.DamageResistance, 0.1f), Pct(StatType.AreaRadius, 0.2f) };
             c.defaultArtifactPriority = ArtifactType.Survival;
             c.specialRunes = new System.Collections.Generic.List<RuneData> { special };
+            c.startingRune = special;
             EditorUtility.SetDirty(c);
         }
 
@@ -2155,6 +2063,7 @@ namespace RunicRealm.EditorTools
                 { Pct(StatType.MaxHealth, 0.08f), Pct(StatType.MoveSpeed, 0.08f), Pct(StatType.Damage, 0.08f) };
             c.defaultArtifactPriority = ArtifactType.Magic;
             c.specialRunes = new System.Collections.Generic.List<RuneData> { special };
+            c.startingRune = special;
             EditorUtility.SetDirty(c);
         }
 
@@ -2219,12 +2128,12 @@ namespace RunicRealm.EditorTools
                     Level(1.8f, 48f, 12f, 2.6f, 15f, 2), Level(1.6f, 68f, 13f, 2.8f, 16f, 3),
                 }));
             var satellites = EnsureAsset<RuneData>(SatellitesPath, r => FillCommon(r, "Satellites",
-                "Спутники кружат вплотную к герою. Столкнувшись с врагом, спутник ранит его и поднимает барьер: " +
-                "тот отталкивает врагов и останавливает пули.", satellitesPrefab, new[]
+                "Спутники кружат вплотную к герою. Коснувшись врага или пули, спутник взрывается и поднимает барьер: " +
+                "тот отталкивает врагов и останавливает пули. Потом спутник восстанавливается, и пули пролетают.", satellitesPrefab, new[]
                 {
-                    Orbit(0.7f, 8f, 1.5f, 7f, 2, 0.6f, 9f), Orbit(0.7f, 12f, 1.5f, 7.5f, 2, 0.75f, 10f),
-                    Orbit(0.6f, 18f, 1.6f, 8f, 3, 0.75f, 10f), Orbit(0.6f, 27f, 1.6f, 8.5f, 3, 0.9f, 11f),
-                    Orbit(0.5f, 40f, 1.7f, 9f, 4, 1f, 12f),
+                    Orbit(2.5f, 14f, 1.5f, 7f, 2, 0.6f, 9f, 1.2f), Orbit(2.3f, 18f, 1.5f, 7.5f, 2, 0.65f, 10f, 1.3f),
+                    Orbit(2f, 23f, 1.6f, 8f, 3, 0.65f, 10f, 1.4f), Orbit(1.8f, 30f, 1.6f, 8.5f, 3, 0.7f, 11f, 1.5f),
+                    Orbit(1.6f, 38f, 1.7f, 9f, 4, 0.7f, 12f, 1.6f),
                 }));
 
             var pool = AssetDatabase.LoadAssetAtPath<RunePool>(RunePoolPath);
@@ -2330,6 +2239,7 @@ namespace RunicRealm.EditorTools
                     case CharmType.Cooldown: charm.description = "Все руны перезаряжаются быстрее."; break;
                     case CharmType.CharmXp: charm.description = "Шкала чар заполняется быстрее."; break;
                     case CharmType.Projectiles: charm.description = "Самый редкий чар. Руны выпускают на один снаряд, молнию или спутник больше."; break;
+                    case CharmType.Lifesteal: charm.description = "Герой лечится от урона всех рун. Чем больше врагов задето, тем больше HP. У лечения есть предел в секунду."; break;
                 }
                 EditorUtility.SetDirty(charm);
             }
@@ -2344,11 +2254,12 @@ namespace RunicRealm.EditorTools
             rune.category = RuneCategory.Common;
         }
 
-        private static RuneLevelStats Orbit(float hitInterval, float damage, float radius, float speed, int count, float barrierSeconds, float push)
+        private static RuneLevelStats Orbit(float cooldown, float damage, float radius, float speed, int count, float barrierSeconds, float push, float blastRadius)
         {
-            RuneLevelStats level = Level(hitInterval, damage, 0f, radius, speed, count);
+            RuneLevelStats level = Level(cooldown, damage, 0f, radius, speed, count);
             level.effectSeconds = barrierSeconds;
             level.pushSpeed = push;
+            level.blastRadius = blastRadius;
             return level;
         }
 

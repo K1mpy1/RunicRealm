@@ -5,119 +5,68 @@ using UnityEngine.UI;
 namespace RunicRealm
 {
     /// <summary>
-    /// Big HP bar of the boss of the ACTIVE floor, at the top of the screen; hidden while there is no boss.
-    /// Shows the attack phase and marks on the bar where the next phases start.
-    /// Builds its own UI in code; put it on the HUD canvas.
+    /// HP bar of the boss of the floor being shown, under the wave marks; hidden while there is no boss.
+    /// Marks on the bar show where the next attack phases start.
+    /// Builds its UI in code; put it on the HUD canvas.
     /// </summary>
     public class BossHealthBar : MonoBehaviour
     {
         [SerializeField] private FloorManager floorManager;
-
-        [SerializeField] private Vector2 size = new Vector2(900f, 30f);
-        [SerializeField] private float distanceFromTop = 195f;
         [SerializeField] private Color fillColor = new Color(0.85f, 0.2f, 0.25f);
+
+        private const float Width = 720f, Height = 14f, DistanceFromTop = 160f;
 
         private GameObject root;
         private Image fill;
         private Text nameText;
         private Mob shownBoss;
-        private BossPhases phases;
         private readonly List<GameObject> phaseMarks = new List<GameObject>();
 
         private void Awake()
         {
-            Font font = UiKit.Font;
+            Image bar = HudRoot.Bar("Boss Bar", HudRoot.Get(transform), fillColor, out fill);
+            UiKit.Place(bar, UiKit.Top, 0f, -DistanceFromTop, Width, Height);
+            root = bar.gameObject;
 
-            root = new GameObject("Boss Bar", typeof(RectTransform));
-            root.transform.SetParent(transform, false);
-            var rootRect = (RectTransform)root.transform;
-            rootRect.anchorMin = rootRect.anchorMax = rootRect.pivot = new Vector2(0.5f, 1f);
-            rootRect.anchoredPosition = new Vector2(0f, -distanceFromTop);
-            rootRect.sizeDelta = size;
-
-            var back = new GameObject("Back", typeof(RectTransform), typeof(Image));
-            back.transform.SetParent(root.transform, false);
-            Stretch((RectTransform)back.transform);
-            back.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.7f);
-            back.GetComponent<Image>().raycastTarget = false;
-
-            var fillGo = new GameObject("Fill", typeof(RectTransform), typeof(Image));
-            fillGo.transform.SetParent(root.transform, false);
-            var fillRect = (RectTransform)fillGo.transform;
-            Stretch(fillRect);
-            fillRect.pivot = new Vector2(0f, 0.5f);
-            fill = fillGo.GetComponent<Image>();
-            fill.color = fillColor;
-            fill.raycastTarget = false;
-
-            var textGo = new GameObject("Name", typeof(RectTransform), typeof(Text));
-            textGo.transform.SetParent(root.transform, false);
-            var textRect = (RectTransform)textGo.transform;
-            textRect.anchorMin = new Vector2(0f, 1f);
-            textRect.anchorMax = new Vector2(1f, 1f);
-            textRect.pivot = new Vector2(0.5f, 0f);
-            textRect.anchoredPosition = new Vector2(0f, 4f);
-            textRect.sizeDelta = new Vector2(0f, 44f);
-            nameText = textGo.GetComponent<Text>();
-            nameText.font = font;
-            nameText.fontSize = 34;
-            nameText.alignment = TextAnchor.LowerCenter;
-            nameText.color = new Color(1f, 0.8f, 0.75f);
-            nameText.verticalOverflow = VerticalWrapMode.Overflow; // a font with tall lines would hide the whole name
-            nameText.raycastTarget = false;
-
+            nameText = HudRoot.Label("Name", root.transform, 26, new Color(1f, 0.82f, 0.78f), TextAnchor.MiddleCenter, bold: true);
+            UiKit.Place(nameText, UiKit.Top, 0f, 38f, Width, 34f);
             root.SetActive(false);
         }
 
         private void Update()
         {
-            Floor floor = floorManager != null ? floorManager.ActiveFloor : null;
+            Floor floor = floorManager != null ? floorManager.ViewedFloor : null;
             Mob boss = floor != null && floor.Waves != null ? floor.Waves.Boss : null;
 
-            // Time stands still while some screen is open: the bar must not lie over it
-            bool show = boss != null && !boss.Health.IsDead && Time.timeScale > 0f;
+            bool show = boss != null && !boss.Health.IsDead;
             if (root.activeSelf != show) root.SetActive(show);
             if (!show) return;
 
-            // Scale the fill from the left edge (no sprite needed, unlike Image.Type.Filled)
-            fill.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(boss.Health.Current / boss.Health.Max), 1f);
-            fill.rectTransform.offsetMax = Vector2.zero;
-
             if (boss != shownBoss) SetBoss(boss);
-            bool hasPhases = phases != null && phases.Phases != null && phases.Phases.Count > 1;
-            nameText.text = hasPhases
-                ? $"{boss.Data.displayName} — фаза {phases.Current + 1} / {phases.Phases.Count}"
-                : boss.Data.displayName;
+            HudRoot.SetFill(fill, boss.Health.Current / boss.Health.Max);
         }
 
-        /// <summary>Another boss: new phase marks on the bar.</summary>
+        /// <summary>Another boss: its name and new phase marks on the bar.</summary>
         private void SetBoss(Mob boss)
         {
             shownBoss = boss;
-            phases = boss.GetComponent<BossPhases>();
+            nameText.text = boss.Data.displayName;
             foreach (GameObject mark in phaseMarks) Destroy(mark);
             phaseMarks.Clear();
+
+            var phases = boss.GetComponent<BossPhases>();
             if (phases == null || phases.Phases == null) return;
 
             for (int i = 1; i < phases.Phases.Count; i++)
             {
-                var mark = new GameObject("Phase Mark", typeof(RectTransform), typeof(Image));
-                mark.transform.SetParent(root.transform, false);
-                var rect = (RectTransform)mark.transform;
+                Image mark = UiKit.Image("Phase Mark", root.transform, null, UiKit.TextMain);
+                RectTransform rect = mark.rectTransform;
                 rect.anchorMin = new Vector2(phases.Phases[i].startsAtHealth, 0f);
                 rect.anchorMax = new Vector2(phases.Phases[i].startsAtHealth, 1f);
-                rect.sizeDelta = new Vector2(4f, 0f);
+                rect.sizeDelta = new Vector2(3f, 6f); // a little higher than the bar
                 rect.anchoredPosition = Vector2.zero;
-                mark.GetComponent<Image>().raycastTarget = false;
-                phaseMarks.Add(mark);
+                phaseMarks.Add(mark.gameObject);
             }
-        }
-
-        private static void Stretch(RectTransform rect)
-        {
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = rect.offsetMax = Vector2.zero;
         }
     }
 }

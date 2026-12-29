@@ -7,10 +7,10 @@ namespace RunicRealm
 {
     /// <summary>
     /// Preparation screen before a level (its own scene).
-    /// - Top: a tile for every character of the game (locked ones too) with the floor they stand on.
-    /// - Below: a card per floor (Low, Middle, High) with its character, their runes and the artifact priority.
+    /// - Top: a tile for every character of the game (locked ones too): portrait, name, stripe in the color of their floor.
+    /// - Below: a card per floor (Low, Middle, High) with its character, rune badges and the artifact priority.
     /// One floor card is active: a click on a tile puts that character there; one who stands on another floor swaps
-    /// places with the current one. The "i" buttons open details of a character or a floor.
+    /// places with the current one. Everything else about a character or a floor is behind the "i" buttons.
     /// "Start" stores the choice in LevelLoadout and loads the level scene.
     /// Builds its UI in code; put it on a Canvas (CanvasScaler 1920×1080).
     /// </summary>
@@ -31,23 +31,21 @@ namespace RunicRealm
         [Tooltip("Scene opened by the Menu button")]
         [SerializeField] private string menuSceneName = "MainMenu";
 
-        private const float RowWidth = 1782f, TileGap = 14f, TileHeight = 178f, CardWidth = 570f, CardHeight = 646f, RuneSize = 50f;
+        private const float RowWidth = 1782f, TileGap = 14f, TileHeight = 168f, CardWidth = 570f, CardHeight = 540f, RuneSize = 48f;
 
         private class Tile
         {
             public CharacterData character;
-            public Image back, outline, marker;
-            public Text markerText;
+            public Image back, outline, rim, marker;
         }
 
         private class Card
         {
             public FloorData floor;
-            public Image outline, portrait, glyph;
-            public Text hint, characterName, characterInfo, buffText;
-            public Button details;
+            public Image back, outline, portrait, rim, glyph;
+            public Text characterName, buffText;
             public RectTransform runes;
-            public ArtifactWheel wheel;
+            public ArtifactPicker artifacts;
         }
 
         private readonly FloorData[] byTier = new FloorData[LevelLoadout.FloorCount];
@@ -195,12 +193,12 @@ namespace RunicRealm
         private void RefreshTile(Tile tile)
         {
             int tier = TierOf(tile.character);
-            bool standing = tier >= 0;
+            bool standing = tier >= 0, onActive = standing && tier == activeTier;
             Color floorColor = standing ? UiKit.Of((FloorTier)tier) : UiKit.Outline;
-            tile.back.color = standing ? Color.Lerp(UiKit.PanelLight, floorColor, 0.22f) : UiKit.PanelLight;
+            tile.back.color = standing ? Color.Lerp(UiKit.PanelLight, floorColor, onActive ? 0.3f : 0.12f) : UiKit.PanelLight;
             tile.outline.color = floorColor;
-            tile.marker.color = standing ? VfxSprites.WithAlpha(floorColor, 0.9f) : Color.clear;
-            tile.markerText.text = standing ? byTier[tier].displayName : "";
+            tile.marker.color = standing ? floorColor : Color.clear;
+            tile.rim.color = RimColor(tile.character, activeTier);
         }
 
         private void RefreshCard(Card card)
@@ -211,22 +209,25 @@ namespace RunicRealm
             Color floorColor = UiKit.Of(tier);
 
             bool active = (int)tier == activeTier;
-            card.outline.color = active ? floorColor : Color.Lerp(UiKit.Outline, floorColor, 0.25f);
-            card.hint.text = active ? "выбери героя сверху" : "";
+            card.outline.color = active ? floorColor : UiKit.Outline;
+            card.back.color = active ? Color.Lerp(UiKit.Panel, floorColor, 0.1f) : UiKit.Panel;
 
             card.portrait.color = character != null ? character.color : UiKit.Outline;
+            card.rim.color = RimColor(character, (int)tier);
             card.glyph.sprite = character != null ? UiKit.Glyph(character) : UiKit.Glyph("lock");
             card.characterName.text = character != null ? character.displayName : "— нет —";
-            card.characterInfo.text = character != null ? $"{ShortClass(character)} · {RuneTexts.Of(character.build)}" : "";
             bool buffed = character != null && character.ClassBuffActiveOn(tier);
-            card.buffText.text = character == null ? "" : buffed ? "Баф класса действует" : "Баф класса не действует";
-            card.buffText.color = buffed ? UiKit.Good : UiKit.TextMuted;
-            card.details.interactable = character != null;
+            card.buffText.text = character == null ? "" : buffed ? "Баф класса действует" : "Без бафа класса";
+            card.buffText.color = buffed ? UiKit.Accent : UiKit.TextMuted;
             ShowRunes(card.runes, character);
-            card.wheel.Show(priority, balance.ArtifactChances(card.floor.bonusArtifactType, priority));
+            card.artifacts.Show(priority, balance.ArtifactChances(card.floor.bonusArtifactType, priority));
         }
 
-        /// <summary>The starting rune and the character's own ones: badges with names.</summary>
+        /// <summary>Gold rim = the class buff works on this floor (the battle HUD shows it the same way).</summary>
+        private static Color RimColor(CharacterData character, int tier) =>
+            character != null && tier >= 0 && character.ClassBuffActiveOn((FloorTier)tier) ? UiKit.Accent : Color.clear;
+
+        /// <summary>Badges of the starting rune and the character's own ones; names and texts are in the character's details.</summary>
         private static void ShowRunes(RectTransform row, CharacterData character)
         {
             UiKit.Clear(row);
@@ -239,20 +240,13 @@ namespace RunicRealm
                 if (rune != null && !runes.Contains(rune)) runes.Add(rune);
             }
 
-            float step = row.sizeDelta.x / Mathf.Max(1, runes.Count);
+            const float step = RuneSize + 18f;
             for (int i = 0; i < runes.Count; i++)
             {
-                float x = (i - (runes.Count - 1) / 2f) * step;
-                UiKit.Place(UiKit.Medallion("Rune", row, UiKit.Glyph(runes[i]), runes[i].color, RuneSize), UiKit.Top, x, 0f, RuneSize, RuneSize);
-                string kind = runes[i] == character.startingRune ? "стартовая" : "особая";
-                Text label = UiKit.Label("Rune Name", row,
-                    $"{runes[i].displayName}\n<size=15><color={UiKit.Hex(UiKit.TextMuted)}>{kind}</color></size>", 18, UiKit.TextMain, TextAnchor.UpperCenter);
-                label.lineSpacing = 0.8f;
-                UiKit.Place(label, UiKit.Top, x, -RuneSize - 4f, step, 40f);
+                UiKit.Place(UiKit.Medallion("Rune", row, UiKit.Glyph(runes[i]), runes[i].color, RuneSize),
+                    UiKit.Center, (i - (runes.Count - 1) / 2f) * step, 0f, RuneSize, RuneSize);
             }
         }
-
-        private static string ShortClass(CharacterData character) => character.characterClass.ToString();
 
         // ---------- UI ----------
 
@@ -261,9 +255,9 @@ namespace RunicRealm
             UiBackdrop.Create(transform, 1300f, 0.1f);
 
             UiKit.Place(UiKit.Button("Back", transform, "Меню", 28, UiKit.PanelLight, () => SceneManager.LoadScene(menuSceneName), "left"),
-                UiKit.TopLeft, 69f, -18f, 210f, 60f);
-            UiKit.Place(UiKit.Label("Title", transform, "Подготовка к уровню", 46, UiKit.TextMain, TextAnchor.MiddleCenter, bold: true),
-                UiKit.Top, 0f, -12f, 1100f, 70f);
+                UiKit.TopLeft, 69f, -26f, 210f, 60f);
+            UiKit.Place(UiKit.Label("Title", transform, "Выбери этаж и героя", 44, UiKit.TextMain, TextAnchor.MiddleCenter, bold: true),
+                UiKit.Top, 0f, -20f, 1100f, 70f);
 
             BuildTiles();
 
@@ -274,10 +268,10 @@ namespace RunicRealm
             }
 
             startButton = UiKit.Button("Start Button", transform, "Начать уровень", 38, UiKit.Primary, StartLevel, "play");
-            UiKit.Place(startButton, UiKit.Bottom, 0f, 22f, 520f, 82f);
+            UiKit.Place(startButton, UiKit.Bottom, 0f, 44f, 520f, 86f);
 
             statusText = UiKit.Label("Status", transform, "", 26, new Color(1f, 0.6f, 0.5f), TextAnchor.MiddleLeft);
-            UiKit.Place(statusText, UiKit.Bottom, 580f, 34f, 560f, 60f);
+            UiKit.Place(statusText, UiKit.Bottom, 580f, 57f, 560f, 60f);
 
             popup = UiPopup.Create(transform); // last: above everything
         }
@@ -296,81 +290,67 @@ namespace RunicRealm
                 CreateTile(characters[i], (i - (characters.Count - 1) / 2f) * step, step - TileGap);
         }
 
+        /// <summary>Portrait and name; the stripe at the bottom has the color of the floor the character stands on.</summary>
         private void CreateTile(CharacterData character, float x, float width)
         {
             bool open = available.Contains(character);
             Button button = UiKit.Button("Tile " + character.name, transform, null, 20, UiKit.PanelLight, () => Pick(character));
-            UiKit.Place(button, UiKit.Top, x, -94f, width, TileHeight);
+            UiKit.Place(button, UiKit.Top, x, -112f, width, TileHeight);
             button.interactable = open;
             Transform p = button.transform;
 
             Image portrait = UiKit.Image("Portrait", p, UiKit.Octagon, open ? character.color : UiKit.Outline);
-            UiKit.Place(portrait, UiKit.Top, 0f, -10f, 72f, 72f);
+            UiKit.Place(portrait, UiKit.Top, 0f, -18f, 88f, 88f);
             UiKit.Place(UiKit.Image("Glyph", portrait.transform, open ? UiKit.Glyph(character) : UiKit.Glyph("lock"), UiKit.GlyphDark),
-                UiKit.Center, 0f, 0f, 42f, 42f);
-            UiKit.Place(UiKit.Label("Name", p, open ? character.displayName : "???", 21, UiKit.TextMain, bold: true), UiKit.Top, 0f, -84f, width - 12f, 30f);
-            UiKit.Place(UiKit.Label("Info", p, open ? $"{ShortClass(character)} · {RuneTexts.Of(character.build)}" : "ещё не открыт", 17, UiKit.TextMuted),
-                UiKit.Top, 0f, -114f, width - 12f, 24f);
+                UiKit.Center, 0f, 0f, 50f, 50f);
+            UiKit.Place(UiKit.Label("Name", p, open ? character.displayName : "???", 22, UiKit.TextMain, bold: true), UiKit.Top, 0f, -116f, width - 12f, 34f);
             if (!open) return;
 
             UiKit.Place(UiKit.Button("Info Button", p, null, 22, UiKit.PanelLight, () => ShowCharacter(character), "info"),
                 UiKit.TopRight, -8f, -8f, 38f, 38f);
-            Image marker = UiKit.Place(UiKit.Image("Floor", p, UiKit.Box, Color.clear), UiKit.Bottom, 0f, 6f, width - 24f, 28f);
             tiles.Add(new Tile
             {
                 character = character,
                 back = button.GetComponent<Image>(),
                 outline = p.Find("Outline").GetComponent<Image>(),
-                marker = marker,
-                markerText = UiKit.Stretch(UiKit.Label("Floor Name", marker.transform, "", 17, UiKit.Background, bold: true)),
+                rim = UiKit.Stretch(UiKit.Image("Rim", portrait.transform, UiKit.OctagonOutline, Color.clear), -7f),
+                marker = UiKit.Place(UiKit.Image("Floor", p, null, Color.clear), UiKit.Bottom, 0f, 0f, width, 6f),
             });
         }
 
         private Card CreateCard(FloorData floor, float x)
         {
             int tier = (int)floor.tier;
-            Color color = UiKit.Of(floor.tier);
             var card = new Card { floor = floor };
 
-            Image panel = UiKit.PanelBox($"Card {floor.tier}", transform, UiKit.Panel, UiKit.Outline, raycast: true);
-            UiKit.Place(panel, UiKit.Top, x, -286f, CardWidth, CardHeight);
-            Transform p = panel.transform;
+            card.back = UiKit.PanelBox($"Card {floor.tier}", transform, UiKit.Panel, UiKit.Outline, raycast: true);
+            UiKit.Place(card.back, UiKit.Top, x, -308f, CardWidth, CardHeight);
+            Transform p = card.back.transform;
             card.outline = p.Find("Outline").GetComponent<Image>();
-            // The whole card is clickable; its buttons and the wheel take their own clicks first
-            var select = panel.gameObject.AddComponent<Button>();
+            // The whole card is clickable; its buttons take their own clicks first
+            var select = card.back.gameObject.AddComponent<Button>();
             select.transition = Selectable.Transition.None;
             select.onClick.AddListener(() => SelectFloor(tier));
 
             // Floor: name and the button with its details
-            UiKit.Place(UiKit.Label("Floor Name", p, floor.displayName, 30, color, TextAnchor.MiddleLeft, bold: true),
-                UiKit.TopLeft, 26f, -12f, 250f, 46f);
-            card.hint = UiKit.Label("Hint", p, "", 18, UiKit.Accent, TextAnchor.MiddleRight);
-            UiKit.Place(card.hint, UiKit.TopRight, -82f, -14f, 230f, 44f);
-            UiKit.Place(UiKit.Image("Floor Line", p, null, new Color(color.r, color.g, color.b, 0.6f)), UiKit.TopLeft, 26f, -60f, 90f, 4f);
-            UiKit.Place(UiKit.Button("Floor Info", p, null, 26, UiKit.PanelLight, () => ShowFloor(floor), "info"),
-                UiKit.TopRight, -20f, -14f, 46f, 46f);
+            UiKit.Place(UiKit.Label("Floor Name", p, floor.displayName, 30, UiKit.Of(floor.tier), TextAnchor.MiddleCenter, bold: true),
+                UiKit.Top, 0f, -14f, CardWidth - 160f, 46f);
+            UiKit.Place(UiKit.Button("Floor Info", p, null, 24, UiKit.PanelLight, () => ShowFloor(floor), "info"),
+                UiKit.TopRight, -18f, -16f, 42f, 42f);
 
-            // Character: portrait on the left, name, class and build, class buff on the right
-            UiKit.Place(UiKit.Image("Portrait Ring", p, UiKit.OctagonOutline, new Color(color.r, color.g, color.b, 0.8f)), UiKit.TopLeft, 26f, -78f, 116f, 116f);
-            card.portrait = UiKit.Place(UiKit.Image("Portrait", p, UiKit.Octagon, Color.white), UiKit.TopLeft, 35f, -87f, 98f, 98f);
-            card.glyph = UiKit.Image("Glyph", card.portrait.transform, UiKit.Glyph("general"), UiKit.GlyphDark);
-            UiKit.Place(card.glyph, UiKit.Center, 0f, 0f, 56f, 56f);
-            card.characterName = UiKit.Label("Character", p, "", 29, UiKit.TextMain, TextAnchor.MiddleLeft, bold: true);
-            UiKit.Place(card.characterName, UiKit.TopLeft, 160f, -78f, 330f, 42f);
-            card.characterInfo = UiKit.Label("Class And Build", p, "", 21, UiKit.TextMuted, TextAnchor.MiddleLeft);
-            UiKit.Place(card.characterInfo, UiKit.TopLeft, 160f, -120f, 390f, 30f);
-            card.buffText = UiKit.Label("Buff", p, "", 20, UiKit.TextMuted, TextAnchor.MiddleLeft);
-            UiKit.Place(card.buffText, UiKit.TopLeft, 160f, -152f, 390f, 30f);
-            card.details = UiKit.Button("Character Info", p, null, 26, UiKit.PanelLight, () => ShowCharacter(assigned[tier]), "info");
-            UiKit.Place(card.details, UiKit.TopRight, -20f, -78f, 46f, 46f);
-
-            card.runes = UiKit.Place(UiKit.Group("Runes", p), UiKit.Top, 0f, -208f, CardWidth - 50f, RuneSize + 44f);
+            // Character: portrait, name, class buff and runes, one under another
+            card.portrait = UiKit.Place(UiKit.Image("Portrait", p, UiKit.Octagon, Color.white), UiKit.Top, 0f, -80f, 124f, 124f);
+            card.rim = UiKit.Stretch(UiKit.Image("Rim", card.portrait.transform, UiKit.OctagonOutline, Color.clear), -9f);
+            card.glyph = UiKit.Place(UiKit.Image("Glyph", card.portrait.transform, null, UiKit.GlyphDark), UiKit.Center, 0f, 0f, 70f, 70f);
+            card.characterName = UiKit.Label("Character", p, "", 30, UiKit.TextMain, bold: true);
+            UiKit.Place(card.characterName, UiKit.Top, 0f, -218f, CardWidth - 40f, 42f);
+            card.buffText = UiKit.Label("Buff", p, "", 20, UiKit.TextMuted);
+            UiKit.Place(card.buffText, UiKit.Top, 0f, -260f, CardWidth - 40f, 28f);
+            card.runes = UiKit.Place(UiKit.Group("Runes", p), UiKit.Top, 0f, -304f, CardWidth - 50f, RuneSize);
 
             // Artifact priority
-            UiKit.Place(UiKit.Image("Divider", p, null, UiKit.Outline), UiKit.Top, 0f, -310f, CardWidth - 60f, 2f);
-            UiKit.Place(UiKit.Label("Priority Title", p, "Приоритет артефактов", 20, UiKit.TextMuted), UiKit.Top, 0f, -316f, 500f, 28f);
-            card.wheel = ArtifactWheel.Create(p, 288f, type => SetPriority(tier, type));
-            UiKit.Place(card.wheel, UiKit.Top, 0f, -348f, 288f, 288f);
+            card.artifacts = ArtifactPicker.Create(p, CardWidth - 60f, 126f, type => SetPriority(tier, type));
+            UiKit.Place(card.artifacts, UiKit.Bottom, 0f, 26f, CardWidth - 60f, 126f);
             return card;
         }
 

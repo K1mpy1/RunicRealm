@@ -18,11 +18,19 @@ namespace RunicRealm
 
         private Vector3 velocity; // internal state for SmoothDamp
         private Vector3 shakeOffset;
+        private Vector3 viewOffset;
         private float shake;
 
         /// <summary>Shakes the camera; a weaker shake never replaces a stronger one.</summary>
         /// <param name="strength">Biggest offset in units.</param>
         public void Shake(float strength) => shake = Mathf.Max(shake, strength);
+
+        /// <summary>Moves the view aside at once, without affecting the following (the swipe between floors).</summary>
+        public void SetViewOffset(Vector3 offset)
+        {
+            transform.position += offset - viewOffset;
+            viewOffset = offset;
+        }
 
         /// <summary>Change the target (useful when switching floors).</summary>
         public void SetTarget(Transform newTarget, bool snap = false)
@@ -44,15 +52,15 @@ namespace RunicRealm
             // Keep the camera's Z, otherwise the 2D scene won't be visible
             Vector3 desired = new Vector3(target.position.x, target.position.y, transform.position.z);
             // The shake is added on top of the smooth position, so it never leaks into the following itself
-            Vector3 smooth = Vector3.SmoothDamp(transform.position - shakeOffset, desired, ref velocity, smoothTime);
+            Vector3 smooth = Vector3.SmoothDamp(transform.position - shakeOffset - viewOffset, desired, ref velocity, smoothTime);
             shake = Mathf.MoveTowards(shake, 0f, ShakeFade * Time.deltaTime);
             shakeOffset = Time.timeScale > 0f ? (Vector3)(Random.insideUnitCircle * shake) : Vector3.zero;
-            transform.position = smooth + shakeOffset;
+            transform.position = smooth + shakeOffset + viewOffset;
         }
 
         private void SnapToTarget()
         {
-            transform.position = new Vector3(target.position.x, target.position.y, transform.position.z);
+            transform.position = new Vector3(target.position.x, target.position.y, transform.position.z) + viewOffset;
             velocity = shakeOffset = Vector3.zero;
             shake = 0f;
         }

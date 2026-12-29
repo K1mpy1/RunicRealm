@@ -18,6 +18,7 @@ MonoBehaviour:
   rareChance: 0.03
   majorChance: 0.7
   minCooldownMultiplier: 0.3
+  lifestealMaxPerSecond: 0.04
   charms:
   - {fileID: 11400000, guid: afac5166d74ce7c4f8bd0b59e52125b3, type: 2}
   - {fileID: 11400000, guid: e65004e1892f1d5488af7d7fd00ca174, type: 2}
@@ -25,3 +26,4 @@ MonoBehaviour:
   - {fileID: 11400000, guid: cf3adbb51e37c734a992198a336111b4, type: 2}
   - {fileID: 11400000, guid: 41ac98ae70ff81449adeeb221044784b, type: 2}
   - {fileID: 11400000, guid: c4062bd5ac5cffbf9c8d6359c4777719, type: 2}
+  - {fileID: 11400000, guid: be54f6512f7e47a1a2a7ace9e69f8529, type: 2}

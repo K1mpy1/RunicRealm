@@ -25,12 +25,15 @@ namespace RunicRealm
         [Tooltip("Chance that an option is a Rare charm (+1 projectile); checked first, separately for every option")]
         [Range(0f, 1f)] public float rareChance = 0.03f;
 
-        [Tooltip("If not Rare: chance that an option is a Major charm (damage / radius / range); otherwise Minor (cooldown / charm XP)")]
+        [Tooltip("If not Rare: chance that an option is a Major charm (damage / radius / range); otherwise Minor (cooldown / charm XP / lifesteal)")]
         [Range(0f, 1f)] public float majorChance = 0.7f;
 
         [Header("Limits")]
         [Tooltip("Cooldowns never drop below this fraction of their base value")]
         [Range(0.05f, 1f)] public float minCooldownMultiplier = 0.3f;
+
+        [Tooltip("Lifesteal charms heal at most this part of max HP per second, all together: 0.04 = 4%. Otherwise late damage makes the character immortal")]
+        [Range(0f, 0.5f)] public float lifestealMaxPerSecond = 0.04f;
 
         [Header("Content")]
         [Tooltip("All charms that can be offered")]

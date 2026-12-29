@@ -38,6 +38,12 @@ namespace RunicRealm
         [Tooltip("Area radius (auras, explosions)")]
         [Min(0f)] public float radius;
 
+        [Tooltip("Radius of the explosion when a satellite touches something, units. 0 = satellites do not explode")]
+        [Min(0f)] public float blastRadius;
+
+        [Tooltip("Seconds a satellite needs to stop the next bullet; it hits mobs all the time. 0 = stops every bullet it touches")]
+        [Min(0f)] public float blockCooldown;
+
         [Tooltip("Projectile speed, units per second")]
         [Min(0f)] public float projectileSpeed;
 

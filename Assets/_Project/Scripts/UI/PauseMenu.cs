@@ -43,9 +43,7 @@ namespace RunicRealm
             if (pauseButton != null)
             {
                 pauseButton.onClick.AddListener(Pause);
-                var back = pauseButton.GetComponent<Image>();
-                back.sprite = UiKit.Box;
-                back.type = Image.Type.Sliced;
+                BuildPauseButton();
             }
             LoadoutStrip.Create(transform, runes, charms);
         }
@@ -60,6 +58,21 @@ namespace RunicRealm
             if (Keyboard.current == null || !Keyboard.current.escapeKey.wasPressedThisFrame) return;
             if (isPaused) Resume();
             else Pause();
+        }
+
+        /// <summary>A small octagon with two strokes in the corner.</summary>
+        private void BuildPauseButton()
+        {
+            var back = pauseButton.GetComponent<Image>();
+            back.sprite = UiKit.Octagon;
+            back.type = Image.Type.Simple;
+            back.color = VfxSprites.WithAlpha(UiKit.Background, 0.75f);
+            UiKit.Place(pauseButton, UiKit.TopRight, -28f, -24f, 56f, 56f);
+
+            UiKit.Clear(pauseButton.transform); // the text label of the scene
+            UiKit.Stretch(UiKit.Image("Rim", pauseButton.transform, UiKit.OctagonOutline, UiKit.Outline));
+            foreach (float x in new[] { -6f, 6f })
+                UiKit.Place(UiKit.Image("Stroke", pauseButton.transform, null, UiKit.TextMain), UiKit.Center, x, 0f, 5f, 20f);
         }
 
         private void BuildPanel()
@@ -188,6 +201,7 @@ namespace RunicRealm
                 case CharmType.Cooldown: return $"Перезарядка всех рун −{(1f - charms.CooldownMultiplier) * 100f:0}%";
                 case CharmType.CharmXp: return $"Опыт чар +{bonus * 100f:0}%";
                 case CharmType.Projectiles: return $"Снаряды, молнии и спутники рун +{bonus:0}";
+                case CharmType.Lifesteal: return $"Лечение от урона рун +{bonus * 100f:0.#}%";
                 default: return string.Empty;
             }
         }

@@ -36,7 +36,9 @@ namespace RunicRealm
                     {
                         stats.damage *= ownerStats.Get(StatType.Damage);
                         stats.cooldown = Mathf.Max(0.05f, stats.cooldown * ownerStats.Get(StatType.Cooldown));
+                        stats.blockCooldown *= ownerStats.Get(StatType.Cooldown);
                         stats.radius *= ownerStats.Get(StatType.AreaRadius);
+                        stats.blastRadius *= ownerStats.Get(StatType.AreaRadius);
                         stats.range *= ownerStats.Get(StatType.Range);
                         // Runes of a build also grow from its own stat (HP, speed, resistance)
                         foreach (StatScaling scaling in Data.scaling) stats.damage *= scaling.Factor(ownerStats.Get(scaling.stat));
@@ -53,7 +55,8 @@ namespace RunicRealm
         public RuneLevelStats CurrentStats => Stats;
 
         /// <summary>One hit with the rune's damage and effects; every archetype hits mobs only with it.</summary>
-        protected RuneHit Hit(RuneLevelStats stats) => new RuneHit(stats.damage, Data.effects, Owner);
+        protected RuneHit Hit(RuneLevelStats stats) =>
+            new RuneHit(stats.damage, charms != null ? charms.Apply(Data.effects) : Data.effects, Owner);
 
         /// <summary>
         /// Parent for things the rune creates (projectiles, effects): the floor of the carrier,

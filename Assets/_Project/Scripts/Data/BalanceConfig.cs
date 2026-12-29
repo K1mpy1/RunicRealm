@@ -36,6 +36,9 @@ namespace RunicRealm
         [Tooltip("Seconds without a key press before the transition happens (2–3)")]
         [Min(0.5f)] public float transitionTimer = 2.5f;
 
+        [Tooltip("How long the swipe from one floor to another takes, seconds (0 = no animation)")]
+        [Range(0f, 1.5f)] public float floorSwipeSeconds = 0.45f;
+
         [Tooltip("Max floor transitions in a row until at least one wave is completed")]
         [Min(0)] public int maxTransitionsWithoutWave = 2;
 

@@ -49,6 +49,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 2ec7b5f384d78234fbc3c296fff579c2, type: 2}
   - {fileID: 11400000, guid: b781de6e7170f534ea5487e60aaa8926, type: 2}
   - {fileID: 11400000, guid: 53589e7838073664f82ccde30d0c3a1d, type: 2}
+  - {fileID: 11400000, guid: 218a454cd8f87c343868d374dbd10bbc, type: 2}
+  - {fileID: 11400000, guid: f2456bd0d3181a64ba8e44fccda4938d, type: 2}
+  - {fileID: 11400000, guid: 0e99d5b2caa476145addbc040a130164, type: 2}
   choiceCount: 3
   characterSpecialWeightMultiplier: 3
   ownedWeightMultiplier: 2.5

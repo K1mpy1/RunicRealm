@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: High_StormMirror
   m_EditorClassIdentifier: Assembly-CSharp::RunicRealm.RuneData
   displayName: Storm Mirror
-  description: "\u041E\u0441\u0442\u0430\u043D\u0430\u0432\u043B\u0438\u0432\u0430\u0435\u0442 \u043F\u0443\u043B\u0438 \u0432\u043E\u0437\u043B\u0435 \u0433\u0435\u0440\u043E\u044F \u0438 \u0431\u044C\u0451\u0442 \u0432 \u043E\u0442\u0432\u0435\u0442. \u041F\u043E\u0432\u044B\u0448\u0430\u0435\u0442 \u043C\u0430\u043A\u0441\u0438\u043C\u0430\u043B\u044C\u043D\u043E\u0435 HP."
+  description: "Зеркало отбивает пулю обратно во врага. Потом перезаряжается, и пули пролетают. Повышает максимальное HP."
   color: {r: 0.8, g: 0.9, b: 1, a: 1}
   symbol:
   - {x: -0.4, y: 0.75, z: -0.4, w: -0.75}
@@ -49,43 +49,43 @@ MonoBehaviour:
   behaviourPrefab: {fileID: 6607650806263204786, guid: 27f6605fa0c0b6249a7ca62a415e0539, type: 3}
   maxLevel: 5
   levels:
-  - cooldown: 1.6
-    damage: 18
+  - cooldown: 3.5
+    damage: 20
     range: 14
     radius: 3
     projectileSpeed: 20
-    projectileCount: 2
+    projectileCount: 0
     effectSeconds: 0
     pushSpeed: 0
-  - cooldown: 1.4
-    damage: 26
+  - cooldown: 3.1
+    damage: 30
     range: 14
     radius: 3.2
     projectileSpeed: 20
-    projectileCount: 3
+    projectileCount: 0
     effectSeconds: 0
     pushSpeed: 0
-  - cooldown: 1.2
-    damage: 38
+  - cooldown: 2.7
+    damage: 42
     range: 14
     radius: 3.4
     projectileSpeed: 20
-    projectileCount: 3
+    projectileCount: 0
     effectSeconds: 0
     pushSpeed: 0
-  - cooldown: 1.05
-    damage: 55
+  - cooldown: 2.2
+    damage: 60
     range: 14
     radius: 3.6
     projectileSpeed: 20
-    projectileCount: 4
+    projectileCount: 0
     effectSeconds: 0
     pushSpeed: 0
-  - cooldown: 0.9
-    damage: 80
+  - cooldown: 1.8
+    damage: 85
     range: 14
     radius: 3.8
     projectileSpeed: 20
-    projectileCount: 5
+    projectileCount: 0
     effectSeconds: 0
     pushSpeed: 0

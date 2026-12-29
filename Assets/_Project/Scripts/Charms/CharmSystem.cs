@@ -54,13 +54,25 @@ namespace RunicRealm
         /// <summary>Projectiles added to every rune that has them.</summary>
         public int ExtraProjectiles => Mathf.RoundToInt(TotalBonus(CharmType.Projectiles));
 
+        /// <summary>Lifesteal charms make every hit of every rune heal; a rune with its own lifesteal gets both.</summary>
+        public RuneEffects Apply(RuneEffects effects)
+        {
+            float lifesteal = TotalBonus(CharmType.Lifesteal);
+            if (lifesteal <= 0f) return effects;
+            effects.lifesteal += lifesteal;
+            effects.lifestealMaxPerSecond += config != null ? config.lifestealMaxPerSecond : 0.04f;
+            return effects;
+        }
+
         /// <summary>Returns the rune level stats with all charm bonuses applied.</summary>
         public RuneLevelStats Apply(RuneLevelStats stats)
         {
             stats.damage *= 1f + TotalBonus(CharmType.Damage);
             stats.radius *= 1f + TotalBonus(CharmType.Radius);
+            stats.blastRadius *= 1f + TotalBonus(CharmType.Radius);
             stats.range *= 1f + TotalBonus(CharmType.Range);
             stats.cooldown = Mathf.Max(0.05f, stats.cooldown * CooldownMultiplier);
+            stats.blockCooldown *= CooldownMultiplier;
             // Only for runes that count something: auras have 0 and stay as they are
             if (stats.projectileCount > 0) stats.projectileCount += ExtraProjectiles;
             return stats;

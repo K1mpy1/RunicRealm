@@ -17,6 +17,9 @@ namespace RunicRealm
         [Tooltip("Distance from the screen edge to the arrow center, in canvas pixels")]
         [Min(0f)] [SerializeField] private float edgeMargin = 80f;
 
+        [Tooltip("The same distance from the top edge: bigger, so the arrows do not cover the wave title")]
+        [Min(0f)] [SerializeField] private float topMargin = 170f;
+
         [Tooltip("Arrow pulse speed (cosmetic)")]
         [SerializeField] private float pulseSpeed = 6f;
 
@@ -37,7 +40,7 @@ namespace RunicRealm
             Camera cam = Camera.main;
             int used = 0;
 
-            if (cam != null && arrowTemplate != null)
+            if (cam != null && arrowTemplate != null && Time.timeScale > 0f) // on pause and in the floor preview they would only confuse
             {
                 IReadOnlyList<RuneReward> rewards = RuneReward.Active;
                 for (int i = 0; i < rewards.Count; i++)
@@ -83,6 +86,7 @@ namespace RunicRealm
 
             // Scale the direction so the arrow lands on the inner border of the screen
             Vector2 half = size / 2f - Vector2.one * edgeMargin;
+            if (direction.y > 0f) half.y = size.y / 2f - topMargin;
             float scale = Mathf.Min(
                 half.x / Mathf.Max(0.0001f, Mathf.Abs(direction.x)),
                 half.y / Mathf.Max(0.0001f, Mathf.Abs(direction.y)));

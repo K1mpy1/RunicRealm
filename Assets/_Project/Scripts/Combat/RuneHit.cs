@@ -37,8 +37,7 @@ namespace RunicRealm
 
             float before = health.Current;
             float dealt = Mathf.Min(before, health.TakeDamage(new DamageInfo(amount, source: source)));
-            if (effects.lifesteal > 0f && dealt > 0f && source != null && source.TryGetComponent(out Health owner))
-                owner.Leech(dealt * effects.lifesteal, effects.lifestealMaxPerSecond);
+            Leech(dealt, effects, source);
 
             if (health.IsDead) return;
 
@@ -50,6 +49,13 @@ namespace RunicRealm
             }
 
             if (effects.HasStatus) MobStatus.Of(mob).Apply(effects, amount, position - from, source);
+        }
+
+        /// <summary>Lifesteal of a rune and of the charms: heals the character for a part of the dealt damage.</summary>
+        public static void Leech(float dealt, in RuneEffects effects, GameObject source)
+        {
+            if (effects.lifesteal > 0f && dealt > 0f && source != null && source.TryGetComponent(out Health owner))
+                owner.Leech(dealt * effects.lifesteal, effects.lifestealMaxPerSecond);
         }
     }
 }

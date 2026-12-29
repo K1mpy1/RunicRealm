@@ -4347,7 +4347,7 @@ MonoBehaviour:
   floorManager: {fileID: 2066702778}
   levelProgress: {fileID: 1299949306}
   balance: {fileID: 11400000, guid: 5fc38dad1c965724fab0008b39e04a7a, type: 2}
-  visible: 1
+  visible: 0
 --- !u!114 &1299949311
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -48,8 +48,10 @@ namespace RunicRealm
             var parts = new List<string>();
             RuneBehaviour behaviour = rune.behaviourPrefab;
             if (s.damage > 0f) parts.Add($"{(behaviour != null ? behaviour.DamageLabel : "урон")} {s.damage:0.#}");
-            if (s.cooldown > 0f && behaviour != null) parts.Add($"{behaviour.CooldownLabel} {s.cooldown:0.##} с");
+            if (s.cooldown > 0f && behaviour != null) parts.Add($"{(s.blastRadius > 0f ? "восстановление спутника" : behaviour.CooldownLabel)} {s.cooldown:0.##} с");
+            if (s.blockCooldown > 0f) parts.Add($"гасит пулю раз в {s.blockCooldown:0.##} с");
             if (s.radius > 0f) parts.Add($"радиус {s.radius:0.#}");
+            if (s.blastRadius > 0f) parts.Add($"радиус взрыва {s.blastRadius:0.#}");
             if (s.range > 0f) parts.Add($"дальность {s.range:0.#}");
             if (behaviour != null && behaviour.CountLabel != null) parts.Add($"{behaviour.CountLabel}: {s.projectileCount}");
             if (s.effectSeconds > 0f && behaviour != null) parts.Add($"{behaviour.EffectLabel} {s.effectSeconds:0.##} с");

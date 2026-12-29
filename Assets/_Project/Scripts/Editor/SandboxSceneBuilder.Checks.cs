@@ -16,6 +16,7 @@ namespace RunicRealm.EditorTools
         private const float HurtEverySeconds = 2f;    // how often mobs reach the character (for Thorns)
         private const float StaysInZone = 0.4f;       // part of a zone's life a mob spends in it (all of it if the zone pulls)
         private const float SteppedMines = 0.6f;      // part of the mines somebody steps on
+        private const float TouchedAtOnce = 0.8f;    // share of the time a restored satellite does not wait for a mob
 
         // Wanted damage per second against a crowd, on level 1 and on the last level
         private static readonly Vector2 DamageFirst = new Vector2(12f, 50f), DamageLast = new Vector2(160f, 480f);
@@ -85,6 +86,11 @@ namespace RunicRealm.EditorTools
                 case FamiliarRune _:
                     return new Vector2(perSecond * count, perSecond * count);
                 case OrbitRune _:
+                    if (s.blastRadius > 0f)
+                    {
+                        float blasts = perSecond * count * TouchedAtOnce;
+                        return new Vector2(blasts, blasts * MobsIn(s.blastRadius + 0.5f)); // + half of a mob: its edge is enough
+                    }
                     return new Vector2(perSecond, perSecond * (1f + MobsPerUnit * 2f * Mathf.PI * s.radius));
                 case ZoneRune _:
                     return Zones(so, s, e, count, perSecond);

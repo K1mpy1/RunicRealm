@@ -5,12 +5,12 @@ using UnityEngine.UI;
 namespace RunicRealm
 {
     /// <summary>
-    /// Badges of the taken runes (with their level) and charms (with their count) in the bottom left corner of the HUD.
+    /// Small badges of the taken runes (with their level) and charms (with their count) in the bottom left corner of the HUD.
     /// A badge flashes when it is added or upgraded. Created by PauseMenu, which already knows both systems.
     /// </summary>
     public class LoadoutStrip : MonoBehaviour
     {
-        private const float RuneSize = 54f, CharmSize = 42f, Gap = 14f, Grow = 0.45f;
+        private const float RuneSize = 42f, CharmSize = 32f, Gap = 10f, Grow = 0.45f;
 
         private class Badge
         {
@@ -27,9 +27,8 @@ namespace RunicRealm
 
         public static LoadoutStrip Create(Transform canvas, RuneSystem runes, CharmSystem charms)
         {
-            RectTransform root = UiKit.Group("Loadout Strip", canvas);
-            root.SetAsFirstSibling(); // under all panels
-            UiKit.Place(root, Vector2.zero, 28f, 48f, 900f, 130f);
+            RectTransform root = UiKit.Group("Loadout Strip", HudRoot.Get(canvas));
+            UiKit.Place(root, Vector2.zero, 28f, 30f, 900f, 90f);
             var strip = root.gameObject.AddComponent<LoadoutStrip>();
             strip.runes = runes;
             strip.charms = charms;
@@ -62,7 +61,7 @@ namespace RunicRealm
                 badge = new Badge { rect = UiKit.Medallion(key.name, row, glyph, color, size) };
                 int index = row.childCount - 1;
                 UiKit.Place(badge.rect, UiKit.Left, index * (size + Gap), 0f, size, size);
-                badge.count = UiKit.Label("Count", badge.rect, "", 20, Color.white, TextAnchor.LowerRight, bold: true);
+                badge.count = UiKit.Label("Count", badge.rect, "", 17, Color.white, TextAnchor.LowerRight, bold: true);
                 UiKit.Stretch(badge.count, -5f);
                 badge.count.gameObject.AddComponent<Outline>().effectColor = Color.black;
                 badges.Add(key, badge);

@@ -44,6 +44,7 @@ MonoBehaviour:
     luck: 0
     artifactSpawnRate: 1
   defaultArtifactPriority: 1
-  startingRune: {fileID: 11400000, guid: e68317c614122654790a66a20dc80c09, type: 2}
+  startingRune: {fileID: 11400000, guid: ed46ca5060d7b6e4f8aeb4f37734f5c8, type: 2}
   specialRunes:
   - {fileID: 11400000, guid: ed46ca5060d7b6e4f8aeb4f37734f5c8, type: 2}
+  - {fileID: 11400000, guid: f2456bd0d3181a64ba8e44fccda4938d, type: 2}

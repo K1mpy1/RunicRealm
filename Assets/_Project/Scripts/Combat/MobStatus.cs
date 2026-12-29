@@ -23,6 +23,7 @@ namespace RunicRealm
         private float pushLeft;
         private float burnPerSecond, burnLeft, burnTimer;
         private GameObject burnSource;
+        private RuneEffects burnEffects; // lifesteal of the rune that set the mob on fire
         private float vulnerability, vulnerabilityLeft;
 
         public static MobStatus Of(Mob mob) =>
@@ -63,6 +64,7 @@ namespace RunicRealm
                 {
                     burnPerSecond = perSecond;
                     burnSource = source;
+                    burnEffects = effects;
                 }
                 burnLeft = Mathf.Max(burnLeft, effects.burnSeconds);
             }
@@ -120,7 +122,9 @@ namespace RunicRealm
             burnTimer += dt;
             if (burnTimer < BurnTick) return;
             burnTimer -= BurnTick;
-            mob.Health.TakeDamage(new DamageInfo(burnPerSecond * BurnTick, source: burnSource)); // last: it may destroy the mob
+            float before = mob.Health.Current;
+            float dealt = mob.Health.TakeDamage(new DamageInfo(burnPerSecond * BurnTick, source: burnSource)); // it may destroy the mob
+            RuneHit.Leech(Mathf.Min(before, dealt), burnEffects, burnSource);
         }
     }
 }
