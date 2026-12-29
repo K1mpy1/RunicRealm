@@ -112,3 +112,7 @@ InitTestScene*.unity*
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+
+# Private design notes (kept in a separate repository)
+/CLAUDE.md
+/LEARNING.md
