@@ -9,14 +9,16 @@ namespace RunicRealm
         Radius,   // rune area radius
         Range,    // rune range
         Cooldown, // rune cooldown (the bonus makes it shorter)
-        CharmXp   // charm XP gain
+        CharmXp,  // charm XP gain
+        Projectiles // extra projectiles / strikes / satellites of every rune that has them (whole number)
     }
 
     /// <summary>Which roll a charm belongs to (see CharmConfig chances).</summary>
     public enum CharmGroup
     {
         Major, // damage, radius, range
-        Minor  // cooldown, charm XP
+        Minor, // cooldown, charm XP
+        Rare   // extra projectile: the rarest roll
     }
 
     /// <summary>
@@ -32,10 +34,10 @@ namespace RunicRealm
 
         public CharmType type;
 
-        [Tooltip("Major: the frequent roll (damage, radius, range). Minor: the rare roll (cooldown, charm XP)")]
+        [Tooltip("Major: the frequent roll (damage, radius, range). Minor: the less frequent one (cooldown, charm XP). Rare: CharmConfig.rareChance")]
         public CharmGroup group;
 
-        [Tooltip("Bonus per pick as a fraction: 0.15 = +15% (for Cooldown: 15% shorter)")]
+        [Tooltip("Bonus per pick as a fraction: 0.15 = +15% (for Cooldown: 15% shorter). Projectiles: a whole number, 1 = +1 projectile")]
         [Min(0f)] public float bonusPerPick = 0.15f;
     }
 }

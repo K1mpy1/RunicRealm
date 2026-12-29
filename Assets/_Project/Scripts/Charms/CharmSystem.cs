@@ -51,6 +51,9 @@ namespace RunicRealm
         public float CooldownMultiplier =>
             Mathf.Max(config != null ? config.minCooldownMultiplier : 0.3f, 1f - TotalBonus(CharmType.Cooldown));
 
+        /// <summary>Projectiles added to every rune that has them.</summary>
+        public int ExtraProjectiles => Mathf.RoundToInt(TotalBonus(CharmType.Projectiles));
+
         /// <summary>Returns the rune level stats with all charm bonuses applied.</summary>
         public RuneLevelStats Apply(RuneLevelStats stats)
         {
@@ -58,6 +61,8 @@ namespace RunicRealm
             stats.radius *= 1f + TotalBonus(CharmType.Radius);
             stats.range *= 1f + TotalBonus(CharmType.Range);
             stats.cooldown = Mathf.Max(0.05f, stats.cooldown * CooldownMultiplier);
+            // Only for runes that count something: auras have 0 and stay as they are
+            if (stats.projectileCount > 0) stats.projectileCount += ExtraProjectiles;
             return stats;
         }
     }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace RunicRealm
@@ -40,13 +41,14 @@ namespace RunicRealm
         [Tooltip("Projectile speed, units per second")]
         [Min(0f)] public float projectileSpeed;
 
-        [Tooltip("Projectiles per activation")]
-        [Min(1)] public int projectileCount;
+        [Tooltip("Projectiles / targets / blows / spirits per activation. 0 = the rune has nothing to count, " +
+                 "so the +1 projectile charm does not touch it")]
+        [Min(0)] public int projectileCount;
 
-        [Tooltip("How long the rune's effect lasts, seconds (the barrier of satellites)")]
+        [Tooltip("How long the rune's effect lasts, seconds (the barrier of satellites, a zone, a wall)")]
         [Min(0f)] public float effectSeconds;
 
-        [Tooltip("How fast the rune pushes mobs away, units per second (the barrier of satellites)")]
+        [Tooltip("How fast the rune moves mobs, units per second: pushes away (barrier, wall) or pulls in (a zone)")]
         [Min(0f)] public float pushSpeed;
     }
 
@@ -68,6 +70,19 @@ namespace RunicRealm
 
         [Tooltip("Symbol of the rune: a few straight lines, each is x1, y1, x2, y2 (coordinates from −1 to 1)")]
         public Vector4[] symbol = new Vector4[0];
+
+        [Header("Build")]
+        [Tooltip("Play style of the rune: runes of one build are offered together more often and grow from the same stats")]
+        public RuneBuild build = RuneBuild.None;
+
+        [Tooltip("Stats of the character that make this rune stronger (HP for auras, speed for blows, ...)")]
+        public List<StatScaling> scaling = new List<StatScaling>();
+
+        [Tooltip("What a hit does besides the damage: slow, crit, healing, ...")]
+        public RuneEffects effects;
+
+        [Tooltip("Stats the character gets while carrying the rune, per rune level: +0.03 at level 5 = +0.15")]
+        public List<StatModifier> passivePerLevel = new List<StatModifier>();
 
         [Header("Pool")]
         [Tooltip("Common = everywhere; FloorUnique = only on 'floor'; CharacterSpecial = only on the floor of a character that lists it in CharacterData.specialRunes")]

@@ -180,7 +180,7 @@ namespace RunicRealm
                 bool open = unlocked.Contains(character);
                 Action show = () => ShowCharacter(character, open);
                 AddRow(open ? character.displayName : "???", open ? StatNames.Of(character.characterClass) : "Ещё не открыт",
-                    open ? character.color : UiKit.Outline, 58f, UiKit.Glyph(open ? UiKit.GlyphOf(character.characterClass) : "lock"), show);
+                    open ? character.color : UiKit.Outline, 58f, open ? UiKit.Glyph(character) : UiKit.Glyph("lock"), show);
                 first ??= show;
             }
             Highlight(0);
@@ -195,7 +195,7 @@ namespace RunicRealm
                 return;
             }
             UiFlow flow = ShowDetails(character.displayName, StatNames.Of(character.characterClass), character.color,
-                UiKit.Glyph(UiKit.GlyphOf(character.characterClass)));
+                UiKit.Glyph(character));
             InfoPages.Character(flow, character, null);
         }
 
@@ -238,7 +238,9 @@ namespace RunicRealm
                 {
                     if (rune == null || rune.category != category) continue;
                     string owners = category == RuneCategory.CharacterSpecial ? RuneTexts.Owners(rune, roster) : "";
-                    AddRow(rune.displayName, owners.Length > 0 ? $"Особая · {owners}" : RuneTexts.Of(category), rune.color, 58f,
+                    string caption = owners.Length > 0 ? $"Особая · {owners}"
+                        : category == RuneCategory.FloorUnique && rune.floor != null ? rune.floor.displayName : RuneTexts.Of(category);
+                    AddRow(rune.displayName, $"{caption} · {RuneTexts.Of(rune.build)}", rune.color, 58f,
                         UiKit.Glyph(rune), () => ShowRune(rune));
                     if (first == null) first = rune;
                 }

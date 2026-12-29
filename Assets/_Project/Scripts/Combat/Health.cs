@@ -31,8 +31,42 @@ namespace RunicRealm
         /// <summary>Fired once, when HP reaches 0.</summary>
         public event Action Died;
 
+        /// <summary>Fired when a shield takes damage instead of HP; the argument is the damage it took.</summary>
+        public event Action<float> Absorbed;
+
+        /// <summary>Fired when a hit uses up the last of the shield.</summary>
+        public event Action ShieldBroken;
+
         /// <summary>While true all damage is ignored (used during floor transitions).</summary>
         public bool Invulnerable { get; set; }
+
+        /// <summary>Points that take damage before HP (the shield rune).</summary>
+        public float Shield { get; private set; }
+
+        /// <summary>Damage taken from everything is multiplied by this (a curse on a mob); 1 = as usual.</summary>
+        public float DamageTakenMultiplier { get; set; } = 1f;
+
+        private float leechBudget, leechTime;
+
+        /// <summary>Restores the shield up to the amount; a stronger one that is still up stays.</summary>
+        public void RaiseShield(float amount)
+        {
+            if (!IsDead) Shield = Mathf.Max(Shield, amount);
+        }
+
+        public void DropShield() => Shield = 0f;
+
+        /// <summary>
+        /// Healing from dealt damage, limited to a part of max HP per second: hitting a whole crowd at once
+        /// must not make the character immortal.
+        /// </summary>
+        public void Leech(float amount, float maxSharePerSecond)
+        {
+            float perSecond = Max * maxSharePerSecond;
+            leechBudget = Mathf.Min(perSecond, leechBudget + (Time.time - leechTime) * perSecond);
+            leechTime = Time.time;
+            leechBudget -= Heal(Mathf.Min(amount, leechBudget));
+        }
 
         public void Initialize(float maxHealth, float dodgeChance, float damageResistance)
         {
@@ -79,6 +113,16 @@ namespace RunicRealm
                 return 0f;
             }
 
+            if (Shield > 0f)
+            {
+                float absorbed = Mathf.Min(Shield, dealt);
+                Shield -= absorbed;
+                dealt -= absorbed;
+                Absorbed?.Invoke(absorbed);
+                if (Shield <= 0f) ShieldBroken?.Invoke();
+                if (dealt <= 0f) return 0f;
+            }
+
             Current = Mathf.Max(0f, Current - dealt);
             Damaged?.Invoke(dealt);
 
@@ -104,7 +148,7 @@ namespace RunicRealm
             }
 
             // Resistance removes a fraction of the damage (0.25 resistance = 75% gets through)
-            float damage = info.amount;
+            float damage = info.amount * DamageTakenMultiplier;
             if (!info.ignoresResistance)
             {
                 damage *= 1f - DamageResistance;

@@ -4,13 +4,16 @@ using UnityEngine;
 namespace RunicRealm
 {
     /// <summary>
-    /// Archetype "lightning at a random enemy": once per cooldown strikes projectileCount
-    /// different random living mobs within range. The hit is instant (no projectile).
+    /// Archetype "strike from the sky": once per cooldown strikes projectileCount different living mobs within range.
+    /// The hit is instant (no projectile). With Stats.radius it also hits everyone around the target.
     /// </summary>
     public class LightningRune : CooldownRune
     {
         [Tooltip("Visual bolt drawn from the sky down to the target")]
         [SerializeField] private LightningVisual visualPrefab;
+
+        [Tooltip("Which mobs are struck")]
+        [SerializeField] private MobTargeting targeting = MobTargeting.Random;
 
         [Tooltip("How high above the target the bolt starts, in units (cosmetic)")]
         [SerializeField] private float skyHeight = 8f;
@@ -20,26 +23,25 @@ namespace RunicRealm
         protected override bool TryActivate()
         {
             RuneLevelStats stats = Stats;
-            List<Mob> candidates = Mob.FindNearest(transform.position, stats.range, int.MaxValue);
-            if (candidates.Count == 0) return false;
+            List<Mob> targets = Mob.Find(transform.position, stats.range, Mathf.Max(1, stats.projectileCount), targeting);
+            if (targets.Count == 0) return false;
 
-            int strikes = Mathf.Min(Mathf.Max(1, stats.projectileCount), candidates.Count);
-            var damage = new DamageInfo(stats.damage, source: Owner);
-
-            for (int i = 0; i < strikes; i++)
+            RuneHit hit = Hit(stats);
+            foreach (Mob target in targets)
             {
-                // Partial shuffle: pick a random mob among those not struck yet
-                int pick = Random.Range(i, candidates.Count);
-                (candidates[i], candidates[pick]) = (candidates[pick], candidates[i]);
-
-                Mob target = candidates[i];
+                if (target == null || target.Health.IsDead) continue; // killed by the blast of the previous strike
                 Vector2 targetPos = target.transform.position; // read first: the hit may destroy the mob
 
                 if (visualPrefab != null)
-                {
                     Instantiate(visualPrefab, SpawnRoot).Show(targetPos + Vector2.up * skyHeight, targetPos, Data.color);
+
+                if (stats.radius <= 0f)
+                {
+                    hit.Apply(target, transform.position);
+                    continue;
                 }
-                target.Health.TakeDamage(damage);
+                BattleFx.Get().Explosion(targetPos, stats.radius, Data.color);
+                foreach (Mob mob in Mob.FindNearest(targetPos, stats.radius, int.MaxValue)) hit.Apply(mob, targetPos);
             }
             return true;
         }

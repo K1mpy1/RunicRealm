@@ -20,6 +20,24 @@ MonoBehaviour:
   - {x: 0.15, y: 0.7, z: -0.3, w: 0}
   - {x: -0.3, y: 0, z: 0.3, w: 0}
   - {x: 0.3, y: 0, z: -0.15, w: -0.75}
+  build: 3
+  scaling: []
+  effects:
+    critChance: 0
+    critMultiplier: 0
+    maxHealthShare: 0
+    executeBelow: 0
+    slow: 0
+    slowSeconds: 0
+    stunSeconds: 0
+    push: 0
+    burnShare: 0
+    burnSeconds: 0
+    vulnerability: 0
+    vulnerabilitySeconds: 0
+    lifesteal: 0
+    lifestealMaxPerSecond: 0
+  passivePerLevel: []
   category: 2
   floor: {fileID: 0}
   weight: 1

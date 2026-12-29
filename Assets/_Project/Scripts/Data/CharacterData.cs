@@ -24,6 +24,12 @@ namespace RunicRealm
         [Tooltip("Sprite color of the character")]
         public Color color = Color.white;
 
+        [Tooltip("The character's own sign: a few straight lines, each is x1, y1, x2, y2 (from −1 to 1). Empty = the sign of the class")]
+        public Vector4[] symbol = new Vector4[0];
+
+        [Tooltip("Play style the character is made for (shown on the preparation screen)")]
+        public RuneBuild build = RuneBuild.None;
+
         [Header("Class")]
         [Tooltip("Upper: buffed on the High floor. Lower: on the Low floor. General: the same buff on any floor")]
         public CharacterClass characterClass = CharacterClass.General;

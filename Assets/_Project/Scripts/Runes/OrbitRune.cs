@@ -34,6 +34,7 @@ namespace RunicRealm
         private float clock, angle;
 
         public override string CountLabel => "спутников";
+        public override string EffectLabel => "барьер";
 
         private float ShieldRadius(RuneLevelStats stats) => stats.radius + barrierOffset;
 
@@ -81,7 +82,7 @@ namespace RunicRealm
                     nextHit[mob] = clock + stats.cooldown;
                     BattleFx.Get().Hit(center + offset, Data.color, 6);
                     RaiseShield(at, stats);
-                    mob.Health.TakeDamage(new DamageInfo(stats.damage, source: Owner));
+                    Hit(stats).Apply(mob, center);
                 }
 
                 foreach (EnemyProjectile bullet in bullets)

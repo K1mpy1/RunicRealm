@@ -40,6 +40,8 @@ namespace RunicRealm
             if (TryGetComponent(out ZigzagMovement zigzag)) zigzag.TakeSide();
         }
 
+        public bool IsBoss => TryGetComponent(out BossPhases _);
+
         /// <summary>Strength multiplier this mob was spawned with; HP, damage and XP are derived from it.</summary>
         public float Strength { get; private set; } = 1f;
 
@@ -117,6 +119,29 @@ namespace RunicRealm
                 ((Vector2)a.transform.position - position).sqrMagnitude
                 .CompareTo(((Vector2)b.transform.position - position).sqrMagnitude));
 
+            if (result.Count > count) result.RemoveRange(count, result.Count - count);
+            return result;
+        }
+
+        /// <summary>Up to <paramref name="count"/> different living mobs within range, chosen by the targeting rule.</summary>
+        public static List<Mob> Find(Vector2 position, float range, int count, MobTargeting targeting)
+        {
+            if (targeting == MobTargeting.Nearest) return FindNearest(position, range, count);
+
+            List<Mob> result = FindNearest(position, range, int.MaxValue);
+            if (targeting == MobTargeting.Strongest)
+            {
+                result.Sort((a, b) => b.Health.Current.CompareTo(a.Health.Current));
+            }
+            else
+            {
+                // Partial shuffle: a random mob among those not picked yet
+                for (int i = 0; i < Mathf.Min(count, result.Count); i++)
+                {
+                    int pick = Random.Range(i, result.Count);
+                    (result[i], result[pick]) = (result[pick], result[i]);
+                }
+            }
             if (result.Count > count) result.RemoveRange(count, result.Count - count);
             return result;
         }

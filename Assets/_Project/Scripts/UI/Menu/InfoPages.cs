@@ -28,6 +28,9 @@ namespace RunicRealm
             List<StatModifier> melted = SaveSystem.MeltedStats(character);
             bool buffed = tier.HasValue && character.ClassBuffActiveOn(tier.Value);
 
+            flow.Heading("Билд");
+            flow.Row(RuneTexts.Of(character.build), RuneTexts.About(character.build), UiKit.TextMain, 0.25f);
+
             flow.Heading("Класс");
             flow.Row("Класс", StatNames.Of(character.characterClass));
             flow.Row("Баф класса", Join(character.classBuff));
@@ -46,10 +49,11 @@ namespace RunicRealm
             }
 
             flow.Heading("Руны");
-            if (character.startingRune != null) Rune(flow, "стартовая", character.startingRune);
+            RuneData first = character.startingRune;
+            if (first != null) Rune(flow, character.specialRunes.Contains(first) ? "стартовая, особая" : "стартовая", first);
             foreach (RuneData rune in character.specialRunes)
             {
-                if (rune != null) Rune(flow, "особая", rune);
+                if (rune != null && rune != first) Rune(flow, "особая", rune);
             }
 
             flow.Heading("Постоянные бонусы из артефактов");

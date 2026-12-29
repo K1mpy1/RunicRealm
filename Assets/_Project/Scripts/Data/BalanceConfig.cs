@@ -40,9 +40,9 @@ namespace RunicRealm
         [Min(0)] public int maxTransitionsWithoutWave = 2;
 
         [Header("Rune drawing (choice of a rune on the stone)")]
-        [Tooltip("Largest difference between the drawing and the rune's symbol that still counts (0 = exact, ~0.1 = careful, 0.3+ = another sign). " +
+        [Tooltip("Largest difference between the drawing and the rune's symbol that still counts (0 = exact, ~0.07 = usual, 0.2+ = another sign). " +
                  "Lower = stricter. The difference of every attempt is written to the Console.")]
-        [Range(0.02f, 0.5f)] public float runeDrawMaxDistance = 0.15f;
+        [Range(0.02f, 0.5f)] public float runeDrawMaxDistance = 0.125f;
 
         [Tooltip("The closest rune must be at least this much closer than the next offered one, otherwise the drawing is unclear and fails")]
         [Range(0f, 0.2f)] public float runeDrawMinMargin = 0.02f;

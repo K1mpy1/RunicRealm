@@ -1,0 +1,91 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c4bc3f9579ef56c48b160de7a6a1581c, type: 3}
+  m_Name: High_StormMirror
+  m_EditorClassIdentifier: Assembly-CSharp::RunicRealm.RuneData
+  displayName: Storm Mirror
+  description: "\u041E\u0441\u0442\u0430\u043D\u0430\u0432\u043B\u0438\u0432\u0430\u0435\u0442 \u043F\u0443\u043B\u0438 \u0432\u043E\u0437\u043B\u0435 \u0433\u0435\u0440\u043E\u044F \u0438 \u0431\u044C\u0451\u0442 \u0432 \u043E\u0442\u0432\u0435\u0442. \u041F\u043E\u0432\u044B\u0448\u0430\u0435\u0442 \u043C\u0430\u043A\u0441\u0438\u043C\u0430\u043B\u044C\u043D\u043E\u0435 HP."
+  color: {r: 0.8, g: 0.9, b: 1, a: 1}
+  symbol:
+  - {x: -0.4, y: 0.75, z: -0.4, w: -0.75}
+  - {x: -0.4, y: 0, z: 0.5, w: 0.7}
+  - {x: -0.4, y: 0, z: 0.5, w: -0.7}
+  build: 1
+  scaling:
+  - stat: 0
+    reference: 100
+    bonusPerUnit: 0.006
+  effects:
+    critChance: 0
+    critMultiplier: 0
+    maxHealthShare: 0
+    executeBelow: 0
+    slow: 0
+    slowSeconds: 0
+    stunSeconds: 0
+    push: 0
+    burnShare: 0
+    burnSeconds: 0
+    vulnerability: 0
+    vulnerabilitySeconds: 0
+    lifesteal: 0
+    lifestealMaxPerSecond: 0
+  passivePerLevel:
+  - stat: 0
+    kind: 1
+    value: 0.02
+  category: 1
+  floor: {fileID: 11400000, guid: 6defebbb98dbabd41b2c7465aa85d557, type: 2}
+  weight: 1
+  behaviourPrefab: {fileID: 6607650806263204786, guid: 27f6605fa0c0b6249a7ca62a415e0539, type: 3}
+  maxLevel: 5
+  levels:
+  - cooldown: 1.6
+    damage: 18
+    range: 14
+    radius: 3
+    projectileSpeed: 20
+    projectileCount: 2
+    effectSeconds: 0
+    pushSpeed: 0
+  - cooldown: 1.4
+    damage: 26
+    range: 14
+    radius: 3.2
+    projectileSpeed: 20
+    projectileCount: 3
+    effectSeconds: 0
+    pushSpeed: 0
+  - cooldown: 1.2
+    damage: 38
+    range: 14
+    radius: 3.4
+    projectileSpeed: 20
+    projectileCount: 3
+    effectSeconds: 0
+    pushSpeed: 0
+  - cooldown: 1.05
+    damage: 55
+    range: 14
+    radius: 3.6
+    projectileSpeed: 20
+    projectileCount: 4
+    effectSeconds: 0
+    pushSpeed: 0
+  - cooldown: 0.9
+    damage: 80
+    range: 14
+    radius: 3.8
+    projectileSpeed: 20
+    projectileCount: 5
+    effectSeconds: 0
+    pushSpeed: 0

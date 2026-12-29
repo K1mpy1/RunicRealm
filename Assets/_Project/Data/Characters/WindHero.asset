@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e11b0cd5da813b1499f98dc55e743347, type: 3}
+  m_Name: WindHero
+  m_EditorClassIdentifier: Assembly-CSharp::RunicRealm.CharacterData
+  saveId: 
+  displayName: "\u0421\u0442\u0440\u0430\u043D\u043D\u0438\u043A \u0432\u0435\u0442\u0440\u0430"
+  description: "\u0421\u0430\u043C\u044B\u0439 \u0431\u044B\u0441\u0442\u0440\u044B\u0439 \u0438 \u0441\u0430\u043C\u044B\u0439 \u0445\u0440\u0443\u043F\u043A\u0438\u0439. \u041D\u0435 \u0441\u0442\u0440\u0435\u043B\u044F\u0435\u0442: \u0440\u0443\u0431\u0438\u0442 \u043D\u0430 \u0431\u0435\u0433\u0443, \u0438 \u0447\u0435\u043C \u0431\u044B\u0441\u0442\u0440\u0435\u0435 \u0431\u0435\u0436\u0438\u0442, \u0442\u0435\u043C \u0441\u0438\u043B\u044C\u043D\u0435\u0435."
+  color: {r: 0.45, g: 0.95, b: 0.88, a: 1}
+  symbol:
+  - {x: -0.7, y: 0.45, z: 0.35, w: 0.45}
+  - {x: 0.35, y: 0.45, z: 0.7, w: 0.75}
+  - {x: -0.45, y: 0, z: 0.7, w: 0}
+  - {x: -0.7, y: -0.45, z: 0.35, w: -0.45}
+  - {x: 0.35, y: -0.45, z: 0.7, w: -0.75}
+  build: 2
+  characterClass: 1
+  classBuff:
+  - stat: 3
+    kind: 1
+    value: 0.15
+  - stat: 6
+    kind: 1
+    value: 0.15
+  - stat: 7
+    kind: 1
+    value: -0.1
+  baseStats:
+    maxHealth: 75
+    healthRegen: 0
+    damageResistance: 0
+    moveSpeed: 9.5
+    dodgeChance: 0.2
+    pickupRadius: 1.5
+    damage: 1.15
+    cooldown: 1
+    areaRadius: 1
+    range: 1
+    charmXpGain: 1
+    luck: 0
+    artifactSpawnRate: 1
+  defaultArtifactPriority: 0
+  startingRune: {fileID: 11400000, guid: 177d5746e41478a4c97675b4c7195929, type: 2}
+  specialRunes:
+  - {fileID: 11400000, guid: 177d5746e41478a4c97675b4c7195929, type: 2}
+  - {fileID: 11400000, guid: 605ce6a9148a9424b88427a149c679d1, type: 2}

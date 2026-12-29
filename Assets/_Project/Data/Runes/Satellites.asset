@@ -22,6 +22,24 @@ MonoBehaviour:
   - {x: 0, y: 0.25, z: 0.25, w: 0}
   - {x: 0.25, y: 0, z: 0, w: -0.25}
   - {x: 0, y: -0.25, z: -0.25, w: 0}
+  build: 1
+  scaling: []
+  effects:
+    critChance: 0
+    critMultiplier: 0
+    maxHealthShare: 0
+    executeBelow: 0
+    slow: 0
+    slowSeconds: 0
+    stunSeconds: 0
+    push: 0
+    burnShare: 0
+    burnSeconds: 0
+    vulnerability: 0
+    vulnerabilitySeconds: 0
+    lifesteal: 0
+    lifestealMaxPerSecond: 0
+  passivePerLevel: []
   category: 0
   floor: {fileID: 0}
   weight: 1
@@ -53,7 +71,7 @@ MonoBehaviour:
     effectSeconds: 0.75
     pushSpeed: 10
   - cooldown: 0.6
-    damage: 26
+    damage: 27
     range: 0
     radius: 1.6
     projectileSpeed: 8.5
@@ -61,7 +79,7 @@ MonoBehaviour:
     effectSeconds: 0.9
     pushSpeed: 11
   - cooldown: 0.5
-    damage: 36
+    damage: 40
     range: 0
     radius: 1.7
     projectileSpeed: 9

@@ -1,0 +1,85 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c4bc3f9579ef56c48b160de7a6a1581c, type: 3}
+  m_Name: High_WindBlades
+  m_EditorClassIdentifier: Assembly-CSharp::RunicRealm.RuneData
+  displayName: Wind Blades
+  description: "\u041B\u0435\u0437\u0432\u0438\u044F \u0432\u0435\u0442\u0440\u0430 \u0441\u0430\u043C\u0438 \u043F\u043E\u0432\u043E\u0440\u0430\u0447\u0438\u0432\u0430\u044E\u0442 \u0437\u0430 \u0432\u0440\u0430\u0433\u043E\u043C: \u043E\u0442 \u043D\u0438\u0445 \u043D\u0435 \u0443\u0432\u0435\u0440\u043D\u0443\u0442\u044C\u0441\u044F \u0437\u0438\u0433\u0437\u0430\u0433\u043E\u043C."
+  color: {r: 0.7, g: 1, b: 0.8, a: 1}
+  symbol:
+  - {x: -0.7, y: 0.5, z: 0.7, w: 0.5}
+  - {x: -0.7, y: 0, z: 0.4, w: 0}
+  - {x: -0.7, y: -0.5, z: 0.1, w: -0.5}
+  build: 3
+  scaling: []
+  effects:
+    critChance: 0
+    critMultiplier: 0
+    maxHealthShare: 0
+    executeBelow: 0
+    slow: 0
+    slowSeconds: 0
+    stunSeconds: 0
+    push: 0
+    burnShare: 0
+    burnSeconds: 0
+    vulnerability: 0
+    vulnerabilitySeconds: 0
+    lifesteal: 0
+    lifestealMaxPerSecond: 0
+  passivePerLevel: []
+  category: 1
+  floor: {fileID: 11400000, guid: 6defebbb98dbabd41b2c7465aa85d557, type: 2}
+  weight: 1
+  behaviourPrefab: {fileID: 9026483255998958409, guid: a14b1d42dbe2c4c40b44f8a69d0d6095, type: 3}
+  maxLevel: 5
+  levels:
+  - cooldown: 1.1
+    damage: 10
+    range: 14
+    radius: 0
+    projectileSpeed: 18
+    projectileCount: 2
+    effectSeconds: 0
+    pushSpeed: 0
+  - cooldown: 1.05
+    damage: 14
+    range: 14
+    radius: 0
+    projectileSpeed: 18
+    projectileCount: 2
+    effectSeconds: 0
+    pushSpeed: 0
+  - cooldown: 1
+    damage: 20
+    range: 14
+    radius: 0
+    projectileSpeed: 18
+    projectileCount: 3
+    effectSeconds: 0
+    pushSpeed: 0
+  - cooldown: 0.9
+    damage: 29
+    range: 14
+    radius: 0
+    projectileSpeed: 18
+    projectileCount: 3
+    effectSeconds: 0
+    pushSpeed: 0
+  - cooldown: 0.8
+    damage: 42
+    range: 14
+    radius: 0
+    projectileSpeed: 18
+    projectileCount: 4
+    effectSeconds: 0
+    pushSpeed: 0

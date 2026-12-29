@@ -13,7 +13,7 @@ namespace RunicRealm
         [Tooltip("What is thrown (visual and explosion)")]
         [SerializeField] private AreaProjectile projectilePrefab;
 
-        public override string CountLabel => "фаерболов";
+        public override string CountLabel => "бросков";
 
         protected override bool TryActivate()
         {
@@ -24,7 +24,7 @@ namespace RunicRealm
             List<Mob> candidates = Mob.FindNearest(origin, stats.range, int.MaxValue);
             if (candidates.Count == 0) return false;
 
-            var damage = new DamageInfo(stats.damage, source: Owner);
+            RuneHit hit = Hit(stats);
             for (int i = 0; i < Mathf.Max(1, stats.projectileCount); i++)
             {
                 // Different mobs while there are enough of them
@@ -33,7 +33,7 @@ namespace RunicRealm
                 Mob target = candidates[i < candidates.Count ? i : pick];
 
                 AreaProjectile ball = Instantiate(projectilePrefab, origin, Quaternion.identity, SpawnRoot);
-                ball.Launch(origin, Lead(origin, target, stats.projectileSpeed), stats.projectileSpeed, stats.radius, damage, Data.color);
+                ball.Launch(origin, Lead(origin, target, stats.projectileSpeed), stats.projectileSpeed, stats.radius, hit, Data.color);
             }
             return true;
         }

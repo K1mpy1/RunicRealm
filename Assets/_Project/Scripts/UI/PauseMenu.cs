@@ -187,6 +187,7 @@ namespace RunicRealm
                 case CharmType.Range: return $"Дальность всех рун +{bonus * 100f:0}%";
                 case CharmType.Cooldown: return $"Перезарядка всех рун −{(1f - charms.CooldownMultiplier) * 100f:0}%";
                 case CharmType.CharmXp: return $"Опыт чар +{bonus * 100f:0}%";
+                case CharmType.Projectiles: return $"Снаряды, молнии и спутники рун +{bonus:0}";
                 default: return string.Empty;
             }
         }

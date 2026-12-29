@@ -37,6 +37,9 @@ namespace RunicRealm
         [Range(0f, 1f)] public float dodgeChance = 0f;
         [Range(0f, 1f)] public float damageResistance = 0f;
 
+        [Tooltip("How strongly slows, stuns, pushes and \"part of max HP\" damage of runes act on this mob: 1 = fully, 0.25 = a boss")]
+        [Range(0f, 1f)] public float controlFactor = 1f;
+
         [Header("Movement")]
         [Tooltip("Units per second")]
         [Min(0f)] public float moveSpeed = 4f;

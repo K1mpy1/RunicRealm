@@ -62,6 +62,7 @@ namespace RunicRealm
                 case CharmType.Radius: return new Color(0.72f, 0.5f, 1f);
                 case CharmType.Range: return new Color(0.4f, 0.75f, 1f);
                 case CharmType.Cooldown: return new Color(1f, 0.8f, 0.36f);
+                case CharmType.Projectiles: return new Color(1f, 0.45f, 0.85f);
                 default: return new Color(0.42f, 0.95f, 0.62f);
             }
         }
@@ -124,6 +125,7 @@ namespace RunicRealm
             ["charm-range"] = new[] { S(-.75f, 0, .75f, 0), S(.75f, 0, .35f, .4f), S(.75f, 0, .35f, -.4f), S(-.75f, .35f, -.75f, -.35f) },
             ["charm-cooldown"] = new[] { S(-.5f, .7f, .5f, .7f), S(-.5f, -.7f, .5f, -.7f), S(-.45f, .7f, .45f, -.7f), S(.45f, .7f, -.45f, -.7f) },
             ["charm-charmxp"] = new[] { S(0, .75f, .2f, .2f), S(.2f, .2f, .75f, 0), S(.75f, 0, .2f, -.2f), S(.2f, -.2f, 0, -.75f), S(0, -.75f, -.2f, -.2f), S(-.2f, -.2f, -.75f, 0), S(-.75f, 0, -.2f, .2f), S(-.2f, .2f, 0, .75f) },
+            ["charm-projectiles"] = new[] { S(-.75f, .35f, .35f, .35f), S(.35f, .35f, 0, .7f), S(.35f, .35f, 0, 0), S(-.75f, -.45f, -.05f, -.45f), S(.5f, -.1f, .5f, -.8f), S(.15f, -.45f, .85f, -.45f) },
             ["rune0"] = new[] { S(-.2f, .75f, -.2f, -.75f), S(-.2f, .3f, .45f, .75f), S(-.2f, -.15f, .45f, .3f) },
             ["rune1"] = new[] { S(-.35f, .75f, -.35f, -.75f), S(.35f, .75f, .35f, -.75f), S(-.35f, .25f, .35f, -.25f) },
             ["rune2"] = new[] { S(-.3f, .75f, -.3f, -.75f), S(-.3f, .4f, .4f, 0), S(.4f, 0, -.3f, -.4f) },
@@ -140,6 +142,11 @@ namespace RunicRealm
         public static Sprite Glyph(RuneData rune) => rune.symbol == null || rune.symbol.Length == 0
             ? Glyph("rune0")
             : Strokes("symbol-" + string.Join("|", rune.symbol), rune.symbol); // the lines are the key: an edited symbol is redrawn
+
+        /// <summary>The own sign of a character, or the sign of the class if there is none.</summary>
+        public static Sprite Glyph(CharacterData character) => character.symbol == null || character.symbol.Length == 0
+            ? Glyph(GlyphOf(character.characterClass))
+            : Strokes("symbol-" + string.Join("|", character.symbol), character.symbol);
 
         public static Sprite Glyph(CharmType type) => Glyph("charm-" + type.ToString().ToLowerInvariant());
 

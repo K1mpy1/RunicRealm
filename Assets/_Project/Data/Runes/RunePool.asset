@@ -21,5 +21,36 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 7a1e6e6f8805d95459a85bf534a19b18, type: 2}
   - {fileID: 11400000, guid: 3551a12574e25ad419f5b662b32be2e1, type: 2}
   - {fileID: 11400000, guid: baa874f7364317b459ae3ff23aa3cfb2, type: 2}
+  - {fileID: 11400000, guid: 31bd291d758ade9489dc41e2cd15ce34, type: 2}
+  - {fileID: 11400000, guid: 11936fc06b4ce374baa3c43df745910f, type: 2}
+  - {fileID: 11400000, guid: 5265d363946afd64194993b4b61fd985, type: 2}
+  - {fileID: 11400000, guid: d40743633698cd44a9e4551215bcf376, type: 2}
+  - {fileID: 11400000, guid: ee4bfe797c6f3d142b411ea8b7f96498, type: 2}
+  - {fileID: 11400000, guid: 0906a00407f83444da290d3083fb2da2, type: 2}
+  - {fileID: 11400000, guid: cd794ffee9d00a94dad11837a09d2a4b, type: 2}
+  - {fileID: 11400000, guid: 205a44f7bab762a4f9bf575a347d3b34, type: 2}
+  - {fileID: 11400000, guid: 518fef195ba3ac049b10b6f2e48dcd6b, type: 2}
+  - {fileID: 11400000, guid: db9047e6fc8192444b589f46f6fda3d0, type: 2}
+  - {fileID: 11400000, guid: 152c5f2c12f34ca45806c06e87ee6f75, type: 2}
+  - {fileID: 11400000, guid: 0b946c2707541b647b7b9400a2db8b3f, type: 2}
+  - {fileID: 11400000, guid: 16d5880f962cf8f48b9051035c156684, type: 2}
+  - {fileID: 11400000, guid: 217f07496b0e3474cacfab70227bbe38, type: 2}
+  - {fileID: 11400000, guid: 51cbd7de713fb53459a09cc57e8a2ffd, type: 2}
+  - {fileID: 11400000, guid: 411c373dab59c754ea598bb74b3a2e77, type: 2}
+  - {fileID: 11400000, guid: bbc7dc8ba4d36954b949c9ad6eda31c5, type: 2}
+  - {fileID: 11400000, guid: 5bd42d7049e0e944289f0b0af393ca75, type: 2}
+  - {fileID: 11400000, guid: 02971a9331eab34419731ef1c377f5d7, type: 2}
+  - {fileID: 11400000, guid: 5bcb9e4a68a8db84da6dc66023875034, type: 2}
+  - {fileID: 11400000, guid: 177d5746e41478a4c97675b4c7195929, type: 2}
+  - {fileID: 11400000, guid: 605ce6a9148a9424b88427a149c679d1, type: 2}
+  - {fileID: 11400000, guid: 183fd8704f25055419b6359c3f30e683, type: 2}
+  - {fileID: 11400000, guid: 460683be825b7f34daa43471a5f32795, type: 2}
+  - {fileID: 11400000, guid: d8fe3df44b4017443a2e13a3b467d26a, type: 2}
+  - {fileID: 11400000, guid: 2ec7b5f384d78234fbc3c296fff579c2, type: 2}
+  - {fileID: 11400000, guid: b781de6e7170f534ea5487e60aaa8926, type: 2}
+  - {fileID: 11400000, guid: 53589e7838073664f82ccde30d0c3a1d, type: 2}
   choiceCount: 3
   characterSpecialWeightMultiplier: 3
+  ownedWeightMultiplier: 2.5
+  buildWeightPerRune: 0.25
+  buildWeightMax: 1

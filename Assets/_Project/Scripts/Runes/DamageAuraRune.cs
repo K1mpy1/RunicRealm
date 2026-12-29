@@ -43,10 +43,10 @@ namespace RunicRealm
             pulse = 1f;
             if (shockwave) ShowBlow(stats.radius);
 
-            var damage = new DamageInfo(stats.damage, source: Owner);
+            RuneHit hit = Hit(stats);
             foreach (Mob mob in Mob.FindNearest(transform.position, stats.radius, int.MaxValue))
             {
-                mob.Health.TakeDamage(damage);
+                hit.Apply(mob, transform.position);
             }
         }
 

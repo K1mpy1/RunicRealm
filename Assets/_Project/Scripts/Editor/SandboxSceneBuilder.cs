@@ -173,7 +173,7 @@ namespace RunicRealm.EditorTools
             // The pool is filled once, on creation: later you edit its list in the Inspector
             EnsureAsset<RunePool>(RunePoolPath, p => p.runes.AddRange(new[] { boltData, lightningData, auraData }));
 
-            // Charms: five modifiers + the config (XP bar growth, chances); the config is filled once on creation
+            // Charms: six modifiers + the config (XP bar growth, chances); the config is filled once on creation
             EnsureAsset<CharmConfig>(CharmConfigPath, c => c.charms.AddRange(new[]
             {
                 EnsureCharm("Damage", "Damage", "All runes deal more damage.", CharmType.Damage, CharmGroup.Major, 0.06f),
@@ -181,6 +181,7 @@ namespace RunicRealm.EditorTools
                 EnsureCharm("Range", "Range", "All runes reach farther.", CharmType.Range, CharmGroup.Major, 0.06f),
                 EnsureCharm("Cooldown", "Cooldown", "All runes recharge faster.", CharmType.Cooldown, CharmGroup.Minor, 0.04f),
                 EnsureCharm("CharmXp", "Charm XP", "Charm XP fills the bar faster.", CharmType.CharmXp, CharmGroup.Minor, 0.1f),
+                EnsureCharm("Projectiles", "Extra Projectile", "One more projectile for the runes.", CharmType.Projectiles, CharmGroup.Rare, 1f),
             }));
 
             // Link into assets that may already exist — only fill empty references, never overwrite tuned values
@@ -244,6 +245,7 @@ namespace RunicRealm.EditorTools
                 foreach (CharacterData c in new[] { highCharacter, lowCharacter, midCharacter })
                     r.characters.Add(new CharacterRoster.Entry { character = c, unlockedAtStart = true });
             });
+            EnsureBuildContent();
 
             AssetDatabase.SaveAssets();
 
@@ -500,9 +502,9 @@ namespace RunicRealm.EditorTools
             rune.maxLevel = 5;
             rune.levels = new[]
             {
-                BoltLevel(cooldown: 1.0f, damage: 10f, count: 1),
-                BoltLevel(cooldown: 0.9f, damage: 15f, count: 1),
-                BoltLevel(cooldown: 0.8f, damage: 22f, count: 2),
+                BoltLevel(cooldown: 1.0f, damage: 12f, count: 1),
+                BoltLevel(cooldown: 0.9f, damage: 17f, count: 1),
+                BoltLevel(cooldown: 0.8f, damage: 23f, count: 2),
                 BoltLevel(cooldown: 0.7f, damage: 32f, count: 2),
                 BoltLevel(cooldown: 0.6f, damage: 45f, count: 3),
             };
@@ -628,11 +630,11 @@ namespace RunicRealm.EditorTools
             rune.maxLevel = 5;
             rune.levels = new[]
             {
-                LightningLevel(cooldown: 1.8f, damage: 18f, count: 1),
-                LightningLevel(cooldown: 1.6f, damage: 26f, count: 1),
-                LightningLevel(cooldown: 1.4f, damage: 38f, count: 2),
-                LightningLevel(cooldown: 1.2f, damage: 55f, count: 2),
-                LightningLevel(cooldown: 1.0f, damage: 78f, count: 3),
+                LightningLevel(cooldown: 1.8f, damage: 22f, count: 1),
+                LightningLevel(cooldown: 1.6f, damage: 30f, count: 1),
+                LightningLevel(cooldown: 1.4f, damage: 42f, count: 2),
+                LightningLevel(cooldown: 1.2f, damage: 58f, count: 2),
+                LightningLevel(cooldown: 1.0f, damage: 80f, count: 3),
             };
         }
 
@@ -2179,8 +2181,8 @@ namespace RunicRealm.EditorTools
         private static void FillStoneRing(RuneData rune, DamageAuraRune prefab) => FillSpecial(rune, "Stone Ring",
             StoneRingText, prefab, new[]
             {
-                Level(1.5f, 15f, 0f, 3.5f, 0f, 1), Level(1.5f, 22f, 0f, 4f, 0f, 1), Level(1.5f, 33f, 0f, 4.5f, 0f, 1),
-                Level(1.5f, 50f, 0f, 5f, 0f, 1), Level(1.5f, 75f, 0f, 5.5f, 0f, 1),
+                Level(1.5f, 15f, 0f, 3.5f, 0f, 1), Level(1.5f, 22f, 0f, 4f, 0f, 1), Level(1.5f, 31f, 0f, 4.5f, 0f, 1),
+                Level(1.5f, 44f, 0f, 5f, 0f, 1), Level(1.5f, 60f, 0f, 5.5f, 0f, 1),
             });
 
         private const string StoneRingText =
@@ -2221,8 +2223,8 @@ namespace RunicRealm.EditorTools
                 "тот отталкивает врагов и останавливает пули.", satellitesPrefab, new[]
                 {
                     Orbit(0.7f, 8f, 1.5f, 7f, 2, 0.6f, 9f), Orbit(0.7f, 12f, 1.5f, 7.5f, 2, 0.75f, 10f),
-                    Orbit(0.6f, 18f, 1.6f, 8f, 3, 0.75f, 10f), Orbit(0.6f, 26f, 1.6f, 8.5f, 3, 0.9f, 11f),
-                    Orbit(0.5f, 36f, 1.7f, 9f, 4, 1f, 12f),
+                    Orbit(0.6f, 18f, 1.6f, 8f, 3, 0.75f, 10f), Orbit(0.6f, 27f, 1.6f, 8.5f, 3, 0.9f, 11f),
+                    Orbit(0.5f, 40f, 1.7f, 9f, 4, 1f, 12f),
                 }));
 
             var pool = AssetDatabase.LoadAssetAtPath<RunePool>(RunePoolPath);
@@ -2327,6 +2329,7 @@ namespace RunicRealm.EditorTools
                     case CharmType.Range: charm.description = "Все руны достают дальше."; break;
                     case CharmType.Cooldown: charm.description = "Все руны перезаряжаются быстрее."; break;
                     case CharmType.CharmXp: charm.description = "Шкала чар заполняется быстрее."; break;
+                    case CharmType.Projectiles: charm.description = "Самый редкий чар. Руны выпускают на один снаряд, молнию или спутник больше."; break;
                 }
                 EditorUtility.SetDirty(charm);
             }

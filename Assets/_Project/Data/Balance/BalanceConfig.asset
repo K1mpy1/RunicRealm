@@ -22,7 +22,7 @@ MonoBehaviour:
   mirrorEdgeMargin: 3
   transitionTimer: 2.5
   maxTransitionsWithoutWave: 2
-  runeDrawMaxDistance: 0.15
+  runeDrawMaxDistance: 0.125
   runeDrawMinMargin: 0.02
   runeDrawMinLength: 120
   failedDrawXpBonus: 0.5

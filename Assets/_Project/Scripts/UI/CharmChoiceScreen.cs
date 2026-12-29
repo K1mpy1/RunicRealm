@@ -90,7 +90,9 @@ namespace RunicRealm
         {
             string sign = charm.type == CharmType.Cooldown ? "−" : "+";
             float total = charms.TotalBonus(charm.type);
-            string subtitle = $"{sign}{charm.bonusPerPick * 100f:0}%   (сейчас {sign}{total * 100f:0}%)";
+            string subtitle = charm.type == CharmType.Projectiles
+                ? $"+{charm.bonusPerPick:0} снаряд   (сейчас +{total:0})"
+                : $"{sign}{charm.bonusPerPick * 100f:0}%   (сейчас {sign}{total * 100f:0}%)";
             slots[index].Setup(index, charm.displayName, subtitle, charm.description,
                 UiKit.Glyph(charm.type), UiKit.Of(charm.type), Pick);
         }

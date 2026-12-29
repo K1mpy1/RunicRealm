@@ -1,0 +1,89 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c4bc3f9579ef56c48b160de7a6a1581c, type: 3}
+  m_Name: High_ThunderStep
+  m_EditorClassIdentifier: Assembly-CSharp::RunicRealm.RuneData
+  displayName: Thunder Step
+  description: "\u0411\u0435\u0433 \u043A\u043E\u043F\u0438\u0442 \u0437\u0430\u0440\u044F\u0434. \u0420\u044F\u0434\u043E\u043C \u0441 \u0432\u0440\u0430\u0433\u043E\u043C \u043E\u043D \u0431\u044C\u0451\u0442 \u0433\u0440\u043E\u043C\u043E\u043C \u043F\u043E \u0432\u0441\u0435\u043C \u0432\u043E\u043A\u0440\u0443\u0433 \u0438 \u043E\u0441\u0442\u0430\u043D\u0430\u0432\u043B\u0438\u0432\u0430\u0435\u0442 \u0438\u0445."
+  color: {r: 1, g: 0.9, b: 0.45, a: 1}
+  symbol:
+  - {x: 0, y: 0.75, z: 0, w: -0.4}
+  - {x: -0.45, y: 0, z: 0, w: -0.4}
+  - {x: 0.45, y: 0, z: 0, w: -0.4}
+  - {x: -0.6, y: -0.75, z: 0.6, w: -0.75}
+  build: 2
+  scaling:
+  - stat: 3
+    reference: 8
+    bonusPerUnit: 0.12
+  effects:
+    critChance: 0
+    critMultiplier: 0
+    maxHealthShare: 0
+    executeBelow: 0
+    slow: 0
+    slowSeconds: 0
+    stunSeconds: 0.4
+    push: 0
+    burnShare: 0
+    burnSeconds: 0
+    vulnerability: 0
+    vulnerabilitySeconds: 0
+    lifesteal: 0
+    lifestealMaxPerSecond: 0
+  passivePerLevel: []
+  category: 1
+  floor: {fileID: 11400000, guid: 6defebbb98dbabd41b2c7465aa85d557, type: 2}
+  weight: 1
+  behaviourPrefab: {fileID: 4684471554776684262, guid: f744e314077bf2f4b935b38edb59a338, type: 3}
+  maxLevel: 5
+  levels:
+  - cooldown: 2.2
+    damage: 16
+    range: 0
+    radius: 3
+    projectileSpeed: 0
+    projectileCount: 0
+    effectSeconds: 0
+    pushSpeed: 0
+  - cooldown: 2.1
+    damage: 22
+    range: 0
+    radius: 3.2
+    projectileSpeed: 0
+    projectileCount: 0
+    effectSeconds: 0
+    pushSpeed: 0
+  - cooldown: 1.9
+    damage: 32
+    range: 0
+    radius: 3.5
+    projectileSpeed: 0
+    projectileCount: 0
+    effectSeconds: 0
+    pushSpeed: 0
+  - cooldown: 1.8
+    damage: 43
+    range: 0
+    radius: 3.7
+    projectileSpeed: 0
+    projectileCount: 0
+    effectSeconds: 0
+    pushSpeed: 0
+  - cooldown: 1.6
+    damage: 62
+    range: 0
+    radius: 4
+    projectileSpeed: 0
+    projectileCount: 0
+    effectSeconds: 0
+    pushSpeed: 0

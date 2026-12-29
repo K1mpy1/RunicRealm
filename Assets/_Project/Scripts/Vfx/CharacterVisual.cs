@@ -18,7 +18,7 @@ namespace RunicRealm
             if (glow == null) Build();
             glow.color = VfxSprites.WithAlpha(data.color, 0.35f);
             circle.color = VfxSprites.WithAlpha(data.color, 0.55f);
-            sign.sprite = UiKit.Glyph(UiKit.GlyphOf(data.characterClass));
+            sign.sprite = UiKit.Glyph(data);
         }
 
         private void Build()

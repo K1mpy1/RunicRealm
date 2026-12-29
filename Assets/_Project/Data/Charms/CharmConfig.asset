@@ -15,6 +15,7 @@ MonoBehaviour:
   xpForFirstCharm: 7
   xpRequirementGrowth: 1.25
   choiceCount: 2
+  rareChance: 0.03
   majorChance: 0.7
   minCooldownMultiplier: 0.3
   charms:
@@ -23,3 +24,4 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 34dd59fce11d66b4aafc89051d62129f, type: 2}
   - {fileID: 11400000, guid: cf3adbb51e37c734a992198a336111b4, type: 2}
   - {fileID: 11400000, guid: 41ac98ae70ff81449adeeb221044784b, type: 2}
+  - {fileID: 11400000, guid: c4062bd5ac5cffbf9c8d6359c4777719, type: 2}

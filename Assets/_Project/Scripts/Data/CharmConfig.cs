@@ -22,7 +22,10 @@ namespace RunicRealm
         [Tooltip("Options shown when the bar is full")]
         [Min(1)] public int choiceCount = 2;
 
-        [Tooltip("Chance that an option is a Major charm (damage / radius / range); otherwise Minor (cooldown / charm XP)")]
+        [Tooltip("Chance that an option is a Rare charm (+1 projectile); checked first, separately for every option")]
+        [Range(0f, 1f)] public float rareChance = 0.03f;
+
+        [Tooltip("If not Rare: chance that an option is a Major charm (damage / radius / range); otherwise Minor (cooldown / charm XP)")]
         [Range(0f, 1f)] public float majorChance = 0.7f;
 
         [Header("Limits")]
@@ -34,8 +37,8 @@ namespace RunicRealm
         public List<CharmData> charms = new List<CharmData>();
 
         /// <summary>
-        /// Picks up to choiceCount different charms: each option first rolls the group
-        /// (majorChance), then a random charm of that group. An empty group falls back to the other one.
+        /// Picks up to choiceCount different charms: each option first rolls Rare (rareChance), then the group
+        /// (majorChance), then a random charm of that group. An empty group falls back to the other one, never to Rare.
         /// </summary>
         public List<CharmData> Roll()
         {
@@ -43,7 +46,8 @@ namespace RunicRealm
             for (int i = 0; i < choiceCount; i++)
             {
                 CharmGroup group = Random.value < majorChance ? CharmGroup.Major : CharmGroup.Minor;
-                CharmData pick = PickFromGroup(group, result) ?? PickFromGroup(Other(group), result);
+                CharmData pick = Random.value < rareChance ? PickFromGroup(CharmGroup.Rare, result) : null;
+                pick ??= PickFromGroup(group, result) ?? PickFromGroup(Other(group), result);
                 if (pick == null) break;
                 result.Add(pick);
             }

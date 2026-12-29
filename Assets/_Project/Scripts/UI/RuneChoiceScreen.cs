@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Text;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -139,29 +138,13 @@ namespace RunicRealm
             }
 
             // Only the offered runes take part: the closest one wins if it is close enough
-            float maxDistance = balance != null ? balance.runeDrawMaxDistance : 0.15f;
-            float minMargin = balance != null ? balance.runeDrawMinMargin : 0.02f;
-            int best = -1;
-            float bestDistance = float.PositiveInfinity, secondDistance = float.PositiveInfinity;
-            var log = new StringBuilder("[RuneChoiceScreen] Drawing vs offered runes:");
-            for (int i = 0; i < offered.Count; i++)
-            {
-                float distance = RuneSymbolMatcher.Distance(pad.Strokes, offered[i].symbol);
-                log.Append($" {offered[i].displayName} {distance:0.000};");
-                if (distance < bestDistance)
-                {
-                    secondDistance = bestDistance;
-                    bestDistance = distance;
-                    best = i;
-                }
-                else if (distance < secondDistance) secondDistance = distance;
-            }
-            log.Append($" limit {maxDistance:0.000}, margin {minMargin:0.000}");
-            Debug.Log(log.ToString());
+            if (balance == null) balance = ScriptableObject.CreateInstance<BalanceConfig>(); // default limits
+            int best = RuneSymbolMatcher.Recognize(pad.Strokes, offered, balance, out string details);
+            Debug.Log($"[RuneChoiceScreen] Drawing vs offered runes:{details}");
 
             pad.Locked = true;
             SetButtons(false);
-            if (best >= 0 && bestDistance <= maxDistance && secondDistance - bestDistance >= minMargin)
+            if (best >= 0)
             {
                 chosen = offered[best];
                 pad.SetInkColor(Color.Lerp(chosen.color, Color.white, 0.25f));
@@ -272,7 +255,7 @@ namespace RunicRealm
             Color color = rune.color;
             card.back.color = Color.Lerp(UiKit.Panel, color, 0.1f);
             card.name.text = rune.displayName;
-            card.level.text = currentLevel <= 0 ? "Новая руна" : $"Уровень {currentLevel} → {currentLevel + 1}";
+            card.level.text = currentLevel <= 0 ? $"Новая руна · {RuneTexts.Of(rune.build)}" : $"Уровень {currentLevel} → {currentLevel + 1} · {RuneTexts.Of(rune.build)}";
             card.level.color = Color.Lerp(color, Color.white, 0.35f);
             string numbers = RuneTexts.Stats(rune, rune.GetLevel(currentLevel + 1));
             card.description.text = $"{rune.description}\n<size=18><color={UiKit.Hex(UiKit.TextMuted)}>{numbers}</color></size>";

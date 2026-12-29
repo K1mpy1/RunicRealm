@@ -15,18 +15,25 @@ namespace RunicRealm
         [Tooltip("Seconds between the puffs of the burning tail (cosmetic)")]
         [Min(0.005f)] [SerializeField] private float emberInterval = 0.02f;
 
+        [Header("Puddle (optional)")]
+        [Tooltip("Zone left at the landing point; empty = only the explosion")]
+        [SerializeField] private RuneZone puddlePrefab;
+        [Min(0f)] [SerializeField] private float puddleSeconds = 3f;
+        [Tooltip("Damage of one tick of the puddle as a part of the explosion: 0.2 = 20%")]
+        [Range(0f, 1f)] [SerializeField] private float puddleDamageShare = 0.2f;
+
         private Vector2 from, to;
         private float duration = 1f, elapsed, radius, emberTimer, size;
-        private DamageInfo damage;
+        private RuneHit hit;
         private Color color;
         private SpriteRenderer marker;
 
-        public void Launch(Vector2 from, Vector2 to, float speed, float radius, DamageInfo damage, Color color)
+        public void Launch(Vector2 from, Vector2 to, float speed, float radius, RuneHit hit, Color color)
         {
             this.from = from;
             this.to = to;
             this.radius = radius;
-            this.damage = damage;
+            this.hit = hit;
             this.color = color;
             duration = Mathf.Max(0.15f, Vector2.Distance(from, to) / Mathf.Max(0.1f, speed));
             size = transform.localScale.x;
@@ -57,7 +64,10 @@ namespace RunicRealm
         private void Explode()
         {
             BattleFx.Get().Explosion(to, radius, color);
-            foreach (Mob mob in Mob.FindNearest(to, radius, int.MaxValue)) mob.Health.TakeDamage(damage);
+            foreach (Mob mob in Mob.FindNearest(to, radius, int.MaxValue)) hit.Apply(mob, to);
+            if (puddlePrefab != null)
+                Instantiate(puddlePrefab, to, Quaternion.identity, transform.parent).Init(
+                    new RuneHit(hit.damage * puddleDamageShare, hit.effects, hit.source), radius, puddleSeconds, 0f, color);
             Destroy(gameObject);
         }
 
