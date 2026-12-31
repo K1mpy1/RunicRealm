@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 namespace RunicRealm
 {
@@ -27,7 +28,17 @@ namespace RunicRealm
 
         private void Awake()
         {
-            if (panel != null) panel.SetActive(false);
+            if (panel == null) return;
+            if (panel.TryGetComponent(out Image dim)) dim.color = UiKit.Dim;
+            Transform title = panel.transform.Find("Title");
+            if (title != null && title.TryGetComponent(out Text heading))
+            {
+                heading.font = UiKit.TitleFont;
+                heading.text = PixelText.Fix(Loc.T("Choose a Charm", "Выбери чар"));
+                heading.fontSize = 56;
+                heading.color = UiKit.Accent;
+            }
+            panel.SetActive(false);
         }
 
         private void OnEnable()
@@ -91,9 +102,9 @@ namespace RunicRealm
             string sign = charm.type == CharmType.Cooldown ? "−" : "+";
             float total = charms.TotalBonus(charm.type);
             string subtitle = charm.type == CharmType.Projectiles
-                ? $"+{charm.bonusPerPick:0} снаряд   (сейчас +{total:0})"
-                : $"{sign}{charm.bonusPerPick * 100f:0}%   (сейчас {sign}{total * 100f:0}%)";
-            slots[index].Setup(index, charm.displayName, subtitle, charm.description,
+                ? Loc.T($"+{charm.bonusPerPick:0} projectile   (now +{total:0})", $"+{charm.bonusPerPick:0} снаряд   (сейчас +{total:0})")
+                : Loc.T($"{sign}{charm.bonusPerPick * 100f:0}%   (now {sign}{total * 100f:0}%)", $"{sign}{charm.bonusPerPick * 100f:0}%   (сейчас {sign}{total * 100f:0}%)");
+            slots[index].Setup(index, charm.Title, subtitle, charm.Summary,
                 UiKit.Glyph(charm.type), UiKit.Of(charm.type), Pick);
         }
 

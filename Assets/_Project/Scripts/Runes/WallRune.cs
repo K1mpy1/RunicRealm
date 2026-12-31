@@ -15,8 +15,8 @@ namespace RunicRealm
         [Tooltip("How far from the character it stands, units")]
         [Min(0.5f)] [SerializeField] private float distance = 2.6f;
 
-        public override string CountLabel => "стен";
-        public override string EffectLabel => "стоит";
+        public override string CountLabel => Loc.T("walls", "стен");
+        public override string EffectLabel => Loc.T("stands", "стоит");
 
         protected override bool TryActivate()
         {

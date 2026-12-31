@@ -16,7 +16,7 @@ namespace RunicRealm
         [Tooltip("How long the blow is visible, seconds")]
         [Min(0.02f)] [SerializeField] private float showSeconds = 0.18f;
 
-        public override string CountLabel => "ударов";
+        public override string CountLabel => Loc.T("strikes", "ударов");
 
         protected override bool TryActivate()
         {

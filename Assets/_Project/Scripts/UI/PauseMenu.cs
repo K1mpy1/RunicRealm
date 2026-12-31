@@ -30,6 +30,7 @@ namespace RunicRealm
 
         private RectTransform runesList, charmsList;
         private Text menuLabel;
+        private UltraRuneSystem ultraRunes;
         private bool isPaused;
         private bool leaveAsked;
 
@@ -45,6 +46,7 @@ namespace RunicRealm
                 pauseButton.onClick.AddListener(Pause);
                 BuildPauseButton();
             }
+            if (runes != null) ultraRunes = runes.GetComponent<UltraRuneSystem>(); // on the same Level object
             LoadoutStrip.Create(transform, runes, charms);
         }
 
@@ -66,7 +68,7 @@ namespace RunicRealm
             var back = pauseButton.GetComponent<Image>();
             back.sprite = UiKit.Octagon;
             back.type = Image.Type.Simple;
-            back.color = VfxSprites.WithAlpha(UiKit.Background, 0.75f);
+            back.color = VfxSprites.WithAlpha(UiKit.PanelLight, 1f);
             UiKit.Place(pauseButton, UiKit.TopRight, -28f, -24f, 56f, 56f);
 
             UiKit.Clear(pauseButton.transform); // the text label of the scene
@@ -81,13 +83,13 @@ namespace RunicRealm
             UiKit.Clear(root); // whatever an older scene still has there
             panel.GetComponent<Image>().color = VfxSprites.WithAlpha(UiKit.Background, 0.97f);
 
-            UiKit.Place(UiKit.Label("Title", root, "Пауза", 60, UiKit.Accent, TextAnchor.MiddleCenter, bold: true),
+            UiKit.Place(UiKit.Label("Title", root, Loc.T("Paused", "Пауза"), 60, UiKit.Accent, TextAnchor.MiddleCenter, bold: true),
                 UiKit.Top, 0f, -34f, 800f, 80f);
             runesList = CreateList("Runes", -(ListWidth + 40f) / 2f);
             charmsList = CreateList("Charms", (ListWidth + 40f) / 2f);
 
-            UiKit.Place(UiKit.Button("Resume", root, "Продолжить", 34, UiKit.Primary, Resume, "play"), UiKit.Bottom, -260f, 50f, 480f, 88f);
-            Button menu = UiKit.Button("Main Menu", root, "Главное меню", 34, UiKit.PanelLight, LeaveToMenu, "left");
+            UiKit.Place(UiKit.Button("Resume", root, Loc.T("Resume", "Продолжить"), 34, UiKit.Primary, Resume, "play"), UiKit.Bottom, -260f, 50f, 480f, 88f);
+            Button menu = UiKit.Button("Main Menu", root, Loc.T("Main Menu", "Главное меню"), 34, UiKit.PanelLight, LeaveToMenu, "left");
             UiKit.Place(menu, UiKit.Bottom, 260f, 50f, 480f, 88f);
             menuLabel = menu.GetComponentInChildren<Text>();
         }
@@ -135,7 +137,7 @@ namespace RunicRealm
         private void AskToLeave(bool asked)
         {
             leaveAsked = asked;
-            menuLabel.text = asked ? "Точно выйти?\n<size=20>Прогресс уровня пропадёт</size>" : "Главное меню";
+            menuLabel.text = asked ? Loc.T("Leave for sure?\n<size=20>The progress of the level will be lost</size>", "Точно выйти?\n<size=20>Прогресс уровня пропадёт</size>") : Loc.T("Main Menu", "Главное меню");
         }
 
         // ---------- Lists ----------
@@ -143,26 +145,43 @@ namespace RunicRealm
         private void ShowRunes()
         {
             var flow = new UiFlow(runesList, ListWidth - Padding * 2f);
-            flow.Heading("Руны");
-            if (runes == null || runes.Runes.Count == 0)
+            flow.Heading(Loc.T("Runes", "Руны"));
+            if (runes == null || runes.Runes.Count == 0) flow.Paragraph(Loc.T("Nothing yet", "Пока нет"), UiKit.TextMuted);
+            else
             {
-                flow.Paragraph("Пока нет", UiKit.TextMuted);
-                return;
+                foreach (RuneBehaviour rune in runes.Runes)
+                {
+                    string level = rune.Data is UltraRuneData ? Loc.T("ultra rune", "ультраруна") : rune.Level >= rune.Data.MaxLevel ? Loc.T("max level", "макс. уровень") : Loc.T($"level {rune.Level}", $"уровень {rune.Level}");
+                    // Numbers right now, with charms and the character's stats already applied
+                    flow.Entry(UiKit.Glyph(rune.Data), rune.Data.color, rune.Data.Title, level,
+                        $"{rune.Data.Summary}\n<color={UiKit.Hex(UiKit.TextMuted)}>{RuneTexts.Stats(rune.Data, rune.CurrentStats)}</color>");
+                }
             }
+            ShowUltraRunes(flow);
+        }
 
-            foreach (RuneBehaviour rune in runes.Runes)
+        /// <summary>Slots of the level and the recipes the player already knows, with the runes collected so far.</summary>
+        private void ShowUltraRunes(UiFlow flow)
+        {
+            if (ultraRunes == null || !ultraRunes.enabled) return;
+            flow.Heading(Loc.T($"Ultra Runes · {ultraRunes.Created} of {ultraRunes.MaxSlots} created", $"Ультраруны · создано {ultraRunes.Created} из {ultraRunes.MaxSlots}"));
+            int next = ultraRunes.NextSlotWaves;
+            if (ultraRunes.OpenSlots > ultraRunes.Created)
+                flow.Paragraph(Loc.T("There is a free place: complete a recipe and an altar will appear on the floor.", "Место свободно: собери рецепт, и на этаже появится алтарь."), UiKit.Good);
+            else if (next > 0)
+                flow.Paragraph(Loc.T($"The next place opens after {next} waves on all floors, completed: {ultraRunes.WavesCompleted}.", $"Следующее место откроется после {next} волн на всех этажах, пройдено {ultraRunes.WavesCompleted}."), UiKit.TextMuted);
+
+            foreach (UltraRuneData ultra in ultraRunes.All)
             {
-                string level = rune.Level >= rune.Data.MaxLevel ? "макс. уровень" : $"уровень {rune.Level}";
-                // Numbers right now, with charms and the character's stats already applied
-                flow.Entry(UiKit.Glyph(rune.Data), rune.Data.color, rune.Data.displayName, level,
-                    $"{rune.Data.description}\n<color={UiKit.Hex(UiKit.TextMuted)}>{RuneTexts.Stats(rune.Data, rune.CurrentStats)}</color>");
+                if (SaveSystem.IsDiscovered(ultra) && runes.GetLevel(ultra) == 0)
+                    flow.Entry(UiKit.Glyph(ultra), ultra.color, ultra.Title, Loc.T("recipe", "рецепт"), RuneTexts.Recipe(ultra, runes));
             }
         }
 
         private void ShowCharms()
         {
             var flow = new UiFlow(charmsList, ListWidth - Padding * 2f);
-            flow.Heading("Чары");
+            flow.Heading(Loc.T("Charms", "Чары"));
             bool any = false;
             if (charms != null)
             {
@@ -170,10 +189,10 @@ namespace RunicRealm
                 {
                     any = true;
                     CharmType type = taken.Key.type;
-                    flow.Entry(UiKit.Glyph(type), UiKit.Of(type), taken.Key.displayName, $"×{taken.Value}", DescribeCharm(type));
+                    flow.Entry(UiKit.Glyph(type), UiKit.Of(type), taken.Key.Title, $"×{taken.Value}", DescribeCharm(type));
                 }
             }
-            if (!any) flow.Paragraph("Пока нет", UiKit.TextMuted);
+            if (!any) flow.Paragraph(Loc.T("Nothing yet", "Пока нет"), UiKit.TextMuted);
             ShowArtifacts(flow);
         }
 
@@ -183,9 +202,9 @@ namespace RunicRealm
             PlayerController character = runes != null ? runes.ActiveCharacter : null;
             if (character == null || !character.TryGetComponent(out CharacterArtifacts artifacts)) return;
 
-            string owner = character.Data != null ? character.Data.displayName : "";
-            flow.Heading($"Артефакты · {owner}, собрано: {artifacts.Collected.Count}");
-            if (artifacts.Collected.Count == 0) flow.Paragraph("Пока нет", UiKit.TextMuted);
+            string owner = character.Data != null ? character.Data.Title : "";
+            flow.Heading(Loc.T($"Artifacts · {owner}, collected: {artifacts.Collected.Count}", $"Артефакты · {owner}, собрано: {artifacts.Collected.Count}"));
+            if (artifacts.Collected.Count == 0) flow.Paragraph(Loc.T("Nothing yet", "Пока нет"), UiKit.TextMuted);
             foreach (StatModifier bonus in artifacts.Totals()) flow.Paragraph(bonus.ToString());
         }
 
@@ -195,13 +214,13 @@ namespace RunicRealm
             float bonus = charms.TotalBonus(type);
             switch (type)
             {
-                case CharmType.Damage: return $"Урон всех рун +{bonus * 100f:0}%";
-                case CharmType.Radius: return $"Радиус всех рун +{bonus * 100f:0}%";
-                case CharmType.Range: return $"Дальность всех рун +{bonus * 100f:0}%";
-                case CharmType.Cooldown: return $"Перезарядка всех рун −{(1f - charms.CooldownMultiplier) * 100f:0}%";
-                case CharmType.CharmXp: return $"Опыт чар +{bonus * 100f:0}%";
-                case CharmType.Projectiles: return $"Снаряды, молнии и спутники рун +{bonus:0}";
-                case CharmType.Lifesteal: return $"Лечение от урона рун +{bonus * 100f:0.#}%";
+                case CharmType.Damage: return Loc.T($"Damage of all runes +{bonus * 100f:0}%", $"Урон всех рун +{bonus * 100f:0}%");
+                case CharmType.Radius: return Loc.T($"Radius of all runes +{bonus * 100f:0}%", $"Радиус всех рун +{bonus * 100f:0}%");
+                case CharmType.Range: return Loc.T($"Range of all runes +{bonus * 100f:0}%", $"Дальность всех рун +{bonus * 100f:0}%");
+                case CharmType.Cooldown: return Loc.T($"Cooldown of all runes −{(1f - charms.CooldownMultiplier) * 100f:0}%", $"Перезарядка всех рун −{(1f - charms.CooldownMultiplier) * 100f:0}%");
+                case CharmType.CharmXp: return Loc.T($"Charm XP +{bonus * 100f:0}%", $"Опыт чар +{bonus * 100f:0}%");
+                case CharmType.Projectiles: return Loc.T($"Projectiles, bolts and satellites of runes +{bonus:0}", $"Снаряды, молнии и спутники рун +{bonus:0}");
+                case CharmType.Lifesteal: return Loc.T($"Healing from rune damage +{bonus * 100f:0.#}%", $"Лечение от урона рун +{bonus * 100f:0.#}%");
                 default: return string.Empty;
             }
         }

@@ -16,7 +16,7 @@ namespace RunicRealm
 
         private const float MarkWidth = 26f, MarkHeight = 6f, MarkGap = 6f, BossSize = 18f;
 
-        private static readonly Color Empty = new Color(0.03f, 0.03f, 0.07f, 0.7f);
+        private static readonly Color Empty = HudRoot.BarBack;
 
         private readonly List<Image> marks = new List<Image>();
         private RectTransform row;
@@ -29,9 +29,10 @@ namespace RunicRealm
             HudRoot.RemoveOld(transform, "Wave Text");
             RectTransform root = HudRoot.Get(transform);
 
+            UiKit.Place(UiKit.PanelBox("Plaque", root, UiKit.Panel, UiKit.Outline), UiKit.Top, 0f, 14f, 560f, 98f);
             title = HudRoot.Label("Floor And Wave", root, 26, UiKit.TextMain, TextAnchor.MiddleCenter, bold: true);
-            UiKit.Place(title, UiKit.Top, 0f, -18f, 800f, 36f);
-            row = UiKit.Place(UiKit.Group("Wave Marks", root), UiKit.Top, 0f, -58f, 0f, BossSize);
+            UiKit.Place(title, UiKit.Top, 0f, -12f, 540f, 36f);
+            row = UiKit.Place(UiKit.Group("Wave Marks", root), UiKit.Top, 0f, -50f, 0f, BossSize);
             bossMark = UiKit.Image("Boss", row, UiKit.Octagon, Empty);
             BuildMarks(0);
         }
@@ -49,7 +50,7 @@ namespace RunicRealm
                 marks[i].color = i < waves.CompletedWaves ? color : i < waves.CurrentWave ? UiKit.Accent : Empty;
             bossMark.color = waves.IsBossDefeated ? color : waves.Boss != null ? UiKit.Accent : Empty;
 
-            string text = $"<color={UiKit.Hex(color)}>{floor.Data.displayName}</color>  ·  {Stage(waves)}";
+            string text = $"<color={UiKit.Hex(color)}>{floor.Data.Title}</color>  ·  {Stage(waves)}";
             if (text == lastText) return; // avoid rebuilding the UI text every frame
             lastText = text;
             title.text = text;
@@ -57,10 +58,10 @@ namespace RunicRealm
 
         private static string Stage(WaveManager waves)
         {
-            if (waves.IsBossDefeated) return "босс повержен";
-            if (waves.Boss != null) return "босс";
-            if (waves.WaveCount > 0 && waves.CompletedWaves >= waves.WaveCount) return "идёт босс…";
-            return $"волна {Mathf.Max(1, waves.CurrentWave)}"; // a floor that has not started yet is on wave 1
+            if (waves.IsBossDefeated) return Loc.T("boss defeated", "босс повержен");
+            if (waves.Boss != null) return Loc.T("boss", "босс");
+            if (waves.WaveCount > 0 && waves.CompletedWaves >= waves.WaveCount) return Loc.T("the boss is coming…", "идёт босс…");
+            return Loc.T($"wave {Mathf.Max(1, waves.CurrentWave)}", $"волна {Mathf.Max(1, waves.CurrentWave)}"); // a floor that has not started yet is on wave 1
         }
 
         private void BuildMarks(int count)

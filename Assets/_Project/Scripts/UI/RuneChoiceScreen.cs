@@ -8,10 +8,11 @@ namespace RunicRealm
     /// <summary>
     /// Rune table, shown when a wave reward is picked up. In the center is a stone; around it are the
     /// offered runes (new ones and level-ups, rolled by RunePool). The player carves the symbol of one of
-    /// them on the stone with the mouse and presses "Начертить" (or Enter). The drawing is compared only
+    /// them on the stone with the mouse and presses "Carve" (or Enter). The drawing is compared only
     /// with the offered runes (RuneSymbolMatcher); the closest one is taken if it is close enough
     /// (BalanceConfig.runeDrawMaxDistance). Otherwise the rune fails: nothing is given, but charm XP is
-    /// boosted for a while. Pauses the whole game (Time.timeScale = 0) while open; builds its UI in code.
+    /// boosted for a while. The altar of ultra runes uses the same stone (OpenAltar): one try, no bonus for a failure,
+    /// and it can be left without drawing. Pauses the whole game (Time.timeScale = 0) while open; builds its UI in code.
     /// </summary>
     public class RuneChoiceScreen : MonoBehaviour
     {
@@ -21,6 +22,8 @@ namespace RunicRealm
         private const int MaxOptions = 3;
         private const float SuccessSeconds = 0.8f; // how long the result stays before the screen closes
         private const float FailSeconds = 1.8f;
+        private static readonly Color FailColor = UiKit.Bad;
+        private static readonly Color InkColor = new Color(1f, 0.62f, 1f); // glowing pink, like magic itself
 
         [Tooltip("Rules and list of runes that can be offered")]
         [SerializeField] private RunePool pool;
@@ -46,11 +49,13 @@ namespace RunicRealm
         private readonly Card[] cards = new Card[MaxOptions];
         private CharmExperience charmExperience;
         private RuneDrawPad pad;
-        private Button clearButton, carveButton;
+        private Button clearButton, carveButton, leaveButton;
         private Text message;
         private bool isOpen;
         private float closeIn = -1f; // unscaled seconds until the shown result closes the screen
         private RuneData chosen;
+        private System.Action<UltraRuneData> onAltar; // set while the screen is open for the altar
+        private float altarRespawn;
 
         private void Awake()
         {
@@ -72,9 +77,7 @@ namespace RunicRealm
         /// <summary>Rolls the options and pauses the game. Returns false if there is nothing to offer.</summary>
         public bool Open()
         {
-            if (isOpen || pool == null || runes == null || runes.ActiveCharacter == null || panel == null) return false;
-            // The level ended in this very frame: closing this screen would unpause the finished game
-            if (Time.timeScale <= 0f) return false;
+            if (!CanOpen() || pool == null || runes == null || runes.ActiveCharacter == null) return false;
 
             // The pool depends on the floor the character stands on and on the character himself
             PlayerController carrier = runes.ActiveCharacter;
@@ -88,16 +91,44 @@ namespace RunicRealm
                 Debug.Log("[RuneChoiceScreen] Nothing to offer: every rune of the pool is at max level");
                 return false;
             }
+            onAltar = null;
+            Show();
+            return true;
+        }
 
+        /// <summary>The altar: draw one of the ultra runes whose recipes are complete.</summary>
+        /// <param name="respawnSeconds">Shown after a failure: when the next altar appears.</param>
+        /// <param name="onDrawn">Gets the drawn ultra rune, or null after a failure; not called if the player leaves.</param>
+        public bool OpenAltar(IReadOnlyList<UltraRuneData> ready, float respawnSeconds, System.Action<UltraRuneData> onDrawn)
+        {
+            if (!CanOpen() || ready.Count == 0) return false;
+
+            offered.Clear();
+            offered.AddRange(ready);
+            while (offered.Count > MaxOptions) offered.RemoveAt(Random.Range(0, offered.Count)); // the next visit may show the others
+            onAltar = onDrawn;
+            altarRespawn = respawnSeconds;
+            Show();
+            return true;
+        }
+
+        // timeScale 0: another screen is open or the level ended in this very frame; closing this one would unpause the game
+        private bool CanOpen() => !isOpen && panel != null && Time.timeScale > 0f;
+
+        private void Show()
+        {
             for (int i = 0; i < cards.Length; i++)
             {
                 cards[i].root.gameObject.SetActive(i < offered.Count);
-                if (i < offered.Count) Fill(cards[i], offered[i], runes.GetLevel(offered[i]));
+                if (i >= offered.Count) continue;
+                if (offered[i] is UltraRuneData ultra) Fill(cards[i], ultra);
+                else Fill(cards[i], offered[i], runes.GetLevel(offered[i]));
             }
+            leaveButton.gameObject.SetActive(onAltar != null);
 
             pad.Clear();
             pad.Locked = false;
-            pad.SetInkColor(UiKit.Accent);
+            pad.SetInkColor(InkColor);
             chosen = null;
             closeIn = -1f;
             ShowHint();
@@ -105,7 +136,6 @@ namespace RunicRealm
             isOpen = true;
             Time.timeScale = 0f; // mobs, projectiles and timers stand still; UI keeps working
             panel.SetActive(true);
-            return true;
         }
 
         private void Update()
@@ -132,7 +162,7 @@ namespace RunicRealm
             float minLength = balance != null ? balance.runeDrawMinLength : 120f;
             if (RuneSymbolMatcher.Length(pad.Strokes) < minLength)
             {
-                message.text = "Слишком маленький рисунок: начерти руну крупнее";
+                message.text = Loc.T("The drawing is too small: draw the rune bigger", "Слишком маленький рисунок: начерти руну крупнее");
                 message.color = UiKit.TextMuted;
                 return;
             }
@@ -149,31 +179,53 @@ namespace RunicRealm
                 chosen = offered[best];
                 pad.SetInkColor(Color.Lerp(chosen.color, Color.white, 0.25f));
                 for (int i = 0; i < offered.Count; i++) Highlight(cards[i], i == best);
-                message.text = $"Руна начерчена: {chosen.displayName}";
+                message.text = Loc.T($"Rune carved: {chosen.Title}", $"Руна начерчена: {chosen.Title}");
                 message.color = Color.Lerp(chosen.color, Color.white, 0.3f);
                 closeIn = SuccessSeconds;
+            }
+            else if (onAltar != null)
+            {
+                pad.SetInkColor(FailColor);
+                message.text = Loc.T($"The altar broke\n<size=24>A new one appears in {altarRespawn:0} s, you keep your runes</size>", $"Алтарь сломался\n<size=24>Новый появится через {altarRespawn:0} с, руны остались у тебя</size>");
+                message.color = FailColor;
+                closeIn = FailSeconds;
             }
             else
             {
                 float bonus = balance != null ? balance.failedDrawXpBonus : 0.5f;
                 float seconds = balance != null ? balance.failedDrawXpSeconds : 15f;
                 if (charmExperience != null) charmExperience.Boost(bonus, seconds);
-                pad.SetInkColor(new Color(1f, 0.35f, 0.32f));
-                message.text = $"Руна не удалась\n<size=24>+{bonus * 100f:0}% к опыту чар на {seconds:0} с</size>";
-                message.color = new Color(1f, 0.45f, 0.4f);
+                pad.SetInkColor(FailColor);
+                message.text = Loc.T($"The rune failed\n<size=24>+{bonus * 100f:0}% charm XP for {seconds:0} s</size>", $"Руна не удалась\n<size=24>+{bonus * 100f:0}% к опыту чар на {seconds:0} с</size>");
+                message.color = FailColor;
                 closeIn = FailSeconds;
             }
         }
 
         private void Close()
         {
-            if (chosen != null)
+            System.Action<UltraRuneData> altar = onAltar;
+            RuneData drawn = chosen;
+            Hide();
+
+            if (altar != null) altar(drawn as UltraRuneData);
+            else if (drawn != null)
             {
-                runes.AddOrLevelUp(chosen);
-                Debug.Log($"[RuneChoiceScreen] Chosen: {chosen.displayName} → level {runes.GetLevel(chosen)}");
+                runes.AddOrLevelUp(drawn);
+                Debug.Log($"[RuneChoiceScreen] Chosen: {drawn.Title} → level {runes.GetLevel(drawn)}");
             }
             else Debug.Log("[RuneChoiceScreen] The rune failed: charm XP boosted");
+        }
 
+        /// <summary>Leaves the altar without drawing: nothing is spent, it stays where it is.</summary>
+        private void Leave()
+        {
+            if (isOpen && onAltar != null && closeIn < 0f) Hide();
+        }
+
+        private void Hide()
+        {
+            onAltar = null;
             chosen = null;
             closeIn = -1f;
             isOpen = false;
@@ -183,15 +235,17 @@ namespace RunicRealm
 
         private void ShowHint()
         {
-            message.text = offered.Count > 1
-                ? "Начерти на камне одну из рун и нажми «Начертить»"
-                : "Начерти руну на камне и нажми «Начертить»";
+            message.text = onAltar != null
+                ? Loc.T("Draw the symbol of an ultra rune: you have one try\n<size=24>The runes of the recipe will merge into it and disappear</size>", "Начерти символ ультраруны: попытка одна\n<size=24>Руны из рецепта сольются в неё и исчезнут</size>")
+                : offered.Count > 1
+                ? Loc.T("Draw one of the runes on the stone and press Carve", "Начерти на камне одну из рун и нажми «Начертить»")
+                : Loc.T("Draw the rune on the stone and press Carve", "Начерти руну на камне и нажми «Начертить»");
             message.color = UiKit.TextMuted;
             SetButtons(true);
             foreach (Card card in cards) Highlight(card, false);
         }
 
-        private void SetButtons(bool on) => clearButton.interactable = carveButton.interactable = on;
+        private void SetButtons(bool on) => clearButton.interactable = carveButton.interactable = leaveButton.interactable = on;
 
         // ---------- UI ----------
 
@@ -206,14 +260,13 @@ namespace RunicRealm
         {
             Transform root = panel.transform;
             UiKit.Clear(root); // the scene may still hold the old cards of the click-to-choose screen
-            if (panel.TryGetComponent(out Image dim)) dim.color = new Color(0.02f, 0.02f, 0.05f, 0.82f);
+            if (panel.TryGetComponent(out Image dim)) dim.color = UiKit.Dim;
 
-            // The stone: a dark octagon with a carved rim and a faint inner line
+            // The stone: chipped edges, a flat faceted face and a faint line carved around the place for drawing
             RectTransform table = UiKit.Place(UiKit.Group("Rune Table", root), UiKit.Center, 0f, StoneY, StoneSize, StoneSize);
-            UiKit.Stretch(UiKit.Image("Glow", table, UiKit.Glow, new Color(UiKit.Accent.r, UiKit.Accent.g, UiKit.Accent.b, 0.18f)), -StoneSize * 0.25f);
-            UiKit.Stretch(UiKit.Image("Stone", table, UiKit.Octagon, new Color(0.2f, 0.2f, 0.26f)));
-            UiKit.Stretch(UiKit.Image("Rim", table, UiKit.OctagonOutline, new Color(UiKit.Accent.r, UiKit.Accent.g, UiKit.Accent.b, 0.8f)));
-            UiKit.Stretch(UiKit.Image("Inner Rim", table, UiKit.OctagonOutline, new Color(1f, 1f, 1f, 0.08f)), StoneSize * 0.08f);
+            UiKit.Stretch(UiKit.Image("Glow", table, UiKit.Glow, VfxSprites.WithAlpha(UiKit.Gem, 0.4f)), -StoneSize * 0.25f);
+            UiKit.Stretch(UiKit.Image("Stone", table, UiKit.Stone, new Color(0.24f, 0.19f, 0.34f)));
+            UiKit.Stretch(UiKit.Image("Inner Rim", table, UiKit.OctagonOutline, new Color(0f, 0f, 0f, 0.35f)), StoneSize * 0.07f);
             Image surface = UiKit.Stretch(UiKit.Image("Surface", table, null, Color.clear, raycast: true), StoneSize * 0.1f);
             pad = surface.gameObject.AddComponent<RuneDrawPad>();
             pad.Changed += () =>
@@ -223,10 +276,12 @@ namespace RunicRealm
 
             for (int i = 0; i < cards.Length; i++) cards[i] = BuildCard(root, i);
 
-            clearButton = UiKit.Place(UiKit.Button("Clear Button", root, "Стереть", 26, UiKit.PanelLight, () => pad.Clear()),
+            clearButton = UiKit.Place(UiKit.Button("Clear Button", root, Loc.T("Clear", "Стереть"), 26, UiKit.PanelLight, () => pad.Clear()),
                 UiKit.Center, -125f, StoneY - StoneSize / 2f - 55f, 220f, 62f);
-            carveButton = UiKit.Place(UiKit.Button("Carve Button", root, "Начертить", 26, new Color(0.33f, 0.24f, 0.55f), Carve),
+            carveButton = UiKit.Place(UiKit.Button("Carve Button", root, Loc.T("Carve", "Начертить"), 26, UiKit.Primary, Carve),
                 UiKit.Center, 125f, StoneY - StoneSize / 2f - 55f, 220f, 62f);
+            leaveButton = UiKit.Place(UiKit.Button("Leave Button", root, Loc.T("Leave", "Уйти"), 26, UiKit.PanelLight, Leave),
+                UiKit.Center, 375f, StoneY - StoneSize / 2f - 55f, 220f, 62f);
             message = UiKit.Place(UiKit.Label("Message", root, "", 28, UiKit.TextMuted, TextAnchor.UpperCenter, bold: true),
                 UiKit.Center, 0f, StoneY - StoneSize / 2f - 150f, 1100f, 90f);
         }
@@ -252,24 +307,45 @@ namespace RunicRealm
 
         private static void Fill(Card card, RuneData rune, int currentLevel)
         {
-            Color color = rune.color;
-            card.back.color = Color.Lerp(UiKit.Panel, color, 0.1f);
-            card.name.text = rune.displayName;
-            card.level.text = currentLevel <= 0 ? $"Новая руна · {RuneTexts.Of(rune.build)}" : $"Уровень {currentLevel} → {currentLevel + 1} · {RuneTexts.Of(rune.build)}";
-            card.level.color = Color.Lerp(color, Color.white, 0.35f);
-            string numbers = RuneTexts.Stats(rune, rune.GetLevel(currentLevel + 1));
-            card.description.text = $"{rune.description}\n<size=18><color={UiKit.Hex(UiKit.TextMuted)}>{numbers}</color></size>";
-
-            UiKit.Clear(card.badge);
-            UiKit.Stretch(UiKit.Medallion("Badge", card.badge, UiKit.Glyph(rune), color, card.badge.sizeDelta.x));
-            UiKit.Clear(card.pips);
+            string level = currentLevel <= 0 ? Loc.T("New rune", "Новая руна") : Loc.T($"Level {currentLevel} → {currentLevel + 1}", $"Уровень {currentLevel} → {currentLevel + 1}");
+            Fill(card, rune, level, rune.GetLevel(currentLevel + 1));
             for (int i = 0; i < rune.MaxLevel; i++)
             {
                 // Owned levels are filled, the one that is being offered is white
-                Color pip = i < currentLevel ? color : i == currentLevel ? Color.white : UiKit.Outline;
+                Color pip = i < currentLevel ? UiKit.Soft(rune.color) : i == currentLevel ? UiKit.TextMain : UiKit.PipEmpty;
                 UiKit.Place(UiKit.Image("Pip", card.pips, null, pip), UiKit.Left, i * 24f, 0f, 12f, 12f);
             }
-            card.outline.color = VfxSprites.WithAlpha(color, 0.75f);
+        }
+
+        /// <summary>An ultra rune shows the runes it is made of instead of the levels.</summary>
+        private static void Fill(Card card, UltraRuneData ultra)
+        {
+            const float size = 34f, step = 44f;
+            Fill(card, ultra, Loc.T("Ultra Rune", "Ультраруна"), ultra.GetLevel(1));
+            for (int i = 0; i < ultra.recipe.Count; i++)
+            {
+                RuneData rune = ultra.recipe[i].rune;
+                UiKit.Place(UiKit.Medallion(rune.name, card.pips, UiKit.Glyph(rune), rune.color, size), UiKit.Left, i * step, 0f, size, size);
+            }
+            UiKit.Place(UiKit.Label("Cost", card.pips, Loc.T("will disappear", "исчезнут"), 18, UiKit.TextMuted, TextAnchor.MiddleLeft),
+                UiKit.Left, ultra.recipe.Count * step + 4f, 0f, 160f, 24f);
+        }
+
+        /// <summary>What all cards have; card.pips is left empty.</summary>
+        private static void Fill(Card card, RuneData rune, string level, RuneLevelStats stats)
+        {
+            Color color = UiKit.Soft(rune.color);
+            card.back.color = Color.Lerp(UiKit.Panel, color, 0.1f);
+            card.name.text = rune.Title;
+            card.level.text = $"{level} · {RuneTexts.Of(rune.build)}";
+            card.level.color = Color.Lerp(color, Color.white, 0.2f);
+            string numbers = RuneTexts.Stats(rune, stats);
+            card.description.text = $"{rune.Summary}\n<size=18><color={UiKit.Hex(UiKit.TextMuted)}>{numbers}</color></size>";
+
+            UiKit.Clear(card.badge);
+            UiKit.Stretch(UiKit.Medallion("Badge", card.badge, UiKit.Glyph(rune), rune.color, card.badge.sizeDelta.x));
+            UiKit.Clear(card.pips);
+            card.outline.color = Color.Lerp(UiKit.Outline, color, 0.35f);
             card.outline.rectTransform.localScale = Vector3.one;
         }
 
@@ -282,8 +358,6 @@ namespace RunicRealm
             if (group == null) group = card.root.gameObject.AddComponent<CanvasGroup>();
             group.alpha = anyChosen && !on ? 0.35f : 1f;
             card.root.localScale = on ? Vector3.one * 1.06f : Vector3.one;
-            Color rim = card.outline.color;
-            card.outline.color = new Color(rim.r, rim.g, rim.b, on ? 1f : 0.75f);
         }
     }
 }

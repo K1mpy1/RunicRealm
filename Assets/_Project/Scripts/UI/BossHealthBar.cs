@@ -24,11 +24,11 @@ namespace RunicRealm
 
         private void Awake()
         {
-            Image bar = HudRoot.Bar("Boss Bar", HudRoot.Get(transform), fillColor, out fill);
+            Image bar = HudRoot.Bar("Boss Bar", HudRoot.Get(transform), UiKit.Soft(fillColor), out fill);
             UiKit.Place(bar, UiKit.Top, 0f, -DistanceFromTop, Width, Height);
             root = bar.gameObject;
 
-            nameText = HudRoot.Label("Name", root.transform, 26, new Color(1f, 0.82f, 0.78f), TextAnchor.MiddleCenter, bold: true);
+            nameText = HudRoot.Label("Name", root.transform, 26, new Color(0.86f, 0.7f, 0.65f), TextAnchor.MiddleCenter, bold: true);
             UiKit.Place(nameText, UiKit.Top, 0f, 38f, Width, 34f);
             root.SetActive(false);
         }
@@ -50,7 +50,7 @@ namespace RunicRealm
         private void SetBoss(Mob boss)
         {
             shownBoss = boss;
-            nameText.text = boss.Data.displayName;
+            nameText.text = boss.Data.Title;
             foreach (GameObject mark in phaseMarks) Destroy(mark);
             phaseMarks.Clear();
 

@@ -11,7 +11,7 @@ namespace RunicRealm
         private float readyIn;
         private bool wasHit;
 
-        public override string CooldownLabel => "не чаще раза в";
+        public override string CooldownLabel => Loc.T("at most every", "не чаще раза в");
 
         protected override void OnOwnerChanged(GameObject previous, GameObject current)
         {

@@ -18,6 +18,10 @@ namespace RunicRealm
         [Tooltip("Short description of the floor for the preparation screen")]
         [TextArea] public string description;
 
+        /// <summary>Name in the language of the game (displayName is the text of the asset itself).</summary>
+        public string Title => Loc.Title("Floor", this, displayName);
+        public string Summary => Loc.Summary("Floor", this, description);
+
         [Header("Arena")]
         [Tooltip("Size of the playable area inside the barriers, in units")]
         public Vector2 arenaSize = new Vector2(100f, 100f);

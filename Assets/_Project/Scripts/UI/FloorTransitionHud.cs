@@ -71,7 +71,7 @@ namespace RunicRealm
 
         private void BuildLimit(RectTransform root)
         {
-            limitGroup = UiKit.Place(UiKit.Group("Transitions", root), UiKit.Top, 0f, -86f, 400f, 26f);
+            limitGroup = UiKit.Place(UiKit.Group("Transitions", root), UiKit.Top, 0f, -92f, 400f, 26f);
             limitText = HudRoot.Label("Text", limitGroup, 20, MirrorColor, TextAnchor.MiddleCenter, bold: true);
 
             int count = balance != null ? balance.maxTransitionsWithoutWave : 0;
@@ -89,7 +89,7 @@ namespace RunicRealm
         {
             Image box = UiKit.PanelBox("Message", root, VfxSprites.WithAlpha(UiKit.Background, 0.85f), UiKit.Outline);
             toastBox = box.rectTransform;
-            UiKit.Place(box, UiKit.Bottom, 0f, 130f, 400f, 58f);
+            UiKit.Place(box, UiKit.Bottom, 0f, 156f, 400f, 58f);
             toastText = UiKit.Stretch(UiKit.Label("Text", box.transform, "", 26, UiKit.TextMain));
             toastText.horizontalOverflow = HorizontalWrapMode.Overflow;
             toastGroup = AddGroup(box.gameObject);
@@ -100,7 +100,7 @@ namespace RunicRealm
             RectTransform preview = UiKit.Stretch(UiKit.Group("Mirror Preview", root));
             preview.SetAsFirstSibling(); // the haze lies under the rest of the HUD
             previewGroup = AddGroup(preview.gameObject);
-            UiKit.Stretch(UiKit.Image("Haze", preview, null, hazeColor));
+            UiKit.Stretch(UiKit.Image("Haze", preview, null, hazeColor)).material = VfxMaterials.Haze;
 
             floorList = UiKit.Place(UiKit.Group("Floors", preview), new Vector2(1f, 0.5f), -56f, 0f, RowWidth, 0f);
         }
@@ -125,10 +125,10 @@ namespace RunicRealm
                 UiKit.Place(back, UiKit.Center, 0f, (i - (floors.Count - 1) / 2f) * step, RowWidth, RowHeight);
 
                 CharacterData character = floors[i].Character.Data;
-                Image portrait = UiKit.Image("Portrait", back.transform, UiKit.Octagon, character != null ? character.color : color);
+                Image portrait = UiKit.Image("Portrait", back.transform, UiKit.Octagon, Color.white);
                 UiKit.Place(portrait, UiKit.Left, 16f, 0f, 50f, 50f);
-                if (character != null)
-                    UiKit.Place(UiKit.Image("Glyph", portrait.transform, UiKit.Glyph(character), UiKit.GlyphDark), UiKit.Center, 0f, 0f, 30f, 30f);
+                Image glyph = UiKit.Place(UiKit.Image("Glyph", portrait.transform, null, UiKit.GlyphDark), UiKit.Center, 0f, 0f, 30f, 30f);
+                UiKit.Portrait(portrait, glyph, character);
 
                 Text label = UiKit.Label("Name", back.transform, "", 24, UiKit.TextMain, TextAnchor.MiddleLeft, bold: true);
                 UiKit.Place(label, UiKit.Left, 82f, 0f, RowWidth - 94f, RowHeight);
@@ -153,16 +153,16 @@ namespace RunicRealm
             }
 
             Text hint = HudRoot.Label("Hint", floorList, 22, UiKit.TextMain, TextAnchor.MiddleCenter);
-            hint.text = "E — следующий этаж";
+            hint.text = Loc.T("E — next floor", "E — следующий этаж");
             UiKit.Place(hint, UiKit.Center, 0f, -(floors.Count + 1) / 2f * step + 12f, RowWidth, 34f);
         }
 
         // ---------- Messages ----------
 
-        private void OnTransitionDenied() => ShowToast("Нет переходов: пройдите волну", 2.5f);
+        private void OnTransitionDenied() => ShowToast(Loc.T("No travels left: complete a wave", "Нет переходов: пройдите волну"), 2.5f);
 
         private void OnArtifactCollected(PlayerController player, ArtifactRoll artifact) =>
-            ShowToast($"{artifact.data.displayName}: {artifact.Bonus}", toastSeconds);
+            ShowToast($"{artifact.data.Title}: {artifact.Bonus}", toastSeconds);
 
         private void ShowToast(string message, float seconds)
         {
@@ -180,12 +180,12 @@ namespace RunicRealm
             if (floorManager.MirrorSpawned && !sawMirrorSpawn)
             {
                 sawMirrorSpawn = true;
-                ShowToast("Появилось зеркало! Найдите его", toastSeconds);
+                ShowToast(Loc.T("A mirror has appeared! Find it", "Появилось зеркало! Найдите его"), toastSeconds);
             }
             if (floorManager.TravelUnlocked && !sawUnlock)
             {
                 sawUnlock = true;
-                ShowToast("Зеркало получено! E — переход между этажами", toastSeconds);
+                ShowToast(Loc.T("You got the mirror! E — travel between floors", "Зеркало получено! E — переход между этажами"), toastSeconds);
             }
             if (toastLeft > 0f) toastLeft -= Time.unscaledDeltaTime;
 
@@ -205,7 +205,7 @@ namespace RunicRealm
             if (!show) return;
 
             bool free = floorManager.FreeTravel;
-            limitText.text = free ? "E · свободный переход" : "E";
+            limitText.text = free ? Loc.T("E · free travel", "E · свободный переход") : "E";
             float textX = free ? 0f : -dots.Count * (DotSize + DotGap) / 2f;
             UiKit.Place(limitText, UiKit.Center, textX, 0f, 30f, 26f);
             for (int i = 0; i < dots.Count; i++)
@@ -227,8 +227,8 @@ namespace RunicRealm
                 row.outline.color = chosen ? color : UiKit.Outline;
                 row.label.color = chosen ? UiKit.TextMain : UiKit.TextMuted;
                 row.label.text = row.floor == floorManager.ActiveFloor
-                    ? $"{row.floor.Data.displayName}\n<size=18>{(chosen ? "остаться здесь" : "вы здесь")}</size>"
-                    : row.floor.Data.displayName;
+                    ? $"{row.floor.Data.Title}\n<size=18>{(chosen ? Loc.T("stay here", "остаться здесь") : Loc.T("you are here", "вы здесь"))}</size>"
+                    : row.floor.Data.Title;
                 row.timer.enabled = chosen;
                 if (chosen) row.timer.rectTransform.anchorMax = new Vector2(floorManager.TimerFraction, 0f);
             }

@@ -12,7 +12,7 @@ namespace RunicRealm
         [Tooltip("The bolt drawn between two mobs")]
         [SerializeField] private LightningVisual visualPrefab;
 
-        public override string CountLabel => "целей в цепи";
+        public override string CountLabel => Loc.T("targets in the chain", "целей в цепи");
 
         protected override bool TryActivate()
         {

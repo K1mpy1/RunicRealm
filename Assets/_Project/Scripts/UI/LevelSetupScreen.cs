@@ -187,7 +187,7 @@ namespace RunicRealm
 
             bool complete = IsComplete();
             startButton.interactable = complete;
-            statusText.text = complete ? "" : "Поставь персонажа на каждый этаж";
+            statusText.text = complete ? "" : Loc.T("Put a character on every floor", "Поставь персонажа на каждый этаж");
         }
 
         private void RefreshTile(Tile tile)
@@ -212,12 +212,11 @@ namespace RunicRealm
             card.outline.color = active ? floorColor : UiKit.Outline;
             card.back.color = active ? Color.Lerp(UiKit.Panel, floorColor, 0.1f) : UiKit.Panel;
 
-            card.portrait.color = character != null ? character.color : UiKit.Outline;
+            UiKit.Portrait(card.portrait, card.glyph, character);
             card.rim.color = RimColor(character, (int)tier);
-            card.glyph.sprite = character != null ? UiKit.Glyph(character) : UiKit.Glyph("lock");
-            card.characterName.text = character != null ? character.displayName : "— нет —";
+            card.characterName.text = character != null ? character.Title : Loc.T("— none —", "— нет —");
             bool buffed = character != null && character.ClassBuffActiveOn(tier);
-            card.buffText.text = character == null ? "" : buffed ? "Баф класса действует" : "Без бафа класса";
+            card.buffText.text = character == null ? "" : buffed ? Loc.T("Class buff is active", "Баф класса действует") : Loc.T("No class buff", "Без бафа класса");
             card.buffText.color = buffed ? UiKit.Accent : UiKit.TextMuted;
             ShowRunes(card.runes, character);
             card.artifacts.Show(priority, balance.ArtifactChances(card.floor.bonusArtifactType, priority));
@@ -254,9 +253,9 @@ namespace RunicRealm
         {
             UiBackdrop.Create(transform, 1300f, 0.1f);
 
-            UiKit.Place(UiKit.Button("Back", transform, "Меню", 28, UiKit.PanelLight, () => SceneManager.LoadScene(menuSceneName), "left"),
+            UiKit.Place(UiKit.Button("Back", transform, Loc.T("Menu", "Меню"), 28, UiKit.PanelLight, () => SceneManager.LoadScene(menuSceneName), "left"),
                 UiKit.TopLeft, 69f, -26f, 210f, 60f);
-            UiKit.Place(UiKit.Label("Title", transform, "Выбери этаж и героя", 44, UiKit.TextMain, TextAnchor.MiddleCenter, bold: true),
+            UiKit.Place(UiKit.Label("Title", transform, Loc.T("Choose a Floor and a Hero", "Выбери этаж и героя"), 44, UiKit.TextMain, TextAnchor.MiddleCenter, bold: true),
                 UiKit.Top, 0f, -20f, 1100f, 70f);
 
             BuildTiles();
@@ -267,10 +266,10 @@ namespace RunicRealm
                 if (byTier[tier] != null) cards.Add(CreateCard(byTier[tier], (tier - 1) * (RowWidth - CardWidth) / 2f));
             }
 
-            startButton = UiKit.Button("Start Button", transform, "Начать уровень", 38, UiKit.Primary, StartLevel, "play");
+            startButton = UiKit.Button("Start Button", transform, Loc.T("Start Level", "Начать уровень"), 38, UiKit.Primary, StartLevel, "play");
             UiKit.Place(startButton, UiKit.Bottom, 0f, 44f, 520f, 86f);
 
-            statusText = UiKit.Label("Status", transform, "", 26, new Color(1f, 0.6f, 0.5f), TextAnchor.MiddleLeft);
+            statusText = UiKit.Label("Status", transform, "", 26, UiKit.Bad, TextAnchor.MiddleLeft);
             UiKit.Place(statusText, UiKit.Bottom, 580f, 57f, 560f, 60f);
 
             popup = UiPopup.Create(transform); // last: above everything
@@ -299,11 +298,11 @@ namespace RunicRealm
             button.interactable = open;
             Transform p = button.transform;
 
-            Image portrait = UiKit.Image("Portrait", p, UiKit.Octagon, open ? character.color : UiKit.Outline);
+            Image portrait = UiKit.Image("Portrait", p, UiKit.Octagon, Color.white);
             UiKit.Place(portrait, UiKit.Top, 0f, -18f, 88f, 88f);
-            UiKit.Place(UiKit.Image("Glyph", portrait.transform, open ? UiKit.Glyph(character) : UiKit.Glyph("lock"), UiKit.GlyphDark),
-                UiKit.Center, 0f, 0f, 50f, 50f);
-            UiKit.Place(UiKit.Label("Name", p, open ? character.displayName : "???", 22, UiKit.TextMain, bold: true), UiKit.Top, 0f, -116f, width - 12f, 34f);
+            Image glyph = UiKit.Place(UiKit.Image("Glyph", portrait.transform, null, UiKit.GlyphDark), UiKit.Center, 0f, 0f, 50f, 50f);
+            UiKit.Portrait(portrait, glyph, open ? character : null);
+            UiKit.Place(UiKit.Label("Name", p, open ? character.Title : "???", 22, UiKit.TextMain, bold: true), UiKit.Top, 0f, -116f, width - 12f, 34f);
             if (!open) return;
 
             UiKit.Place(UiKit.Button("Info Button", p, null, 22, UiKit.PanelLight, () => ShowCharacter(character), "info"),
@@ -333,7 +332,7 @@ namespace RunicRealm
             select.onClick.AddListener(() => SelectFloor(tier));
 
             // Floor: name and the button with its details
-            UiKit.Place(UiKit.Label("Floor Name", p, floor.displayName, 30, UiKit.Of(floor.tier), TextAnchor.MiddleCenter, bold: true),
+            UiKit.Place(UiKit.Label("Floor Name", p, floor.Title, 30, UiKit.Of(floor.tier), TextAnchor.MiddleCenter, bold: true),
                 UiKit.Top, 0f, -14f, CardWidth - 160f, 46f);
             UiKit.Place(UiKit.Button("Floor Info", p, null, 24, UiKit.PanelLight, () => ShowFloor(floor), "info"),
                 UiKit.TopRight, -18f, -16f, 42f, 42f);
@@ -357,7 +356,7 @@ namespace RunicRealm
         private void ShowFloor(FloorData floor)
         {
             ArtifactType priority = PriorityOf(assigned[(int)floor.tier]);
-            popup.Show(floor.displayName, UiKit.Of(floor.tier),
+            popup.Show(floor.Title, UiKit.Of(floor.tier),
                 flow => InfoPages.Floor(flow, floor, balance.ArtifactChances(floor.bonusArtifactType, priority), priority));
         }
 
@@ -365,7 +364,7 @@ namespace RunicRealm
         {
             if (character == null) return;
             int tier = TierOf(character);
-            popup.Show(character.displayName, character.color,
+            popup.Show(character.Title, character.color,
                 flow => InfoPages.Character(flow, character, tier >= 0 ? (FloorTier?)tier : null));
         }
     }

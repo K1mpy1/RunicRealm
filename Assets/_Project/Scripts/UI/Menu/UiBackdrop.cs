@@ -5,23 +5,25 @@ using UnityEngine.UI;
 namespace RunicRealm
 {
     /// <summary>
-    /// Animated menu background: dark color, two soft glows, a slowly turning rune circle and runes drifting up.
-    /// Purely decorative. Create it first, so everything else is drawn above it.
+    /// Animated menu background: a violet night with twinkling pixel stars, a big slowly turning magic circle
+    /// with runes, and a few runes drifting up. Purely decorative. Create it first, so everything else is drawn above it.
     /// </summary>
     public class UiBackdrop : MonoBehaviour
     {
-        private const int DriftingRunes = 16;
+        private const int Stars = 70;
+        private const int DriftingRunes = 7;
         private const int CircleRunes = 12;
         private const int RuneKinds = 6; // glyphs "rune0".."rune5" in UiKit
 
-        private class Drifter
+        private class Twinkle
         {
             public RectTransform rect;
             public Image image;
-            public float speed, sway, phase, alpha;
+            public Color color;
+            public float speed, phase, alpha, rise;
         }
 
-        private readonly List<Drifter> drifters = new List<Drifter>();
+        private readonly List<Twinkle> twinkles = new List<Twinkle>();
         private RectTransform circle;
 
         public static UiBackdrop Create(Transform parent, float circleSize, float circleAlpha)
@@ -34,56 +36,58 @@ namespace RunicRealm
 
         private void Build(float size, float alpha)
         {
-            UiKit.Place(UiKit.Image("Glow Violet", transform, UiKit.Glow, new Color(0.45f, 0.3f, 0.9f, 0.3f)), UiKit.Center, -500f, 250f, 1900f, 1500f);
-            UiKit.Place(UiKit.Image("Glow Gold", transform, UiKit.Glow, new Color(0.9f, 0.6f, 0.25f, 0.16f)), UiKit.Center, 600f, -350f, 1700f, 1300f);
+            UiKit.Place(UiKit.Image("Glow Violet", transform, UiKit.Glow, new Color(0.34f, 0.16f, 0.75f, 0.5f)), UiKit.Center, 0f, 120f, 2300f, 1700f);
+            UiKit.Place(UiKit.Image("Glow Blue", transform, UiKit.Glow, new Color(0.05f, 0.4f, 0.6f, 0.3f)), UiKit.Center, 0f, -620f, 2600f, 900f);
 
-            Color line = UiKit.Accent;
+            for (int i = 0; i < Stars; i++)
+            {
+                float side = Random.value < 0.8f ? 3f : 6f;
+                Color color = Random.value < 0.25f ? UiKit.Accent : Color.Lerp(Color.white, UiKit.Gem, Random.value * 0.6f);
+                Add(UiKit.Image("Star", transform, null, color), side, Random.Range(0.8f, 2.5f), Random.Range(0.35f, 0.95f), 0f);
+            }
+
+            Color line = Color.Lerp(UiKit.Gem, Color.white, 0.25f);
             line.a = alpha;
             circle = UiKit.Place(UiKit.Group("Rune Circle", transform), UiKit.Center, 0f, 0f, size, size);
-            UiKit.Stretch(UiKit.Image("Outer", circle, UiKit.RingThin, line));
-            UiKit.Stretch(UiKit.Image("Inner", circle, UiKit.RingThin, line), size * 0.07f);
+            UiKit.Stretch(UiKit.Image("Lines", circle, UiKit.MagicCircle, line));
             for (int i = 0; i < CircleRunes; i++)
             {
                 float angle = i * 360f / CircleRunes;
                 Image rune = UiKit.Image("Rune", circle, UiKit.Glyph("rune" + i % RuneKinds), line);
-                Vector2 at = Quaternion.Euler(0f, 0f, angle) * Vector2.up * (size * 0.451f);
-                UiKit.Place(rune, UiKit.Center, at.x, at.y, size * 0.042f, size * 0.042f);
+                Vector2 at = Quaternion.Euler(0f, 0f, angle) * Vector2.up * (size * 0.4525f);
+                UiKit.Place(rune, UiKit.Center, at.x, at.y, size * 0.045f, size * 0.045f);
                 rune.transform.localRotation = Quaternion.Euler(0f, 0f, angle);
             }
 
             for (int i = 0; i < DriftingRunes; i++)
+                Add(UiKit.Image("Drifting Rune", transform, UiKit.Glyph("rune" + i % RuneKinds), UiKit.Gem),
+                    Random.Range(30f, 60f), 1f, Random.Range(0.1f, 0.25f), Random.Range(8f, 22f));
+
+            UiKit.Stretch(UiKit.Image("Vignette", transform, UiKit.Vignette, new Color(0f, 0f, 0f, 0.55f)));
+        }
+
+        private void Add(Image image, float size, float speed, float alpha, float rise)
+        {
+            UiKit.Place(image, UiKit.Center, Random.Range(-940f, 940f), Random.Range(-560f, 560f), size, size);
+            twinkles.Add(new Twinkle
             {
-                float runeSize = Random.Range(28f, 64f);
-                Image image = UiKit.Image("Drifting Rune", transform, UiKit.Glyph("rune" + i % RuneKinds), UiKit.Accent);
-                UiKit.Place(image, UiKit.Center, Random.Range(-940f, 940f), Random.Range(-560f, 560f), runeSize, runeSize);
-                drifters.Add(new Drifter
-                {
-                    image = image,
-                    rect = image.rectTransform,
-                    speed = Random.Range(8f, 24f),
-                    sway = Random.Range(10f, 40f),
-                    phase = Random.value * 10f,
-                    alpha = Random.Range(0.04f, 0.13f),
-                });
-            }
+                image = image, rect = image.rectTransform, color = image.color,
+                speed = speed, phase = Random.value * 10f, alpha = alpha, rise = rise,
+            });
         }
 
         private void Update()
         {
-            float delta = Time.unscaledDeltaTime;
-            circle.Rotate(0f, 0f, -3f * delta);
-
-            foreach (Drifter drifter in drifters)
+            circle.Rotate(0f, 0f, -3f * Time.unscaledDeltaTime);
+            foreach (Twinkle twinkle in twinkles)
             {
-                Vector2 position = drifter.rect.anchoredPosition;
-                position.y += drifter.speed * delta;
-                position.x += Mathf.Sin(Time.unscaledTime * 0.4f + drifter.phase) * drifter.sway * delta;
-                if (position.y > 600f) position = new Vector2(Random.Range(-940f, 940f), -600f);
-                drifter.rect.anchoredPosition = position;
+                float wave = 0.6f + 0.4f * Mathf.Sin(Time.unscaledTime * twinkle.speed + twinkle.phase);
+                twinkle.image.color = VfxSprites.WithAlpha(twinkle.color, twinkle.alpha * wave);
+                if (twinkle.rise <= 0f) continue;
 
-                Color color = UiKit.Accent;
-                color.a = drifter.alpha * (0.6f + 0.4f * Mathf.Sin(Time.unscaledTime + drifter.phase));
-                drifter.image.color = color;
+                Vector2 position = twinkle.rect.anchoredPosition + Vector2.up * (twinkle.rise * Time.unscaledDeltaTime);
+                if (position.y > 600f) position = new Vector2(Random.Range(-940f, 940f), -600f);
+                twinkle.rect.anchoredPosition = position;
             }
         }
     }

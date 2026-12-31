@@ -51,7 +51,7 @@ namespace RunicRealm
             const float badge = 58f, indent = badge + 24f;
             UiKit.Place(UiKit.Medallion("Badge", content, glyph, color, badge), UiKit.TopLeft, 4f, -y - 4f, badge, badge);
             Text label = UiKit.Label("Entry", content,
-                $"<size=28>{title}</size>  <size=20><color={UiKit.Hex(Color.Lerp(color, Color.white, 0.3f))}>{note}</color></size>\n<size=22>{text}</size>",
+                $"<size=28>{title}</size>  <size=20><color={UiKit.Hex(Color.Lerp(UiKit.Soft(color), Color.white, 0.25f))}>{note}</color></size>\n<size=22>{text}</size>",
                 26, UiKit.TextMain, TextAnchor.UpperLeft);
             UiKit.Place(label, UiKit.TopLeft, indent, -y, width - indent, 40f); // the width must be set before measuring
             float height = Mathf.Max(badge + 8f, label.preferredHeight);

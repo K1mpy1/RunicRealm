@@ -9,7 +9,7 @@ namespace RunicRealm
     /// </summary>
     public abstract class AuraRune : RuneBehaviour
     {
-        public override string CooldownLabel => "удар раз в";
+        public override string CooldownLabel => Loc.T("hits every", "удар раз в");
 
         private void Update()
         {

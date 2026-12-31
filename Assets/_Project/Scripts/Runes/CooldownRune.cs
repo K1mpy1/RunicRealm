@@ -17,7 +17,7 @@ namespace RunicRealm
         private float timer;
 
         private bool ChargesByRunning => runSpeedForFullCharge > 0f;
-        public override string CooldownLabel => ChargesByRunning ? "заряд от бега" : base.CooldownLabel;
+        public override string CooldownLabel => ChargesByRunning ? Loc.T("charged by running", "заряд от бега") : base.CooldownLabel;
 
         protected override void OnInit()
         {

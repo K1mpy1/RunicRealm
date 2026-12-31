@@ -27,7 +27,7 @@ namespace RunicRealm
         [Tooltip("Permanent stats the characters get for the victory")]
         [SerializeField] private LevelRewards levelRewards;
 
-        [Tooltip("Title of the panel (\"Поражение\" / \"Победа!\")")]
+        [Tooltip("Title of the panel (defeat or victory)")]
         [SerializeField] private Text titleText;
 
         [Tooltip("Optional: button that opens the preparation screen")]
@@ -40,9 +40,22 @@ namespace RunicRealm
 
         private void Awake()
         {
-            if (panel != null) panel.SetActive(false);
-            if (restartButton != null) restartButton.onClick.AddListener(Restart);
-            if (setupButton != null) setupButton.onClick.AddListener(OpenSetup);
+            if (panel != null)
+            {
+                if (panel.TryGetComponent(out Image dim)) dim.color = UiKit.Dim;
+                panel.SetActive(false);
+            }
+            if (titleText != null) titleText.font = UiKit.BoldFont;
+            if (restartButton != null)
+            {
+                UiKit.Restyle(restartButton, UiKit.Primary, Loc.T("Restart", "Заново"));
+                restartButton.onClick.AddListener(Restart);
+            }
+            if (setupButton != null)
+            {
+                UiKit.Restyle(setupButton, UiKit.PanelLight, Loc.T("Preparation", "Подготовка"));
+                setupButton.onClick.AddListener(OpenSetup);
+            }
         }
 
         private void OnEnable()
@@ -69,33 +82,33 @@ namespace RunicRealm
             foreach (Health player in players)
             {
                 if (player != null && player.IsDead && player.TryGetComponent(out PlayerController character) && character.Data != null)
-                    who = $"Погиб: {character.Data.displayName}";
+                    who = Loc.T($"Fallen: {character.Data.Title}", $"Погиб: {character.Data.Title}");
             }
-            Show("Поражение", who);
+            Show(Loc.T("Defeat", "Поражение"), who, UiKit.Bad);
         }
 
         private void OnLevelWon()
         {
             if (ended) return; // already lost in this very frame
-            Show("Победа!", $"Боссов убито: {levelProgress.BossesKilled} · Волн пройдено: {levelProgress.TotalWavesCompleted}");
+            Show(Loc.T("Victory!", "Победа!"), Loc.T($"Bosses killed: {levelProgress.BossesKilled} · Waves completed: {levelProgress.TotalWavesCompleted}", $"Боссов убито: {levelProgress.BossesKilled} · Волн пройдено: {levelProgress.TotalWavesCompleted}"), UiKit.Accent);
             if (levelRewards != null) ShowRewards();
         }
 
         /// <summary>Who got what, under the buttons.</summary>
         private void ShowRewards()
         {
-            var text = new StringBuilder("Постоянные бонусы из артефактов\n");
+            var text = new StringBuilder(Loc.T("Permanent bonuses from artifacts\n", "Постоянные бонусы из артефактов\n"));
             foreach (LevelRewards.Result result in levelRewards.Grant())
             {
-                string color = ColorUtility.ToHtmlStringRGB(result.character.color);
-                string repeat = result.completedBefore ? ", уровень уже пройден этим героем" : "";
-                text.Append($"\n<color=#{color}>{result.character.displayName}</color> " +
+                string color = ColorUtility.ToHtmlStringRGB(Color.Lerp(UiKit.Soft(result.character.color), Color.white, 0.2f));
+                string repeat = result.completedBefore ? Loc.T(", this hero has completed the level before", ", уровень уже пройден этим героем") : "";
+                text.Append($"\n<color=#{color}>{result.character.Title}</color> " +
                             $"({result.meltFraction * 100f:0.#}%{repeat}): ");
-                text.Append(result.gained.Count > 0 ? string.Join(", ", result.gained) : "артефактов не собрано");
+                text.Append(result.gained.Count > 0 ? string.Join(", ", result.gained) : Loc.T("no artifacts collected", "артефактов не собрано"));
                 text.Append('\n');
             }
 
-            var go = new GameObject("Rewards Text", typeof(RectTransform), typeof(Text));
+            var go = new GameObject("Rewards Text", typeof(RectTransform), typeof(PixelText));
             go.transform.SetParent(panel.transform, false);
             var rect = (RectTransform)go.transform;
             rect.pivot = new Vector2(0.5f, 1f);
@@ -103,7 +116,8 @@ namespace RunicRealm
             rect.sizeDelta = new Vector2(1600f, 380f);
 
             var label = go.GetComponent<Text>();
-            label.font = titleText != null ? titleText.font : UiKit.Font;
+            label.font = UiKit.Font;
+            label.color = UiKit.TextMain;
             label.alignment = TextAnchor.UpperCenter;
             label.raycastTarget = false;
             label.resizeTextForBestFit = true; // long lists get a smaller font instead of running off the screen
@@ -112,7 +126,7 @@ namespace RunicRealm
             label.text = text.ToString();
         }
 
-        private void Show(string title, string details)
+        private void Show(string title, string details, Color color)
         {
             if (ended) return; // the first result counts: a dead hero's last bullets must not turn defeat into victory
             ended = true;
@@ -122,7 +136,8 @@ namespace RunicRealm
             {
                 titleText.verticalOverflow = VerticalWrapMode.Overflow;
                 titleText.lineSpacing = 0.8f; // keeps the details above the buttons
-                titleText.text = $"{title}\n<size=40>{details}</size>";
+                titleText.color = color;
+                titleText.text = $"{title}\n<size=40><color={UiKit.Hex(UiKit.TextMain)}>{details}</color></size>";
             }
             if (panel != null) panel.SetActive(true);
         }

@@ -81,7 +81,7 @@ namespace RunicRealm
                 Option option = options[i];
                 option.back.color = on ? Color.Lerp(UiKit.PanelLight, color, 0.45f) : UiKit.PanelLight;
                 option.outline.color = on ? color : UiKit.Outline;
-                option.glyph.color = on ? Color.white : color;
+                option.glyph.color = on ? UiKit.TextMain : color;
                 option.chance.color = on ? UiKit.TextMain : UiKit.TextMuted;
                 option.chance.text = $"{chances[(int)Types[i]] * 100f:0}%";
             }
@@ -98,7 +98,7 @@ namespace RunicRealm
         {
             ArtifactType shown = hovered >= 0 ? Types[hovered] : selected;
             Color color = Color.Lerp(UiKit.Of(shown), Color.white, 0.25f);
-            title.text = $"Артефакты: <color={UiKit.Hex(color)}>{StatNames.Of(shown)}</color>";
+            title.text = Loc.T($"Artifacts: <color={UiKit.Hex(color)}>{StatNames.Of(shown)}</color>", $"Артефакты: <color={UiKit.Hex(color)}>{StatNames.Of(shown)}</color>");
         }
     }
 }

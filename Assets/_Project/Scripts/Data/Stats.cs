@@ -171,18 +171,18 @@ namespace RunicRealm
             switch (stat)
             {
                 case StatType.MaxHealth: return "HP";
-                case StatType.HealthRegen: return "Реген HP";
-                case StatType.DamageResistance: return "Сопротивление";
-                case StatType.MoveSpeed: return "Скорость";
-                case StatType.DodgeChance: return "Уклонение";
-                case StatType.PickupRadius: return "Радиус сбора";
-                case StatType.Damage: return "Урон";
-                case StatType.Cooldown: return "КД";
-                case StatType.AreaRadius: return "Радиус";
-                case StatType.Range: return "Дальность";
-                case StatType.CharmXpGain: return "Опыт чар";
-                case StatType.Luck: return "Удача";
-                case StatType.ArtifactSpawnRate: return "Появление артефактов";
+                case StatType.HealthRegen: return Loc.T("HP Regen", "Реген HP");
+                case StatType.DamageResistance: return Loc.T("Resistance", "Сопротивление");
+                case StatType.MoveSpeed: return Loc.T("Speed", "Скорость");
+                case StatType.DodgeChance: return Loc.T("Dodge", "Уклонение");
+                case StatType.PickupRadius: return Loc.T("Pickup Radius", "Радиус сбора");
+                case StatType.Damage: return Loc.T("Damage", "Урон");
+                case StatType.Cooldown: return Loc.T("Cooldown", "КД");
+                case StatType.AreaRadius: return Loc.T("Radius", "Радиус");
+                case StatType.Range: return Loc.T("Range", "Дальность");
+                case StatType.CharmXpGain: return Loc.T("Charm XP", "Опыт чар");
+                case StatType.Luck: return Loc.T("Luck", "Удача");
+                case StatType.ArtifactSpawnRate: return Loc.T("Artifact Rate", "Появление артефактов");
                 default: return stat.ToString();
             }
         }
@@ -191,10 +191,10 @@ namespace RunicRealm
         {
             switch (type)
             {
-                case ArtifactType.Agility: return "Ловкость";
-                case ArtifactType.Survival: return "Выживаемость";
-                case ArtifactType.Magic: return "Магия";
-                case ArtifactType.Efficiency: return "Эффективность";
+                case ArtifactType.Agility: return Loc.T("Agility", "Ловкость");
+                case ArtifactType.Survival: return Loc.T("Survival", "Выживаемость");
+                case ArtifactType.Magic: return Loc.T("Magic", "Магия");
+                case ArtifactType.Efficiency: return Loc.T("Efficiency", "Эффективность");
                 default: return "—";
             }
         }
@@ -203,9 +203,9 @@ namespace RunicRealm
         {
             switch (rarity)
             {
-                case ArtifactRarity.Rare: return "редкий";
-                case ArtifactRarity.Epic: return "эпический";
-                default: return "обычный";
+                case ArtifactRarity.Rare: return Loc.T("rare", "редкий");
+                case ArtifactRarity.Epic: return Loc.T("epic", "эпический");
+                default: return Loc.T("common", "обычный");
             }
         }
 
@@ -213,9 +213,9 @@ namespace RunicRealm
         {
             switch (cls)
             {
-                case CharacterClass.Upper: return "Upper (Высокий этаж)";
-                case CharacterClass.Lower: return "Lower (Низкий этаж)";
-                default: return "General (любой этаж)";
+                case CharacterClass.Upper: return Loc.T("Upper (High Floor)", "Upper (Высокий этаж)");
+                case CharacterClass.Lower: return Loc.T("Lower (Low Floor)", "Lower (Низкий этаж)");
+                default: return Loc.T("General (any floor)", "General (любой этаж)");
             }
         }
 
@@ -223,9 +223,9 @@ namespace RunicRealm
         {
             switch (tier)
             {
-                case FloorTier.Low: return "Низкий";
-                case FloorTier.High: return "Высокий";
-                default: return "Средний";
+                case FloorTier.Low: return Loc.T("Low", "Низкий");
+                case FloorTier.High: return Loc.T("High", "Высокий");
+                default: return Loc.T("Middle", "Средний");
             }
         }
     }

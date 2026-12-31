@@ -18,7 +18,7 @@ namespace RunicRealm
         [Tooltip("How high above the target the bolt starts, in units (cosmetic)")]
         [SerializeField] private float skyHeight = 8f;
 
-        public override string CountLabel => "целей";
+        public override string CountLabel => Loc.T("targets", "целей");
 
         protected override bool TryActivate()
         {

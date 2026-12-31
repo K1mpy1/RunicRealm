@@ -27,8 +27,8 @@ namespace RunicRealm
         private readonly List<Spirit> spirits = new List<Spirit>();
         private float clock;
 
-        public override string CountLabel => "духов";
-        public override string CooldownLabel => "выстрел раз в";
+        public override string CountLabel => Loc.T("spirits", "духов");
+        public override string CooldownLabel => Loc.T("shoots every", "выстрел раз в");
 
         protected override void OnInit() => Rebuild();
         protected override void OnLevelChanged() => Rebuild();

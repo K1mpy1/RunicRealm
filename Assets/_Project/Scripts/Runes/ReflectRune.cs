@@ -14,7 +14,7 @@ namespace RunicRealm
         [Tooltip("What flies back instead of the stopped bullet")]
         [SerializeField] private Projectile projectilePrefab;
 
-        public override string CooldownLabel => "отражает пулю раз в";
+        public override string CooldownLabel => Loc.T("reflects a bullet every", "отражает пулю раз в");
 
         private SpriteRenderer disc;
         private float readyIn;

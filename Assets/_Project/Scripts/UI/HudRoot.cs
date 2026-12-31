@@ -45,11 +45,17 @@ namespace RunicRealm
             return text;
         }
 
-        /// <summary>A thin bar: dark back and a fill growing from the left edge (see SetFill).</summary>
+        /// <summary>The empty part of the bars and wave marks.</summary>
+        public static readonly Color BarBack = new Color(0.03f, 0.031f, 0.038f, 0.8f);
+
+        /// <summary>A thin bar in a dark frame: the fill grows from the left edge (see SetFill), its lower half is in shade.</summary>
         public static Image Bar(string name, Transform parent, Color color, out Image fill)
         {
-            Image back = UiKit.Image(name, parent, null, new Color(0.03f, 0.03f, 0.07f, 0.7f));
+            Image back = UiKit.Image(name, parent, null, BarBack);
+            UiKit.Stretch(UiKit.Image("Frame", back.transform, null, BarBack), -2f);
             fill = UiKit.Stretch(UiKit.Image("Fill", back.transform, null, color));
+            Image shade = UiKit.Stretch(UiKit.Image("Shade", fill.transform, null, new Color(0f, 0f, 0f, 0.28f)));
+            shade.rectTransform.anchorMax = new Vector2(1f, 0.5f);
             return back;
         }
 

@@ -22,7 +22,7 @@ namespace RunicRealm
         [Tooltip("Several shots at the same target fly side by side, this far apart (units)")]
         [Min(0f)] [SerializeField] private float parallelGap = 0.4f;
 
-        public override string CountLabel => "снарядов";
+        public override string CountLabel => Loc.T("projectiles", "снарядов");
 
         protected override bool TryActivate()
         {

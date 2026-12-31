@@ -40,7 +40,7 @@ namespace RunicRealm
             go.transform.SetParent(parent, false);
             var sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = squareSprite;
-            sr.color = color;
+            sr.color = blockName == "Fill" ? UiKit.Soft(color) : color;
             sr.sortingOrder = sortingOrder;
             go.transform.localScale = new Vector3(size.x, size.y, 1f);
             return go.transform;

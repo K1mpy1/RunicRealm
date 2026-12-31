@@ -21,7 +21,7 @@ namespace RunicRealm
 
         public static UiPopup Create(Transform parent)
         {
-            Image dim = UiKit.Stretch(UiKit.Image("Popup", parent, null, new Color(0.02f, 0.02f, 0.05f, 0.8f), raycast: true));
+            Image dim = UiKit.Stretch(UiKit.Image("Popup", parent, null, UiKit.Dim, raycast: true));
             var popup = dim.gameObject.AddComponent<UiPopup>();
             popup.Build(dim);
             dim.gameObject.SetActive(false);
@@ -59,7 +59,7 @@ namespace RunicRealm
         {
             gameObject.SetActive(true);
             title.text = heading;
-            stripe.color = accent;
+            stripe.color = UiKit.Soft(accent);
             fill(new UiFlow(content, Width - Padding * 2f));
         }
 

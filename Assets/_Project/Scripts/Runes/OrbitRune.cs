@@ -40,8 +40,8 @@ namespace RunicRealm
         private readonly List<EnemyProjectile> bullets = new List<EnemyProjectile>();
         private float clock, angle;
 
-        public override string CountLabel => "спутников";
-        public override string EffectLabel => "барьер";
+        public override string CountLabel => Loc.T("satellites", "спутников");
+        public override string EffectLabel => Loc.T("barrier", "барьер");
 
         private float ShieldRadius(RuneLevelStats stats) => stats.radius + barrierOffset;
 

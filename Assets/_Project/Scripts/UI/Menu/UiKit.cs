@@ -13,33 +13,57 @@ namespace RunicRealm
     /// </summary>
     public static class UiKit
     {
-        public static readonly Color Background = new Color(0.055f, 0.055f, 0.1f);
-        public static readonly Color Panel = new Color(0.115f, 0.115f, 0.19f, 0.97f);
-        public static readonly Color PanelLight = new Color(0.175f, 0.175f, 0.28f);
-        public static readonly Color Primary = new Color(0.36f, 0.27f, 0.62f);
-        public static readonly Color Outline = new Color(0.36f, 0.35f, 0.52f, 0.7f);
-        public static readonly Color Accent = new Color(0.95f, 0.76f, 0.38f);
-        public static readonly Color TextMain = new Color(0.94f, 0.92f, 0.87f);
-        public static readonly Color TextMuted = new Color(0.64f, 0.63f, 0.74f);
-        public static readonly Color Good = new Color(0.5f, 0.92f, 0.62f);
-        public static readonly Color GlyphDark = new Color(0f, 0f, 0f, 0.55f);
+        public static readonly Color Background = new Color(0.04f, 0.028f, 0.085f);
+        public static readonly Color Panel = new Color(0.13f, 0.095f, 0.15f, 0.98f);
+        public static readonly Color PanelLight = new Color(0.215f, 0.16f, 0.25f);
+        public static readonly Color Primary = new Color(0.17f, 0.24f, 0.5f);
+        public static readonly Color Outline = new Color(0.86f, 0.58f, 0.26f);
+        public static readonly Color Accent = new Color(1f, 0.78f, 0.36f);
+        public static readonly Color TextMain = new Color(0.99f, 0.95f, 0.84f);
+        public static readonly Color TextMuted = new Color(0.72f, 0.66f, 0.76f);
+        public static readonly Color Good = new Color(0.5f, 0.92f, 0.6f);
+        public static readonly Color Bad = new Color(1f, 0.36f, 0.42f);
+        /// <summary>A rune level that is not reached yet.</summary>
+        public static readonly Color PipEmpty = new Color(0.36f, 0.29f, 0.4f);
+        /// <summary>Violet of the gems in the frames.</summary>
+        public static readonly Color Gem = new Color(0.62f, 0.4f, 1f);
+        /// <summary>Paper of the charm cards and the ink on it.</summary>
+        public static readonly Color Paper = new Color(0.98f, 0.89f, 0.7f);
+        public static readonly Color PaperInk = new Color(0.33f, 0.17f, 0.12f);
+        public static readonly Color GlyphDark = new Color(0f, 0f, 0f, 0.6f);
+        /// <summary>Darkens the game behind a window.</summary>
+        public static readonly Color Dim = new Color(0.03f, 0.018f, 0.06f, 0.86f);
 
-        private static Font font, boldFont;
+        /// <summary>The bright color of a rune, a mob or a character as it looks in the menus: a little softer, so it does not outshine the text.</summary>
+        public static Color Soft(Color color)
+        {
+            float gray = color.r * 0.3f + color.g * 0.59f + color.b * 0.11f;
+            Color soft = Color.Lerp(color, new Color(gray, gray, gray), 0.08f) * 0.95f;
+            soft.a = color.a;
+            return soft;
+        }
 
-        /// <summary>The font of the whole game: Assets/_Project/Resources/Fonts. To change it, put another file there and its name here.</summary>
+        private static Font font, boldFont, titleFont;
+
+        /// <summary>Texts, numbers and buttons. The fonts are in Assets/_Project/Resources/Fonts; to change one, put another file there and its name here.</summary>
         public static Font Font => font != null ? font : font = Resources.Load<Font>("Fonts/MPLUSRounded1c-Medium");
 
         /// <summary>A separate bold file: FontStyle.Bold and the b tag only smear the regular letters, so they are not used.</summary>
         public static Font BoldFont => boldFont != null ? boldFont : boldFont = Resources.Load<Font>("Fonts/MPLUSRounded1c-Bold");
 
+        /// <summary>Pixel font of the big headings. Not for small texts and numbers: its 2 looks like 8 and its 5 like S.</summary>
+        public static Font TitleFont => titleFont != null ? titleFont : titleFont = Resources.Load<Font>("Fonts/PixelifySans");
+
+        private const int TitleSize = 44; // bold labels of this size and bigger use TitleFont
+
         public static Color Of(ArtifactType type)
         {
             switch (type)
             {
-                case ArtifactType.Agility: return new Color(0.36f, 0.78f, 0.5f);
-                case ArtifactType.Survival: return new Color(0.88f, 0.38f, 0.4f);
-                case ArtifactType.Magic: return new Color(0.62f, 0.45f, 0.95f);
-                case ArtifactType.Efficiency: return new Color(0.92f, 0.68f, 0.28f);
+                case ArtifactType.Agility: return Soft(new Color(0.36f, 0.78f, 0.5f));
+                case ArtifactType.Survival: return Soft(new Color(0.88f, 0.38f, 0.4f));
+                case ArtifactType.Magic: return Soft(new Color(0.62f, 0.45f, 0.95f));
+                case ArtifactType.Efficiency: return Soft(new Color(0.92f, 0.68f, 0.28f));
                 default: return TextMuted;
             }
         }
@@ -48,9 +72,9 @@ namespace RunicRealm
         {
             switch (tier)
             {
-                case FloorTier.Low: return new Color(0.45f, 0.5f, 1f);
-                case FloorTier.High: return new Color(1f, 0.7f, 0.35f);
-                default: return new Color(0.42f, 0.85f, 0.55f);
+                case FloorTier.Low: return Soft(new Color(0.45f, 0.5f, 1f));
+                case FloorTier.High: return Soft(new Color(1f, 0.7f, 0.35f));
+                default: return Soft(new Color(0.42f, 0.85f, 0.55f));
             }
         }
 
@@ -72,24 +96,154 @@ namespace RunicRealm
 
         // ---------- Shapes ----------
 
-        /// <summary>A panel with square corners (sliced, so the border keeps its thickness at any size).</summary>
-        public static Sprite Box => Shape("box", 64, (p, px) => Cover(BoxEdge(p), px), 24f);
-        public static Sprite BoxOutline => Shape("box-outline", 64, (p, px) => Cover(Mathf.Abs(BoxEdge(p) + 0.05f) - 0.035f, px), 24f);
-        public static Sprite Octagon => Shape("octagon", 256, (p, px) => Cover(OctagonRadius(p) - 0.97f, px));
-        public static Sprite OctagonOutline => Shape("octagon-outline", 256, (p, px) => Cover(Mathf.Abs(OctagonRadius(p) - 0.95f) - 0.012f, px));
-        public static Sprite RingThin => Shape("ring-thin", 512, (p, px) => Cover(Mathf.Abs(p.magnitude - 0.97f) - 0.006f, px));
-        public static Sprite Glow => Shape("glow", 128, (p, px) => Mathf.Pow(Mathf.Clamp01(1f - p.magnitude), 2f));
+        // All of them are pixel art: small textures enlarged without smoothing
 
-        private static float BoxEdge(Vector2 p) => Mathf.Max(Mathf.Abs(p.x), Mathf.Abs(p.y)) - 0.98f;
+        private const int BoxSize = 40;        // pixels
+        private const float BoxPixels = 50f;   // pixels per 100 canvas units: one pixel is 2 units
+        private const float BoxBorder = 12f;   // the corners keep their size
 
-        /// <summary>Like the distance from the center, but equal along the sides of an octagon instead of a circle.</summary>
-        public static float OctagonRadius(Vector2 p)
+        /// <summary>A panel with cut corners (sliced). Tinted by Image.color; the frame around it is BoxOutline.</summary>
+        public static Sprite Box => SpriteFactory.Make("px-box", BoxSize, BoxPixels, (p, px) =>
         {
-            float x = Mathf.Abs(p.x), y = Mathf.Abs(p.y);
-            return Mathf.Max(Mathf.Max(x, y), (x + y) * 0.70711f);
+            Vector2Int c = FromCorner(p, BoxSize);
+            int edge = Mathf.Min(c.x, c.y);
+            // Darker right inside the frame, like a sunk panel
+            return Gray(edge < 3 ? 0.72f : edge == 3 ? 0.85f : 1f, c.x + c.y < 3 ? 0f : 1f);
+        }, BoxBorder, pixelArt: true);
+
+        // The corner of a frame, from the outside to the middle: k = dark line, l = light, m = middle, d = shade
+        private static readonly string[] frameCorner =
+        {
+            "  kkkkkkkkkk",
+            " kllllllllll",
+            "kldddddddddd",
+            "kld         ",
+            "kld  lm     ",
+            "kld lmmd    ",
+            "kld mmdd    ",
+            "kld  dd     ",
+            "kld         ",
+            "kld         ",
+            "kld         ",
+            "kld         ",
+        };
+
+        /// <summary>A carved frame with a bead in every corner. Gray tones, so any metal can be made by the tint.</summary>
+        public static Sprite BoxOutline => SpriteFactory.Make("px-frame", BoxSize, BoxPixels, (p, px) =>
+        {
+            Vector2Int c = FromCorner(p, BoxSize);
+            char mark = frameCorner[Mathf.Min(c.y, 11)][Mathf.Min(c.x, 11)];
+            bool shaded = p.y < 0f && c.y < c.x; // only the bottom side: the light falls from above
+            switch (mark)
+            {
+                case 'k': return Gray(0.16f, 1f);
+                case 'l': return Gray(shaded ? 0.7f : 1f, 1f);
+                case 'm': return Gray(shaded ? 0.62f : 0.8f, 1f);
+                case 'd': return Gray(0.55f, 1f);
+                default: return Color.clear;
+            }
+        }, BoxBorder, pixelArt: true);
+
+        /// <summary>Pixels to the nearest corner, along x and y.</summary>
+        private static Vector2Int FromCorner(Vector2 p, int size)
+        {
+            int x = Mathf.FloorToInt((p.x + 1f) * 0.5f * size), y = Mathf.FloorToInt((p.y + 1f) * 0.5f * size);
+            return new Vector2Int(Mathf.Min(x, size - 1 - x), Mathf.Min(y, size - 1 - y));
         }
 
-        private static float Cover(float distance, float pixel) => SpriteFactory.Cover(distance, pixel);
+        public static Sprite Octagon => SpriteFactory.Make("px-octagon", 40, 100f, (p, px) => Facet(OctagonEdge(p, out Vector2 side), side, 0.13f), pixelArt: true);
+        /// <summary>Rim of the rune and charm badges: thicker than OctagonOutline, with a dark line on the inside.</summary>
+        private static Sprite BadgeRim => SpriteFactory.Make("px-badge-rim", 40, 100f, (p, px) =>
+        {
+            float edge = OctagonEdge(p, out Vector2 side);
+            if (edge > 0f || edge < -0.13f) return Color.clear;
+            return Gray(edge < -0.08f ? 0.35f : 0.78f + 0.22f * Vector2.Dot(side, Light), 1f);
+        }, pixelArt: true);
+        public static Sprite OctagonOutline => SpriteFactory.Make("px-octagon-frame", 48, 100f, (p, px) =>
+        {
+            float edge = OctagonEdge(p, out Vector2 side);
+            return Gray(0.78f + 0.22f * Vector2.Dot(side, Light), edge < 0f && edge > -0.06f ? 1f : 0f);
+        }, pixelArt: true);
+        public static Sprite Glow => Shape("glow", 128, (p, px) => Mathf.Pow(Mathf.Clamp01(1f - p.magnitude), 2f));
+
+        /// <summary>A cut gem: a diamond of four planes.</summary>
+        public static Sprite GemShape => SpriteFactory.Make("px-gem", 16, 100f, (p, px) =>
+        {
+            float edge = Mathf.Abs(p.x) + Mathf.Abs(p.y);
+            float light = edge > 0.8f ? 0.3f : p.y > 0f ? (p.x < 0f ? 1f : 0.8f) : p.x < 0f ? 0.65f : 0.5f;
+            return Gray(light, edge < 1.02f ? 1f : 0f);
+        }, pixelArt: true);
+
+        /// <summary>The stone the runes are carved on: an octagon with chipped edges and a face of a few flat planes.</summary>
+        public static Sprite Stone => SpriteFactory.Make("px-stone", 128, 100f, (p, px) =>
+        {
+            float edge = OctagonEdge(p, out Vector2 side) + Chip(p) * 0.045f;
+            return edge < -0.09f ? Gray(Mathf.Lerp(0.72f, 0.86f, Planes(p * 1.6f)), 1f) : Facet(edge, side, 0.09f);
+        }, pixelArt: true);
+
+        /// <summary>A big drawn magic circle: rings, two triangles and strokes between the rings.</summary>
+        public static Sprite MagicCircle => PixelShape("px-magic-circle", 320, (p, px) =>
+        {
+            const float line = 0.0045f;
+            float r = p.magnitude;
+            float nearest = Mathf.Min(Mathf.Abs(r - 0.98f), Mathf.Min(Mathf.Abs(r - 0.83f), Mathf.Abs(r - 0.4f)));
+            nearest = Mathf.Min(nearest, Mathf.Min(Mathf.Abs(Triangle(p) - 0.415f), Mathf.Abs(Triangle(-p) - 0.415f)));
+            return line - nearest;
+        });
+
+        /// <summary>Like the distance from the center, but equal along the sides of a triangle.</summary>
+        private static float Triangle(Vector2 p) => Mathf.Max(-p.y, Mathf.Abs(p.x) * 0.866f + p.y * 0.5f);
+
+        /// <summary>Dark corners of the screen.</summary>
+        public static Sprite Vignette => Shape("ui-vignette", 128, (p, px) => Mathf.SmoothStep(0f, 1f, (p.magnitude - 0.45f) / 0.95f));
+
+        private static readonly Vector2 Light = new Vector2(-0.45f, 0.89f); // falls from the upper left
+
+        /// <summary>A flat face with a cut edge: each side of the edge is lit by its direction.</summary>
+        private static Color Facet(float edge, Vector2 side, float width) =>
+            Gray(edge > -width ? 0.72f + 0.28f * Vector2.Dot(side, Light) : 0.84f, edge < 0f ? 1f : 0f);
+
+        private static Color Gray(float value, float alpha) => new Color(value, value, value, alpha);
+
+        /// <summary>A white shape of whole pixels: a pixel is drawn where the formula gives more than 0.</summary>
+        private static Sprite PixelShape(string key, int size, Func<Vector2, float, float> inside, float pixelsPerUnit = 100f) =>
+            SpriteFactory.Make(key, size, pixelsPerUnit, (p, px) => new Color(1f, 1f, 1f, inside(p, px) > 0f ? 1f : 0f), pixelArt: true);
+
+        private static float OctagonEdge(Vector2 p, out Vector2 side)
+        {
+            float angle = Mathf.Round(Mathf.Atan2(p.y, p.x) / (Mathf.PI / 4f)) * (Mathf.PI / 4f);
+            side = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+            return Vector2.Dot(p, side) - 0.97f;
+        }
+
+        /// <summary>0 along most of the edge, up to 1 where a piece is broken off.</summary>
+        private static float Chip(Vector2 p)
+        {
+            float around = (Mathf.Atan2(p.y, p.x) / (2f * Mathf.PI) + 0.5f) * 22f;
+            int index = Mathf.FloorToInt(around);
+            float size = Hash(index, 7);
+            return size < 0.6f ? 0f : size * (1f - Mathf.Abs((around - index) * 2f - 1f));
+        }
+
+        /// <summary>Splits the plane into flat pieces with straight borders; each has its own random value 0..1.</summary>
+        private static float Planes(Vector2 p)
+        {
+            int cellX = Mathf.FloorToInt(p.x), cellY = Mathf.FloorToInt(p.y);
+            float nearest = float.MaxValue, value = 0f;
+            for (int x = cellX - 1; x <= cellX + 1; x++)
+            {
+                for (int y = cellY - 1; y <= cellY + 1; y++)
+                {
+                    float distance = (new Vector2(x + Hash(x, y), y + Hash(y + 31, x)) - p).sqrMagnitude;
+                    if (distance >= nearest) continue;
+                    nearest = distance;
+                    value = Hash(x + 57, y + 13);
+                }
+            }
+            return value;
+        }
+
+        private static float Hash(int x, int y) => Mathf.Repeat(Mathf.Sin(x * 12.9898f + y * 78.233f) * 43758.547f, 1f);
 
         /// <summary>Rune-like signs made of straight strokes; coordinates −1..1, each stroke is x1, y1, x2, y2.</summary>
         private static readonly Dictionary<string, Vector4[]> glyphs = new Dictionary<string, Vector4[]>
@@ -141,10 +295,12 @@ namespace RunicRealm
 
         public static Sprite Glyph(CharmType type) => Glyph("charm-" + type.ToString().ToLowerInvariant());
 
-        private static Sprite Strokes(string key, Vector4[] strokes) => Shape(key, 128, (p, px) =>
+        private const int GlyphPixels = 40;
+
+        private static Sprite Strokes(string key, Vector4[] strokes) => PixelShape("px-" + key, GlyphPixels, (p, px) =>
         {
             // Every stroke is a rectangle, so the ends and corners are square, as if cut in stone
-            const float halfWidth = 0.085f;
+            const float halfWidth = 0.095f;
             float nearest = float.MaxValue;
             foreach (Vector4 s in strokes)
             {
@@ -153,8 +309,8 @@ namespace RunicRealm
                 float side = Mathf.Abs(q.x * along.y - q.y * along.x);
                 nearest = Mathf.Min(nearest, Mathf.Max(length, side) - halfWidth);
             }
-            return Cover(nearest, px);
-        });
+            return -nearest;
+        }, GlyphPixels / 1.28f); // 1.28 units wide in the world (altar, pickups, characters)
 
         public static string GlyphOf(ArtifactType type) => type.ToString().ToLowerInvariant();
         public static string GlyphOf(CharacterClass cls) => cls.ToString().ToLowerInvariant();
@@ -209,7 +365,7 @@ namespace RunicRealm
             return image;
         }
 
-        /// <summary>A panel with a thin border.</summary>
+        /// <summary>A panel in a carved frame.</summary>
         public static Image PanelBox(string name, Transform parent, Color color, Color outline, bool raycast = false)
         {
             Image panel = Image(name, parent, Box, color, raycast);
@@ -220,8 +376,8 @@ namespace RunicRealm
         public static Text Label(string name, Transform parent, string value, int size, Color color,
             TextAnchor alignment = TextAnchor.MiddleCenter, bool bold = false)
         {
-            var text = Group(name, parent).gameObject.AddComponent<Text>();
-            text.font = bold ? BoldFont : Font;
+            Text text = Group(name, parent).gameObject.AddComponent<PixelText>();
+            text.font = !bold ? Font : size >= TitleSize ? TitleFont : BoldFont;
             text.fontSize = size;
             text.color = color;
             text.alignment = alignment;
@@ -236,7 +392,7 @@ namespace RunicRealm
         public static Button Button(string name, Transform parent, string label, int size, Color color, UnityAction onClick,
             string glyph = null)
         {
-            Image back = PanelBox(name, parent, color, Color.Lerp(color, Color.white, 0.25f), raycast: true);
+            Image back = PanelBox(name, parent, color, Outline, raycast: true);
             var button = back.gameObject.AddComponent<Button>();
             ColorBlock colors = button.colors;
             colors.normalColor = colors.selectedColor = new Color(0.88f, 0.88f, 0.88f, 1f);
@@ -257,14 +413,49 @@ namespace RunicRealm
             return button;
         }
 
-        /// <summary>A badge: a soft glow, a dark octagon with a colored rim and a colored glyph.</summary>
+        /// <summary>Gives the look of the menus to a button placed in the scene by hand.</summary>
+        public static void Restyle(Button button, Color color, string label)
+        {
+            Image back = button.GetComponent<Image>();
+            back.sprite = Box;
+            back.type = UnityEngine.UI.Image.Type.Sliced;
+            back.color = color;
+            Stretch(Image("Outline", back.transform, BoxOutline, Outline));
+            button.gameObject.AddComponent<UiHoverScale>();
+            foreach (Text text in button.GetComponentsInChildren<Text>(true))
+            {
+                text.font = Font;
+                text.text = label;
+                text.color = TextMain;
+                text.transform.SetAsLastSibling();
+            }
+        }
+
+        /// <summary>Shows a character in a portrait frame: the drawn picture if there is one, otherwise the sign on the character's color.</summary>
+        /// <param name="face">The octagon behind the glyph.</param>
+        /// <param name="character">null = an empty place.</param>
+        public static void Portrait(Image face, Image glyph, CharacterData character)
+        {
+            Sprite picture = character == null ? null : character.portrait != null ? character.portrait : character.sprite;
+            face.sprite = picture != null ? picture : Octagon;
+            face.preserveAspect = true;
+            face.color = picture != null ? Color.white : character != null ? Soft(character.color) : TextMuted;
+            glyph.enabled = picture == null;
+            glyph.sprite = character != null ? Glyph(character) : Glyph("lock");
+        }
+
+        /// <summary>Size of the glyph in a medallion, part of the medallion.</summary>
+        public const float MedallionGlyph = 0.56f;
+
+        /// <summary>A badge: a dark cut gem with a colored rim and glyph. The color is softened here, pass the bright one.</summary>
         public static RectTransform Medallion(string name, Transform parent, Sprite glyph, Color color, float size)
         {
+            color = Soft(color);
             RectTransform badge = Group(name, parent);
-            Stretch(Image("Glow", badge, Glow, new Color(color.r, color.g, color.b, 0.4f)), -size * 0.4f);
-            Stretch(Image("Back", badge, Octagon, Color.Lerp(color, Background, 0.78f)));
-            Stretch(Image("Rim", badge, OctagonOutline, color));
-            Place(Image("Glyph", badge, glyph, Color.Lerp(color, Color.white, 0.3f)), Center, 0f, 0f, size * 0.56f, size * 0.56f);
+            Stretch(Image("Glow", badge, Glow, VfxSprites.WithAlpha(color, 0.22f)), -size * 0.35f);
+            Stretch(Image("Back", badge, Octagon, Color.Lerp(color, Background, 0.72f)));
+            Stretch(Image("Rim", badge, BadgeRim, VfxSprites.WithAlpha(color, 0.8f)));
+            Place(Image("Glyph", badge, glyph, Color.Lerp(color, Color.white, 0.25f)), Center, 0f, 0f, size * MedallionGlyph, size * MedallionGlyph);
             return badge;
         }
 

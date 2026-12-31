@@ -5,7 +5,7 @@ using UnityEngine.UI;
 namespace RunicRealm
 {
     /// <summary>
-    /// Screen-edge arrows pointing at wave rewards, the mirror and artifacts that are off screen.
+    /// Screen-edge arrows pointing at wave rewards, the mirror, artifacts and the altar that are off screen.
     /// One arrow per reward; an arrow hides when its reward is visible.
     /// Put it on the Canvas (the canvas rect is where the arrows are placed).
     /// </summary>
@@ -60,6 +60,12 @@ namespace RunicRealm
                 for (int i = 0; i < artifacts.Count; i++)
                 {
                     if (TryPlaceArrow(GetArrow(used), cam, artifacts[i].transform.position, artifacts[i].Color)) used++;
+                }
+
+                IReadOnlyList<UltraAltar> altars = UltraAltar.Active;
+                for (int i = 0; i < altars.Count; i++)
+                {
+                    if (TryPlaceArrow(GetArrow(used), cam, altars[i].transform.position, UltraAltar.Color)) used++;
                 }
             }
 

@@ -23,69 +23,69 @@ namespace RunicRealm
         /// <param name="tier">The floor the character stands on, or null to show the stats without the class buff.</param>
         public static void Character(UiFlow flow, CharacterData character, FloorTier? tier)
         {
-            if (!string.IsNullOrEmpty(character.description)) flow.Paragraph(character.description);
+            if (!string.IsNullOrEmpty(character.Summary)) flow.Paragraph(character.Summary);
 
             List<StatModifier> melted = SaveSystem.MeltedStats(character);
             bool buffed = tier.HasValue && character.ClassBuffActiveOn(tier.Value);
 
-            flow.Heading("Билд");
+            flow.Heading(Loc.T("Build", "Билд"));
             flow.Row(RuneTexts.Of(character.build), RuneTexts.About(character.build), UiKit.TextMain, 0.25f);
 
-            flow.Heading("Класс");
-            flow.Row("Класс", StatNames.Of(character.characterClass));
-            flow.Row("Баф класса", Join(character.classBuff));
+            flow.Heading(Loc.T("Class", "Класс"));
+            flow.Row(Loc.T("Class", "Класс"), StatNames.Of(character.characterClass));
+            flow.Row(Loc.T("Class buff", "Баф класса"), Join(character.classBuff));
             if (tier.HasValue)
-                flow.Row("На этом этаже", buffed ? "баф действует" : "баф не действует", buffed ? UiKit.Good : UiKit.TextMuted);
+                flow.Row(Loc.T("On this floor", "На этом этаже"), buffed ? Loc.T("buff is active", "баф действует") : Loc.T("buff is not active", "баф не действует"), buffed ? UiKit.Good : UiKit.TextMuted);
 
             var modifiers = new List<StatModifier>(melted);
             if (buffed) modifiers.AddRange(character.classBuff);
-            flow.Heading(tier.HasValue ? "Характеристики на этом этаже" : "Характеристики");
+            flow.Heading(tier.HasValue ? Loc.T("Stats on this floor", "Характеристики на этом этаже") : Loc.T("Stats", "Характеристики"));
             foreach (StatType stat in ShownStats)
             {
                 float start = character.baseStats.Get(stat), final = StatMath.Final(stat, start, modifiers);
                 if (Mathf.Approximately(start, final)) flow.Row(StatNames.Of(stat), Format(stat, final));
                 else flow.Row(StatNames.Of(stat),
-                    $"{Format(stat, final)}  <color={UiKit.Hex(UiKit.TextMuted)}>(база {Format(stat, start)})</color>", UiKit.Good);
+                    $"{Format(stat, final)}  <color={UiKit.Hex(UiKit.TextMuted)}>({Loc.T("base", "база")} {Format(stat, start)})</color>", UiKit.Good);
             }
 
-            flow.Heading("Руны");
+            flow.Heading(Loc.T("Runes", "Руны"));
             RuneData first = character.startingRune;
-            if (first != null) Rune(flow, character.specialRunes.Contains(first) ? "стартовая, особая" : "стартовая", first);
+            if (first != null) Rune(flow, character.specialRunes.Contains(first) ? Loc.T("starting, special", "стартовая, особая") : Loc.T("starting", "стартовая"), first);
             foreach (RuneData rune in character.specialRunes)
             {
-                if (rune != null && rune != first) Rune(flow, "особая", rune);
+                if (rune != null && rune != first) Rune(flow, Loc.T("special", "особая"), rune);
             }
 
-            flow.Heading("Постоянные бонусы из артефактов");
+            flow.Heading(Loc.T("Permanent bonuses from artifacts", "Постоянные бонусы из артефактов"));
             if (melted.Count > 0) flow.Paragraph(Join(melted), UiKit.Accent);
-            else flow.Paragraph("Пока нет: их дают артефакты после победы на уровне.", UiKit.TextMuted);
+            else flow.Paragraph(Loc.T("Nothing yet: artifacts give them after you win a level.", "Пока нет: их дают артефакты после победы на уровне."), UiKit.TextMuted);
         }
 
         private static void Rune(UiFlow flow, string kind, RuneData rune) =>
-            flow.Entry(UiKit.Glyph(rune), rune.color, rune.displayName, kind, rune.description);
+            flow.Entry(UiKit.Glyph(rune), rune.color, rune.Title, kind, rune.Summary);
 
         // ---------- Floor ----------
 
         public static void Floor(UiFlow flow, FloorData floor, float[] chances, ArtifactType priority)
         {
-            if (!string.IsNullOrEmpty(floor.description)) flow.Paragraph(floor.description);
+            if (!string.IsNullOrEmpty(floor.Summary)) flow.Paragraph(floor.Summary);
 
-            flow.Heading("Какие артефакты выпадают");
+            flow.Heading(Loc.T("Which artifacts drop", "Какие артефакты выпадают"));
             flow.Paragraph((floor.bonusArtifactType != ArtifactType.None
-                ? $"Этаж чаще даёт тип «{StatNames.Of(floor.bonusArtifactType)}»." : "Нейтральный этаж.")
-                + " Шансы с учётом выбранного приоритета:", UiKit.TextMuted);
+                ? Loc.T($"The floor gives {StatNames.Of(floor.bonusArtifactType)} more often.", $"Этаж чаще даёт тип «{StatNames.Of(floor.bonusArtifactType)}».") : Loc.T("A neutral floor.", "Нейтральный этаж."))
+                + Loc.T(" Chances with the chosen priority:", " Шансы с учётом выбранного приоритета:"), UiKit.TextMuted);
             for (int i = 0; i < chances.Length; i++)
                 flow.Bar(StatNames.Of((ArtifactType)i), chances[i], UiKit.Of((ArtifactType)i), (ArtifactType)i == priority);
 
             WaveConfig waves = floor.waveConfig;
             if (waves == null) return;
-            flow.Heading("Противники");
-            flow.Row("Волн", waves.waves.Length.ToString());
-            if (waves.boss != null) flow.Row("Босс", waves.boss.displayName, UiKit.Accent);
+            flow.Heading(Loc.T("Enemies", "Противники"));
+            flow.Row(Loc.T("Waves", "Волн"), waves.waves.Length.ToString());
+            if (waves.boss != null) flow.Row(Loc.T("Boss", "Босс"), waves.boss.Title, UiKit.Accent);
             var names = new List<string>();
             foreach (MobData mob in MobsOf(floor))
             {
-                if (mob != waves.boss) names.Add(mob.displayName);
+                if (mob != waves.boss) names.Add(mob.Title);
             }
             flow.Space(6f);
             flow.Paragraph(string.Join(", ", names));
@@ -124,16 +124,16 @@ namespace RunicRealm
 
         public static void Mob(UiFlow flow, MobData mob, BalanceConfig balance)
         {
-            if (!string.IsNullOrEmpty(mob.description)) flow.Paragraph(mob.description);
+            if (!string.IsNullOrEmpty(mob.Summary)) flow.Paragraph(mob.Summary);
 
-            flow.Heading("Базовые характеристики");
+            flow.Heading(Loc.T("Base stats", "Базовые характеристики"));
             flow.Row("HP", $"{mob.maxHealth * balance.MobHealthFactor(1f):0}");
-            flow.Row("Урон касанием", $"{mob.contactDamage:0.#}");
-            flow.Row("Скорость", Has<DashMovement>(mob) ? $"рывок {mob.dash.dashSpeed:0.#}" : $"{mob.moveSpeed:0.#}");
-            flow.Row("Опыт чар", $"{mob.charmXp:0.#}");
-            flow.Paragraph("С каждой волной HP и урон растут.", UiKit.TextMuted);
+            flow.Row(Loc.T("Touch damage", "Урон касанием"), $"{mob.contactDamage:0.#}");
+            flow.Row(Loc.T("Speed", "Скорость"), Has<DashMovement>(mob) ? Loc.T($"dash {mob.dash.dashSpeed:0.#}", $"рывок {mob.dash.dashSpeed:0.#}") : $"{mob.moveSpeed:0.#}");
+            flow.Row(Loc.T("Charm XP", "Опыт чар"), $"{mob.charmXp:0.#}");
+            flow.Paragraph(Loc.T("HP and damage grow with every wave.", "С каждой волной HP и урон растут."), UiKit.TextMuted);
 
-            flow.Heading("Особенности");
+            flow.Heading(Loc.T("Features", "Особенности"));
             foreach (string trait in Traits(mob)) flow.Paragraph("• " + trait);
         }
 
@@ -143,14 +143,14 @@ namespace RunicRealm
             var traits = new List<string>();
             if (mob.prefab == null) return traits;
 
-            if (Has<ZigzagMovement>(mob)) traits.Add("Приближается зигзагом");
+            if (Has<ZigzagMovement>(mob)) traits.Add(Loc.T("Approaches in a zigzag", "Приближается зигзагом"));
             if (Has<ChaseMovement>(mob))
-                traits.Add(mob.keepDistance > 0f ? $"Держится на расстоянии около {mob.keepDistance:0.#}"
-                    : mob.crowd.encircleRadius > 0f ? "Окружает героя вместе с остальными"
-                    : mob.crowd.leadSeconds >= 1f ? "Бежит наперерез" : "Идёт прямо на героя");
-            if (Has<FlankMovement>(mob)) traits.Add("Обходит толпу и нападает с другой стороны");
+                traits.Add(mob.keepDistance > 0f ? Loc.T($"Keeps a distance of about {mob.keepDistance:0.#}", $"Держится на расстоянии около {mob.keepDistance:0.#}")
+                    : mob.crowd.encircleRadius > 0f ? Loc.T("Surrounds the hero together with the others", "Окружает героя вместе с остальными")
+                    : mob.crowd.leadSeconds >= 1f ? Loc.T("Runs to cut you off", "Бежит наперерез") : Loc.T("Goes straight at the hero", "Идёт прямо на героя"));
+            if (Has<FlankMovement>(mob)) traits.Add(Loc.T("Goes around the crowd and attacks from another side", "Обходит толпу и нападает с другой стороны"));
             if (Has<DashMovement>(mob))
-                traits.Add($"Целится {mob.dash.aimSeconds:0.#} с, рывок раз в {mob.dash.dashInterval:0.#} с");
+                traits.Add(Loc.T($"Aims for {mob.dash.aimSeconds:0.#} s, dashes every {mob.dash.dashInterval:0.#} s", $"Целится {mob.dash.aimSeconds:0.#} с, рывок раз в {mob.dash.dashInterval:0.#} с"));
 
             if (Has<BossPhases>(mob) && mob.phases.Count > 0)
             {
@@ -160,51 +160,52 @@ namespace RunicRealm
                     var attacks = new List<string>();
                     if (phase.shooter.projectilePrefab != null) attacks.Add(Shots(phase.shooter));
                     if (phase.spell.zonePrefab != null) attacks.Add(Spell(phase.spell));
-                    string when = i == 0 ? "" : $" (с {phase.startsAtHealth * 100f:0}% HP)";
-                    traits.Add($"Фаза {i + 1}{when}: {string.Join("; ", attacks)}");
+                    string when = i == 0 ? "" : Loc.T($" (from {phase.startsAtHealth * 100f:0}% HP)", $" (с {phase.startsAtHealth * 100f:0}% HP)");
+                    traits.Add($"{Loc.T("Phase", "Фаза")} {i + 1}{when}: {string.Join("; ", attacks)}");
                 }
             }
             else
             {
                 if (Has<ShooterAttack>(mob) && mob.shooter.projectilePrefab != null)
-                    traits.Add(Capital(Shots(mob.shooter)) + (mob.shooter.leadFactor > 0f ? ", с упреждением" : ""));
+                    traits.Add(Capital(Shots(mob.shooter)) + (mob.shooter.leadFactor > 0f ? Loc.T(", leads its shots", ", с упреждением") : ""));
                 if (Has<SpellCasterAttack>(mob) && mob.spell.zonePrefab != null) traits.Add(Capital(Spell(mob.spell)));
             }
 
             if (Has<RuneThrower>(mob))
-                traits.Add($"Раз в {mob.thrower.throwInterval:0.#} с бросает ловушку на {mob.thrower.zone.lifetime:0.#} с: " + Effect(mob.thrower.zone));
-            if (Has<WallCaster>(mob)) traits.Add($"Раз в {mob.wall.castInterval:0.#} с поднимает стену на {mob.wall.lifetime:0.#} с");
-            if (Has<TrailEmitter>(mob)) traits.Add("Оставляет след: " + Effect(mob.trail));
-            if (Has<DeathRune>(mob)) traits.Add("После смерти выпускает руну, она взрывается зоной: " + Effect(mob.deathRune.zone));
+                traits.Add(Loc.T($"Every {mob.thrower.throwInterval:0.#} s throws a trap that lasts {mob.thrower.zone.lifetime:0.#} s: ", $"Раз в {mob.thrower.throwInterval:0.#} с бросает ловушку на {mob.thrower.zone.lifetime:0.#} с: ") + Effect(mob.thrower.zone));
+            if (Has<WallCaster>(mob)) traits.Add(Loc.T($"Every {mob.wall.castInterval:0.#} s raises a wall for {mob.wall.lifetime:0.#} s", $"Раз в {mob.wall.castInterval:0.#} с поднимает стену на {mob.wall.lifetime:0.#} с"));
+            if (Has<TrailEmitter>(mob)) traits.Add(Loc.T("Leaves a trail: ", "Оставляет след: ") + Effect(mob.trail));
+            if (Has<DeathRune>(mob)) traits.Add(Loc.T("Releases a rune on death, it explodes into a zone: ", "После смерти выпускает руну, она взрывается зоной: ") + Effect(mob.deathRune.zone));
             if (Has<DeathSplit>(mob) && mob.split.piece != null)
-                traits.Add($"При смерти распадается: {mob.split.piece.displayName} ×{mob.split.count}");
-            if (mob.ignoresDodge && mob.ignoresResistance) traits.Add("Пробивает уклонение и сопротивление");
-            else if (mob.ignoresDodge) traits.Add("Пробивает уклонение");
-            else if (mob.ignoresResistance) traits.Add("Пробивает сопротивление");
+                traits.Add(Loc.T($"Splits on death: {mob.split.piece.Title} ×{mob.split.count}", $"При смерти распадается: {mob.split.piece.Title} ×{mob.split.count}"));
+            if (mob.ignoresDodge && mob.ignoresResistance) traits.Add(Loc.T("Pierces dodge and resistance", "Пробивает уклонение и сопротивление"));
+            else if (mob.ignoresDodge) traits.Add(Loc.T("Pierces dodge", "Пробивает уклонение"));
+            else if (mob.ignoresResistance) traits.Add(Loc.T("Pierces resistance", "Пробивает сопротивление"));
             return traits;
         }
 
         private static string Shots(ShooterSettings s) => s.bulletsPerShot > 1
-            ? $"стреляет {(s.spreadDegrees >= 359f ? "во все стороны" : "веером")} раз в {s.fireInterval:0.#} с, пуль: {s.bulletsPerShot}, урон {s.bulletDamage:0.#}"
-            : $"стреляет раз в {s.fireInterval:0.#} с, урон {s.bulletDamage:0.#}";
+            ? (s.spreadDegrees >= 359f ? Loc.T("shoots in all directions", "стреляет во все стороны") : Loc.T("shoots in a fan", "стреляет веером"))
+                + Loc.T($" every {s.fireInterval:0.#} s, bullets: {s.bulletsPerShot}, damage {s.bulletDamage:0.#}", $" раз в {s.fireInterval:0.#} с, пуль: {s.bulletsPerShot}, урон {s.bulletDamage:0.#}")
+            : Loc.T($"shoots every {s.fireInterval:0.#} s, damage {s.bulletDamage:0.#}", $"стреляет раз в {s.fireInterval:0.#} с, урон {s.bulletDamage:0.#}");
 
         private static string Spell(SpellSettings s) =>
-            $"бьёт кругами на земле раз в {s.castInterval:0.#} с, кругов: {s.circlesPerCast}, урон {s.damage:0.#}";
+            Loc.T($"strikes with circles on the ground every {s.castInterval:0.#} s, circles: {s.circlesPerCast}, damage {s.damage:0.#}", $"бьёт кругами на земле раз в {s.castInterval:0.#} с, кругов: {s.circlesPerCast}, урон {s.damage:0.#}");
 
         private static string Effect(TrailSettings t)
         {
             switch (t.type)
             {
-                case TrailType.Ice: return "лёд, замедляет и понемногу ранит";
-                case TrailType.Fire: return "огонь, жжёт и после выхода";
-                case TrailType.Lightning: return $"молния, урон {t.instantDamage:0.#} и оглушение на {t.stunSeconds:0.#} с";
-                default: return "пустота, замедляет и ослабляет урон героя";
+                case TrailType.Ice: return Loc.T("ice, slows and hurts a little", "лёд, замедляет и понемногу ранит");
+                case TrailType.Fire: return Loc.T("fire, burns even after you leave it", "огонь, жжёт и после выхода");
+                case TrailType.Lightning: return Loc.T($"lightning, damage {t.instantDamage:0.#} and a stun for {t.stunSeconds:0.#} s", $"молния, урон {t.instantDamage:0.#} и оглушение на {t.stunSeconds:0.#} с");
+                default: return Loc.T("void, slows and weakens the damage of the hero", "пустота, замедляет и ослабляет урон героя");
             }
         }
 
         private static bool Has<T>(MobData mob) where T : Component => mob.prefab != null && mob.prefab.GetComponent<T>() != null;
         private static string Capital(string text) => char.ToUpper(text[0]) + text.Substring(1);
-        private static string Join(List<StatModifier> list) => list == null || list.Count == 0 ? "нет" : string.Join(", ", list);
+        private static string Join(List<StatModifier> list) => list == null || list.Count == 0 ? Loc.T("none", "нет") : string.Join(", ", list);
 
         private static string Format(StatType stat, float value)
         {
@@ -218,7 +219,7 @@ namespace RunicRealm
                 case StatType.Range:
                 case StatType.CharmXpGain:
                 case StatType.ArtifactSpawnRate: return $"×{value:0.##}";
-                case StatType.HealthRegen: return $"{value:0.##} в секунду";
+                case StatType.HealthRegen: return Loc.T($"{value:0.##} per second", $"{value:0.##} в секунду");
                 default: return $"{value:0.#}";
             }
         }

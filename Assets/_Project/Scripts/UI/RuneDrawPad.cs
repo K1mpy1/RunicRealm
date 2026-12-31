@@ -14,10 +14,12 @@ namespace RunicRealm
     public class RuneDrawPad : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler
     {
         private const float MinStep = 6f;      // a new point only after the mouse moved this far, pixels
-        private const float Thickness = 12f;
+        private const float Thickness = 10f;
+        private const float GrooveWidth = 20f; // the violet glow around the line
+        private static readonly Color GrooveColor = new Color(0.4f, 0.12f, 0.6f); // opaque: the pieces overlap
 
         private readonly List<List<Vector2>> strokes = new List<List<Vector2>>();
-        private RectTransform ink;
+        private RectTransform ink, groove;
         private List<Vector2> current;
         private Color inkColor = UiKit.Accent;
 
@@ -32,6 +34,7 @@ namespace RunicRealm
 
         private void Awake()
         {
+            groove = UiKit.Stretch(UiKit.Group("Groove", transform)); // first: under all the ink
             ink = UiKit.Stretch(UiKit.Group("Ink", transform));
         }
 
@@ -39,7 +42,11 @@ namespace RunicRealm
         {
             strokes.Clear();
             current = null;
-            if (ink != null) UiKit.Clear(ink);
+            if (ink != null)
+            {
+                UiKit.Clear(ink);
+                UiKit.Clear(groove);
+            }
             Changed?.Invoke();
         }
 
@@ -82,16 +89,20 @@ namespace RunicRealm
             return rect.rect.Contains(point);
         }
 
-        /// <summary>One straight piece of a line: a bar from a to b with square ends, as if cut with a chisel.</summary>
+        /// <summary>One straight piece of a line: a wide violet edge with a bright line inside.</summary>
         private void AddPiece(Vector2 a, Vector2 b)
         {
-            Image piece = UiKit.Image("Piece", ink, null, inkColor);
-            var rect = piece.rectTransform;
-            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
-            rect.pivot = new Vector2(0.5f, 0.5f);
-            Vector2 center = ((RectTransform)transform).rect.center;
-            rect.anchoredPosition = (a + b) / 2f - center;
-            rect.sizeDelta = new Vector2(Vector2.Distance(a, b) + Thickness, Thickness);
+            AddBar(groove, a, b, GrooveWidth, GrooveColor);
+            AddBar(ink, a, b, Thickness, inkColor);
+        }
+
+        /// <summary>A bar from a to b with square ends.</summary>
+        private void AddBar(RectTransform parent, Vector2 a, Vector2 b, float width, Color color)
+        {
+            RectTransform rect = UiKit.Image("Piece", parent, null, color).rectTransform;
+            rect.anchorMin = rect.anchorMax = rect.pivot = UiKit.Center;
+            rect.anchoredPosition = (a + b) / 2f - ((RectTransform)transform).rect.center;
+            rect.sizeDelta = new Vector2(Vector2.Distance(a, b) + width, width);
             rect.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(b.y - a.y, b.x - a.x) * Mathf.Rad2Deg);
         }
     }

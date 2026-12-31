@@ -79,7 +79,7 @@ namespace RunicRealm
 
             const float width = 880f;
             const float rowHeight = 26f;
-            GUILayout.BeginArea(new Rect(16f, 130f, width, 330f), GUI.skin.box);
+            GUILayout.BeginArea(new Rect(16f, 150f, width, 330f), GUI.skin.box);
 
             GUILayout.Label("Balance debug  (F3 hide · F4 print rule check · F5 kill all mobs)", titleStyle);
             GUILayout.Label($"Waves completed on the level: <b>{levelWaves}</b>    " +
@@ -106,7 +106,7 @@ namespace RunicRealm
                 float ratio = BalanceModel.Ratio(p, cleared, i);
                 string color = ratio >= p.comfortRatio ? "#7CFC9A" : "#FF7070";
                 string marker = floor == floorManager.ActiveFloor ? "► " : "   ";
-                string name = floor.Data != null ? floor.Data.displayName : FloorNames[Mathf.Min(i, 2)];
+                string name = floor.Data != null ? floor.Data.Title : FloorNames[Mathf.Min(i, 2)];
 
                 GUILayout.BeginHorizontal(GUILayout.Height(rowHeight));
                 Cell(marker + name, 130f, labelStyle);

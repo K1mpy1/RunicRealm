@@ -19,6 +19,9 @@ namespace RunicRealm
     {
         public string displayName = "New Artifact";
 
+        /// <summary>Name in the language of the game (displayName is the text of the asset itself).</summary>
+        public string Title => Loc.Title("Artifact", this, displayName);
+
         [Tooltip("Which of the 4 groups it belongs to (the group is rolled first, then an artifact inside it)")]
         public ArtifactType type = ArtifactType.Survival;
 

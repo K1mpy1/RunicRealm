@@ -33,6 +33,10 @@ namespace RunicRealm
 
         [TextArea] public string description;
 
+        /// <summary>Name in the language of the game (displayName is the text of the asset itself).</summary>
+        public string Title => Loc.Title("Charm", this, displayName);
+        public string Summary => Loc.Summary("Charm", this, description);
+
         public CharmType type;
 
         [Tooltip("Major: the frequent roll (damage, radius, range). Minor: the less frequent one (cooldown, charm XP, lifesteal). Rare: CharmConfig.rareChance")]

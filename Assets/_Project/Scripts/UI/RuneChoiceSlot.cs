@@ -27,15 +27,15 @@ namespace RunicRealm
         /// <param name="currentLevel">Level the character has now; 0 = the rune is new.</param>
         public void Setup(int index, RuneData rune, int currentLevel, Action<int> onPick)
         {
-            string subtitle = currentLevel <= 0 ? "Новая руна" : $"Уровень {currentLevel} → {currentLevel + 1}";
+            string subtitle = currentLevel <= 0 ? Loc.T("New rune", "Новая руна") : Loc.T($"Level {currentLevel} → {currentLevel + 1}", $"Уровень {currentLevel} → {currentLevel + 1}");
             string numbers = RuneTexts.Stats(rune, rune.GetLevel(currentLevel + 1));
-            string description = $"{rune.description}\n<size=12>\n</size><size=21><color={UiKit.Hex(UiKit.TextMuted)}>{numbers}</color></size>";
-            Setup(index, rune.displayName, subtitle, description, UiKit.Glyph(rune), rune.color, onPick);
+            string description = $"{rune.Summary}\n<size=12>\n</size><size=21><color={UiKit.Hex(Color.Lerp(UiKit.PaperInk, UiKit.Paper, 0.25f))}>{numbers}</color></size>";
+            Setup(index, rune.Title, subtitle, description, UiKit.Glyph(rune), rune.color, onPick);
 
             for (int i = 0; i < rune.MaxLevel; i++)
             {
                 // Owned levels are filled, the one that is being offered is white
-                Color color = i < currentLevel ? rune.color : i == currentLevel ? Color.white : UiKit.Outline;
+                Color color = i < currentLevel ? UiKit.Soft(rune.color) : i == currentLevel ? UiKit.TextMain : UiKit.PipEmpty;
                 Image pip = UiKit.Image("Pip", pips, null, color);
                 UiKit.Place(pip, UiKit.Center, (i - (rune.MaxLevel - 1) / 2f) * 30f, 0f, 14f, 14f);
             }
@@ -47,15 +47,17 @@ namespace RunicRealm
             if (back == null) Build();
 
             nameText.text = title;
+            nameText.color = UiKit.PaperInk;
             levelText.text = subtitle;
-            levelText.color = Color.Lerp(color, Color.white, 0.35f);
+            levelText.color = Color.Lerp(color, UiKit.PaperInk, 0.55f);
             descriptionText.text = description;
-            back.color = Color.Lerp(UiKit.Panel, color, 0.1f);
-            outline.color = VfxSprites.WithAlpha(color, 0.75f);
+            descriptionText.color = UiKit.PaperInk;
+            back.color = UiKit.Paper;
+            outline.color = UiKit.Accent;
             UiKit.Clear(badgePlace);
             UiKit.Stretch(UiKit.Medallion("Badge", badgePlace, glyph, color, badgePlace.sizeDelta.x));
             UiKit.Clear(pips);
-            Text key = UiKit.Label("Key", badgePlace, (index + 1).ToString(), 26, UiKit.TextMuted);
+            Text key = UiKit.Label("Key", badgePlace, (index + 1).ToString(), 26, UiKit.PaperInk);
             UiKit.Place(key, UiKit.Center, -200f, 84f, 40f, 40f);
 
             button.onClick.RemoveAllListeners();

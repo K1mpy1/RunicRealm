@@ -73,12 +73,22 @@ namespace RunicRealm
             UiKit.Place(UiKit.Image("Line Right", home, null, UiKit.Outline), UiKit.Center, 170f, 185f, 240f, 2f);
             UiKit.Place(UiKit.Image("Line Rune", home, UiKit.Glyph("efficiency"), UiKit.Accent), UiKit.Center, 0f, 185f, 40f, 40f);
 
-            UiKit.Place(UiKit.Button("Play", home, "Играть", 44, UiKit.Primary, () => SceneManager.LoadScene(playSceneName), "play"),
+            UiKit.Place(UiKit.Button("Play", home, Loc.T("Play", "Играть"), 44, UiKit.Primary, () => SceneManager.LoadScene(playSceneName), "play"),
                 UiKit.Center, 0f, 60f, 500f, 108f);
-            UiKit.Place(UiKit.Button("Characters", home, "Персонажи", 36, UiKit.PanelLight, ShowCharacters, "heroes"),
+            UiKit.Place(UiKit.Button("Characters", home, Loc.T("Characters", "Персонажи"), 36, UiKit.PanelLight, ShowCharacters, "heroes"),
                 UiKit.Center, 0f, -72f, 500f, 92f);
-            UiKit.Place(UiKit.Button("Bestiary", home, "Бестиарий", 36, UiKit.PanelLight, () => ShowBestiary(0), "beasts"),
+            UiKit.Place(UiKit.Button("Bestiary", home, Loc.T("Bestiary", "Бестиарий"), 36, UiKit.PanelLight, () => ShowBestiary(0), "beasts"),
                 UiKit.Center, 0f, -188f, 500f, 92f);
+
+            // The name of the language is always written in that language
+            UiKit.Place(UiKit.Button("Language", home, Loc.T("Language: English", "Язык: русский"), 26, UiKit.PanelLight, SwitchLanguage),
+                UiKit.Center, 0f, -296f, 340f, 66f);
+        }
+
+        private static void SwitchLanguage()
+        {
+            Loc.Set(Loc.Current == Language.English ? Language.Russian : Language.English);
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex); // the menu builds its texts once
         }
 
         private void ShowHome()
@@ -92,7 +102,7 @@ namespace RunicRealm
         private void BuildPage()
         {
             page = UiKit.Stretch(UiKit.Group("Page", transform));
-            UiKit.Place(UiKit.Button("Back", page, "Назад", 28, UiKit.PanelLight, ShowHome, "left"), UiKit.TopLeft, 60f, -40f, 220f, 70f);
+            UiKit.Place(UiKit.Button("Back", page, Loc.T("Back", "Назад"), 28, UiKit.PanelLight, ShowHome, "left"), UiKit.TopLeft, 60f, -40f, 220f, 70f);
             pageTitle = UiKit.Label("Page Title", page, "", 54, UiKit.TextMain, TextAnchor.MiddleCenter, bold: true);
             UiKit.Place(pageTitle, UiKit.Top, 0f, -36f, 900f, 78f);
             tabs = UiKit.Place(UiKit.Group("Tabs", page), UiKit.Top, 0f, -128f, 1640f, 64f);
@@ -138,7 +148,7 @@ namespace RunicRealm
             listRows.Add(row.GetComponent<Image>());
 
             const float iconColumn = 88f;
-            Image icon = UiKit.Image("Icon", row.transform, UiKit.Octagon, color);
+            Image icon = UiKit.Image("Icon", row.transform, UiKit.Octagon, UiKit.Soft(color));
             UiKit.Place(icon, UiKit.Left, (iconColumn - iconSize) / 2f, 0f, iconSize, iconSize);
             if (glyph != null)
                 UiKit.Place(UiKit.Image("Glyph", icon.transform, glyph, UiKit.GlyphDark), UiKit.Center, 0f, 0f, 34f, 34f);
@@ -155,12 +165,15 @@ namespace RunicRealm
             for (int i = 0; i < listRows.Count; i++) listRows[i].color = i == index ? UiKit.Primary : UiKit.PanelLight;
         }
 
-        private UiFlow ShowDetails(string title, string subtitle, Color color, Sprite glyph)
+        /// <param name="picture">Drawn picture; null = the glyph on an octagon.</param>
+        private UiFlow ShowDetails(string title, string subtitle, Color color, Sprite glyph, Sprite picture = null)
         {
             detailsTitle.text = title;
             detailsSubtitle.text = subtitle;
-            portrait.color = color;
-            portraitGlyph.enabled = glyph != null;
+            portrait.sprite = picture != null ? picture : UiKit.Octagon;
+            portrait.preserveAspect = true;
+            portrait.color = picture != null ? Color.white : UiKit.Soft(color);
+            portraitGlyph.enabled = glyph != null && picture == null;
             if (glyph != null) portraitGlyph.sprite = glyph;
             return new UiFlow(details, DetailsWidth - 88f);
         }
@@ -169,7 +182,7 @@ namespace RunicRealm
 
         private void ShowCharacters()
         {
-            OpenPage("Персонажи");
+            OpenPage(Loc.T("Characters", "Персонажи"));
             List<CharacterData> unlocked = roster.Unlocked();
             Action first = null;
             foreach (CharacterRoster.Entry entry in roster.characters)
@@ -179,7 +192,7 @@ namespace RunicRealm
 
                 bool open = unlocked.Contains(character);
                 Action show = () => ShowCharacter(character, open);
-                AddRow(open ? character.displayName : "???", open ? StatNames.Of(character.characterClass) : "Ещё не открыт",
+                AddRow(open ? character.Title : "???", open ? StatNames.Of(character.characterClass) : Loc.T("Not unlocked yet", "Ещё не открыт"),
                     open ? character.color : UiKit.Outline, 58f, open ? UiKit.Glyph(character) : UiKit.Glyph("lock"), show);
                 first ??= show;
             }
@@ -191,26 +204,27 @@ namespace RunicRealm
         {
             if (!open)
             {
-                ShowDetails("???", "Этот персонаж ещё не открыт", UiKit.Outline, UiKit.Glyph("lock"));
+                ShowDetails("???", Loc.T("This character is not unlocked yet", "Этот персонаж ещё не открыт"), UiKit.Outline, UiKit.Glyph("lock"));
                 return;
             }
-            UiFlow flow = ShowDetails(character.displayName, StatNames.Of(character.characterClass), character.color,
-                UiKit.Glyph(character));
+            UiFlow flow = ShowDetails(character.Title, StatNames.Of(character.characterClass), character.color,
+                UiKit.Glyph(character), character.portrait != null ? character.portrait : character.sprite);
             InfoPages.Character(flow, character, null);
         }
 
         // ---------- Bestiary ----------
 
-        /// <summary>Tabs of the bestiary: one per floor with its mobs, and the last one with the runes.</summary>
+        /// <summary>Tabs of the bestiary: one per floor with its mobs, then the runes and the ultra runes.</summary>
         private void OpenBestiary(int tabIndex)
         {
-            OpenPage("Бестиарий");
+            OpenPage(Loc.T("Bestiary", "Бестиарий"));
             for (int i = 0; i < floors.Length; i++)
             {
                 int index = i;
-                AddTab(i, tabIndex, floors[i].displayName, UiKit.Of(floors[i].tier), () => ShowBestiary(index));
+                AddTab(i, tabIndex, floors[i].Title, UiKit.Of(floors[i].tier), () => ShowBestiary(index));
             }
-            AddTab(floors.Length, tabIndex, "Руны", UiKit.Accent, ShowRunes);
+            AddTab(floors.Length, tabIndex, Loc.T("Runes", "Руны"), UiKit.Accent, ShowRunes);
+            AddTab(floors.Length + 1, tabIndex, Loc.T("Ultra Runes", "Ультраруны"), UltraAltar.Color, ShowUltraRunes);
         }
 
         private void AddTab(int index, int selected, string title, Color color, UnityEngine.Events.UnityAction onClick)
@@ -218,7 +232,7 @@ namespace RunicRealm
             const float tabWidth = 320f, step = 340f;
             Button tab = UiKit.Button("Tab " + title, tabs, title, 26,
                 index == selected ? Color.Lerp(color, Color.black, 0.5f) : UiKit.PanelLight, onClick);
-            UiKit.Place(tab, UiKit.Center, (index - floors.Length / 2f) * step, 0f, tabWidth, 60f);
+            UiKit.Place(tab, UiKit.Center, (index - (floors.Length + 1) / 2f) * step, 0f, tabWidth, 60f);
         }
 
         private void ShowRunes()
@@ -238,9 +252,9 @@ namespace RunicRealm
                 {
                     if (rune == null || rune.category != category) continue;
                     string owners = category == RuneCategory.CharacterSpecial ? RuneTexts.Owners(rune, roster) : "";
-                    string caption = owners.Length > 0 ? $"Особая · {owners}"
-                        : category == RuneCategory.FloorUnique && rune.floor != null ? rune.floor.displayName : RuneTexts.Of(category);
-                    AddRow(rune.displayName, $"{caption} · {RuneTexts.Of(rune.build)}", rune.color, 58f,
+                    string caption = owners.Length > 0 ? Loc.T($"Special · {owners}", $"Особая · {owners}")
+                        : category == RuneCategory.FloorUnique && rune.floor != null ? rune.floor.Title : RuneTexts.Of(category);
+                    AddRow(rune.Title, $"{caption} · {RuneTexts.Of(rune.build)}", rune.color, 58f,
                         UiKit.Glyph(rune), () => ShowRune(rune));
                     if (first == null) first = rune;
                 }
@@ -251,7 +265,40 @@ namespace RunicRealm
         }
 
         private void ShowRune(RuneData rune) =>
-            RuneTexts.Page(ShowDetails(rune.displayName, RuneTexts.Of(rune.category), rune.color, UiKit.Glyph(rune)), rune, roster);
+            RuneTexts.Page(ShowDetails(rune.Title, RuneTexts.Of(rune.category), rune.color, UiKit.Glyph(rune)), rune, roster);
+
+        /// <summary>Ultra runes: a recipe opens after the player has created the rune once.</summary>
+        private void ShowUltraRunes()
+        {
+            OpenBestiary(floors.Length + 1);
+            if (runePool == null || runePool.ultraRunes.Count == 0) return;
+
+            Action first = null;
+            foreach (UltraRuneData ultra in runePool.ultraRunes)
+            {
+                if (ultra == null) continue;
+                bool open = SaveSystem.IsDiscovered(ultra);
+                Action show = () => ShowUltraRune(ultra, open);
+                AddRow(open ? ultra.Title : "???", open ? RuneTexts.Of(ultra.build) : Loc.T("Not created yet", "Ещё не создана"),
+                    open ? ultra.color : UiKit.Outline, 58f, open ? UiKit.Glyph(ultra) : UiKit.Glyph("lock"), show);
+                first ??= show;
+            }
+            Highlight(0);
+            first?.Invoke();
+        }
+
+        private void ShowUltraRune(UltraRuneData ultra, bool open)
+        {
+            if (open)
+            {
+                RuneTexts.Page(ShowDetails(ultra.Title, Loc.T("Ultra Rune", "Ультраруна"), ultra.color, UiKit.Glyph(ultra)), ultra, roster);
+                return;
+            }
+            UiFlow flow = ShowDetails("???", Loc.T("This ultra rune has not been created yet", "Эта ультраруна ещё не создана"), UiKit.Outline, UiKit.Glyph("lock"));
+            flow.Paragraph(Loc.T("Collect the right runes and an altar will appear on the floor. Draw the symbol on it, and the recipe is yours forever.", "Собери подходящие руны: на этаже появится алтарь. Начерти на нём символ, и рецепт откроется навсегда."));
+            string waves = string.Join(", ", balance.ultraWaveThresholds);
+            flow.Paragraph(Loc.T($"Places for ultra runes open during a level after {waves} completed waves.", $"Места для ультрарун открываются на уровне после {waves} пройденных волн."), UiKit.TextMuted);
+        }
 
         private void ShowBestiary(int floorIndex)
         {
@@ -263,7 +310,7 @@ namespace RunicRealm
                 bool boss = mob == floor.waveConfig.boss;
                 // Bigger mobs have bigger icons, but even the biggest one fits into the row
                 float icon = Mathf.Lerp(22f, 62f, Mathf.InverseLerp(0.5f, 3.2f, mob.size));
-                AddRow(mob.displayName, boss ? "Босс" : SizeName(mob.size), mob.color, icon, null, () => ShowMob(mob, boss));
+                AddRow(mob.Title, boss ? Loc.T("Boss", "Босс") : SizeName(mob.size), mob.color, icon, null, () => ShowMob(mob, boss));
             }
             if (mobs.Count == 0) return;
             Highlight(0);
@@ -272,19 +319,19 @@ namespace RunicRealm
 
         private void ShowMob(MobData mob, bool boss)
         {
-            UiFlow flow = ShowDetails(mob.displayName, (boss ? "Босс · " : "") + "Размер: " + SizeName(mob.size).ToLower(), mob.color, null);
+            UiFlow flow = ShowDetails(mob.Title, (boss ? Loc.T("Boss · ", "Босс · ") : "") + Loc.T("Size: ", "Размер: ") + SizeName(mob.size).ToLower(), mob.color, null, mob.sprite);
             InfoPages.Mob(flow, mob, balance);
         }
 
         /// <summary>The size scale from the design doc (the same steps as in the tooltip of MobData.size).</summary>
         private static string SizeName(float size)
         {
-            if (size < 0.65f) return "Крохотный";
-            if (size < 0.9f) return "Маленький";
-            if (size < 1.2f) return "Средний";
-            if (size < 1.65f) return "Большой";
-            if (size < 2.2f) return "Огромный";
-            return size < 2.85f ? "Здоровый" : "Великан";
+            if (size < 0.65f) return Loc.T("Tiny", "Крохотный");
+            if (size < 0.9f) return Loc.T("Small", "Маленький");
+            if (size < 1.2f) return Loc.T("Medium", "Средний");
+            if (size < 1.65f) return Loc.T("Large", "Большой");
+            if (size < 2.2f) return Loc.T("Huge", "Огромный");
+            return size < 2.85f ? Loc.T("Hefty", "Здоровый") : Loc.T("Giant", "Великан");
         }
     }
 }

@@ -18,7 +18,7 @@ namespace RunicRealm
 
         [SerializeField] private Vector2 size = new Vector2(1.6f, 0.16f);
         [SerializeField] private Color backColor = new Color(0f, 0f, 0f, 0.7f);
-        [SerializeField] private Color fillColor = new Color(0.95f, 0.25f, 0.25f);
+        [SerializeField] private Color fillColor = new Color(0.68f, 0.13f, 0.13f);
 
         private Health health;
         private Transform fill;
