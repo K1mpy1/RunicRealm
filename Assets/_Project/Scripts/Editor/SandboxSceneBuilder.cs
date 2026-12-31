@@ -247,6 +247,7 @@ namespace RunicRealm.EditorTools
                     r.characters.Add(new CharacterRoster.Entry { character = c, unlockedAtStart = true });
             });
             EnsureBuildContent();
+            EnsureUltraRunes();
 
             AssetDatabase.SaveAssets();
 
@@ -276,11 +277,11 @@ namespace RunicRealm.EditorTools
             var specs = new[]
             {
                 new FloorSpec("Floor_Low", LowFloorPath, LowCharacterPath, -FloorSpacing,
-                    new Color(0.5f, 0.55f, 1f), new Color(0.11f, 0.14f, 0.26f)),
+                    new Color(0.5f, 0.55f, 1f), new Color(0.17f, 0.14f, 0.14f)),
                 new FloorSpec("Floor_Middle", FloorPath, CharacterPath, 0f,
                     new Color(0.45f, 0.9f, 0.5f), new Color(0.18f, 0.2f, 0.24f)),
                 new FloorSpec("Floor_High", HighFloorPath, HighCharacterPath, FloorSpacing,
-                    new Color(1f, 0.75f, 0.35f), new Color(0.27f, 0.2f, 0.17f)),
+                    new Color(1f, 0.75f, 0.35f), new Color(0.17f, 0.21f, 0.29f)),
             };
 
             var floors = new Floor[specs.Length];
@@ -316,12 +317,14 @@ namespace RunicRealm.EditorTools
             CreateUI(floorManager, players, experience, charms, runes, runePool, balance, levelProgress,
                 AssetDatabase.LoadAssetAtPath<Sprite>(TrianglePath));
             AddLevelRewards(balance);
+            AddUltraSystem();
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             AssetDatabase.SaveAssets();
 
             // The main menu and the preparation screen are their own scenes; the menu opens on launch
             FillBestiaryTexts();
+            EnsureAsset<VisualConfig>("Assets/_Project/Resources/VisualConfig.asset", null); // look of the battle
             BuildSetupScene();
             BuildMenuScene();
             SetBuildScenes(MenuScenePath, SetupScenePath, ScenePath);

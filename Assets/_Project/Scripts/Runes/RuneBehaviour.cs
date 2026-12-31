@@ -93,6 +93,14 @@ namespace RunicRealm
             ApplyPassives();
         }
 
+        /// <summary>Takes the rune away from the character for good, together with its passive bonuses.</summary>
+        public void Remove()
+        {
+            ChangeOwner(null);
+            gameObject.SetActive(false); // Destroy itself works at the end of the frame
+            Destroy(gameObject);
+        }
+
         private void ChangeOwner(GameObject owner)
         {
             GameObject previous = Owner;
@@ -134,17 +142,17 @@ namespace RunicRealm
             ApplyPassives();
         }
 
-        /// <summary>What projectileCount counts, for the UI ("снарядов"); null = the archetype does not use it.</summary>
+        /// <summary>What projectileCount counts, for the UI ("projectiles"); null = the archetype does not use it.</summary>
         public virtual string CountLabel => null;
 
         /// <summary>Text before the cooldown seconds in the UI.</summary>
-        public virtual string CooldownLabel => "перезарядка";
+        public virtual string CooldownLabel => Loc.T("cooldown", "перезарядка");
 
         /// <summary>What the damage number means, for the UI.</summary>
-        public virtual string DamageLabel => "урон";
+        public virtual string DamageLabel => Loc.T("damage", "урон");
 
         /// <summary>What lasts effectSeconds, for the UI.</summary>
-        public virtual string EffectLabel => "длится";
+        public virtual string EffectLabel => Loc.T("lasts", "длится");
 
         protected virtual void OnInit() { }
         protected virtual void OnLevelChanged() { }

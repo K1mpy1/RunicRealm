@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f411c1ad0105f842a09c31caf022971, type: 3}
+  m_Name: Ultra_Singularity
+  m_EditorClassIdentifier: Assembly-CSharp::RunicRealm.UltraRuneData
+  displayName: Singularity
+  description: "\u0414\u0432\u0435 \u043E\u0433\u0440\u043E\u043C\u043D\u044B\u0435 \u0432\u043E\u0440\u043E\u043D\u043A\u0438 \u0441\u0442\u044F\u0433\u0438\u0432\u0430\u044E\u0442 \u0442\u043E\u043B\u043F\u0443 \u0438 \u043F\u0435\u0440\u0435\u043C\u0430\u043B\u044B\u0432\u0430\u044E\u0442 \u0435\u0451."
+  color: {r: 0.65, g: 0.25, b: 1, a: 1}
+  symbol:
+  - {x: 0.7, y: 0.7, z: -0.7, w: 0.7}
+  - {x: -0.7, y: 0.7, z: -0.7, w: -0.7}
+  - {x: -0.7, y: -0.7, z: 0.7, w: -0.7}
+  - {x: 0.7, y: -0.7, z: 0.7, w: 0.1}
+  - {x: 0.7, y: 0.1, z: -0.1, w: 0.1}
+  build: 4
+  scaling: []
+  effects:
+    critChance: 0
+    critMultiplier: 0
+    maxHealthShare: 0
+    executeBelow: 0
+    slow: 0
+    slowSeconds: 0
+    stunSeconds: 0
+    push: 0
+    burnShare: 0
+    burnSeconds: 0
+    vulnerability: 0
+    vulnerabilitySeconds: 0
+    lifesteal: 0
+    lifestealMaxPerSecond: 0
+  passivePerLevel: []
+  category: 1
+  floor: {fileID: 11400000, guid: 7e5a62eb194b1054196b9b86192a9e43, type: 2}
+  weight: 1
+  behaviourPrefab: {fileID: 2074857163470461040, guid: aad5da370ecb51c47bb855a3859a757c, type: 3}
+  maxLevel: 1
+  levels:
+  - cooldown: 5
+    damage: 22
+    range: 12
+    radius: 4.5
+    blastRadius: 0
+    blockCooldown: 0
+    projectileSpeed: 0
+    projectileCount: 2
+    effectSeconds: 4
+    pushSpeed: 11
+  recipe:
+  - rune: {fileID: 11400000, guid: 217f07496b0e3474cacfab70227bbe38, type: 2}
+    level: 5
+  - rune: {fileID: 11400000, guid: 411c373dab59c754ea598bb74b3a2e77, type: 2}
+    level: 4

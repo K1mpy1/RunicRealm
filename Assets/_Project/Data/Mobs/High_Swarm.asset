@@ -21,12 +21,14 @@ MonoBehaviour:
   healthGrowth: 0.5
   dodgeChance: 0
   damageResistance: 0
+  controlFactor: 1
   moveSpeed: 9
   keepDistance: 0
   crowd:
     encircleRadius: 4
     commitDistance: 3.5
     slotJitterDegrees: 40
+    spreadDegreesPerSecond: 60
     leadSeconds: 0.2
     leadRandomness: 1
     separationGap: 0.7

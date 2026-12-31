@@ -21,6 +21,7 @@ MonoBehaviour:
   mirrorMaxDistance: 25
   mirrorEdgeMargin: 3
   transitionTimer: 2.5
+  floorSwipeSeconds: 0.45
   maxTransitionsWithoutWave: 2
   arrivalProtectionSeconds: 1
   runeDrawMaxDistance: 0.125
@@ -28,6 +29,11 @@ MonoBehaviour:
   runeDrawMinLength: 120
   failedDrawXpBonus: 0.5
   failedDrawXpSeconds: 15
+  ultraWaveThresholds: 0a0000001400000019000000i
+  ultraAltarMinDistance: 9
+  ultraAltarMaxDistance: 15
+  ultraAltarClearance: 2
+  ultraAltarRespawnSeconds: 10
   mobStrengthPerFloorWave: 0.22
   mobStrengthPerLevelWave: 0.06
   mobHealthMultiplier: 1.25

@@ -52,6 +52,24 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 218a454cd8f87c343868d374dbd10bbc, type: 2}
   - {fileID: 11400000, guid: f2456bd0d3181a64ba8e44fccda4938d, type: 2}
   - {fileID: 11400000, guid: 0e99d5b2caa476145addbc040a130164, type: 2}
+  ultraRunes:
+  - {fileID: 11400000, guid: c9b0985c1f3fadd49b307b7e14c7efb5, type: 2}
+  - {fileID: 11400000, guid: c7971a69d4e897a439b42592b8a6ee9f, type: 2}
+  - {fileID: 11400000, guid: 0da92315c90ff604bbb8d020775d6a22, type: 2}
+  - {fileID: 11400000, guid: 76450fdc294942644ac1c0e23b72a531, type: 2}
+  - {fileID: 11400000, guid: 1c90d5ed6ab46304593eba78fb35b9bf, type: 2}
+  - {fileID: 11400000, guid: 88f5745d9c6d2ea4987e4574ddd31739, type: 2}
+  - {fileID: 11400000, guid: 2a798796220b9d840aee5a3e0e093655, type: 2}
+  - {fileID: 11400000, guid: 2db56f912830ddb4ebeabcfff59166ac, type: 2}
+  - {fileID: 11400000, guid: ae8b5f157e6f5674dbd7059b9961081a, type: 2}
+  - {fileID: 11400000, guid: 290de5e3a9fb6804ab855206ab562256, type: 2}
+  - {fileID: 11400000, guid: 5aacd42589a5af04493f2f8f69a200ca, type: 2}
+  - {fileID: 11400000, guid: c4839920b88825b43aca280efb736a7b, type: 2}
+  - {fileID: 11400000, guid: 320f95f193ac29648bbd6c070a8ab10b, type: 2}
+  - {fileID: 11400000, guid: 8aab0ada259cc7b41b1306c3328a3c86, type: 2}
+  - {fileID: 11400000, guid: 0f1b465c2b8bf5242acf3b29a637710f, type: 2}
+  - {fileID: 11400000, guid: 955db3b091bb415468616cac8a145cd2, type: 2}
+  - {fileID: 11400000, guid: abbc7ba614e303644bc7d94a186f1110, type: 2}
   choiceCount: 3
   characterSpecialWeightMultiplier: 3
   ownedWeightMultiplier: 2.5

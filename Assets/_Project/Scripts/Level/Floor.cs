@@ -24,6 +24,7 @@ namespace RunicRealm
 
         private readonly List<MonoBehaviour> frozenScripts = new List<MonoBehaviour>();
         private readonly List<SavedBody> frozenBodies = new List<SavedBody>();
+        private readonly List<Collider2D> overlaps = new List<Collider2D>();
 
         public FloorData Data => data;
         public PlayerController Character => character;
@@ -88,6 +89,18 @@ namespace RunicRealm
             Vector2 center = transform.position;
             Vector2 half = data.arenaSize / 2f - Vector2.one * margin;
             return Mathf.Abs(point.x - center.x) <= half.x && Mathf.Abs(point.y - center.y) <= half.y;
+        }
+
+        /// <summary>Is there no wall or obstacle this close to the point? Mobs (moving bodies) and triggers do not count.</summary>
+        public bool IsFree(Vector2 point, float radius)
+        {
+            Physics2D.OverlapCircle(point, radius, ContactFilter2D.noFilter, overlaps);
+            foreach (Collider2D other in overlaps)
+            {
+                bool moving = other.attachedRigidbody != null && other.attachedRigidbody.bodyType != RigidbodyType2D.Static;
+                if (!other.isTrigger && !moving) return false;
+            }
+            return true;
         }
     }
 }

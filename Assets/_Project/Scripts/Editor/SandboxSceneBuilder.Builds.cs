@@ -74,13 +74,14 @@ namespace RunicRealm.EditorTools
             RuneData acidFlask = Rune("Special_AcidFlask", "Acid Flask", RuneCategory.CharacterSpecial, RuneBuild.Field, p.acid, new Color(0.65f, 0.95f, 0.2f),
                 "Бросает колбу с кислотой. Остаётся лужа: в ней враги получают больше урона от всего.",
                 Levels(cooldown: F(2.6f, 2.4f, 2.2f, 2f, 1.9f), damage: F(12, 17, 24, 34, 48), range: F(11), radius: F(2f, 2.1f, 2.3f, 2.4f, 2.6f), speed: 13f, count: N(1, 1, 2, 2, 2)),
-                r => { r.effects.vulnerability = 0.15f; r.effects.vulnerabilitySeconds = 1.5f; },
+                r => { r.element = RuneElement.Poison; r.effects.vulnerability = 0.15f; r.effects.vulnerabilitySeconds = 1.5f; },
                 Line(-0.6f, -0.7f, -0.6f, 0.7f), Line(-0.6f, 0.7f, 0.6f, -0.7f), Line(0.6f, -0.7f, 0.6f, 0.7f));
             RuneData toxicMist = Rune("Special_ToxicMist", "Toxic Mist", RuneCategory.CharacterSpecial, RuneBuild.Field, p.aura, new Color(0.4f, 0.8f, 0.35f),
                 "Ядовитый туман вокруг героя: враги слабеют и после выхода. Повышает радиус рун и опыт чар.",
                 Levels(cooldown: F(1f), damage: F(4, 6, 9, 13, 19), radius: F(3f, 3.4f, 3.7f, 4f, 4.4f)),
                 r =>
                 {
+                    r.element = RuneElement.Poison;
                     r.effects.burnShare = 0.6f;
                     r.effects.burnSeconds = 3f;
                     r.passivePerLevel.Add(Pct(StatType.AreaRadius, 0.02f));
@@ -102,7 +103,7 @@ namespace RunicRealm.EditorTools
             RuneData stormCloud = Rune("Special_StormCloud", "Storm Cloud", RuneCategory.CharacterSpecial, RuneBuild.None, p.zone, new Color(0.5f, 0.7f, 0.95f),
                 "Грозовая туча повисает над врагами: ранит и замедляет всех под ней. Повышает урон всех рун.",
                 Levels(cooldown: F(4f, 3.8f, 3.6f, 3.3f, 3f), damage: F(6, 8, 11, 16, 22), range: F(11), radius: F(2.4f, 2.6f, 2.8f, 3f, 3.2f), count: N(1, 1, 2, 2, 3), seconds: F(3f, 3.2f, 3.5f, 3.7f, 4f)),
-                r => { r.effects.slow = 0.25f; r.effects.slowSeconds = 0.8f; r.passivePerLevel.Add(Pct(StatType.Damage, 0.02f)); },
+                r => { r.element = RuneElement.Lightning; r.effects.slow = 0.25f; r.effects.slowSeconds = 0.8f; r.passivePerLevel.Add(Pct(StatType.Damage, 0.02f)); },
                 Line(0.4f, 0.75f, 0.4f, -0.4f), Line(0.4f, -0.4f, 0f, -0.75f), Line(0f, -0.75f, -0.4f, -0.4f));
             AddSpecial(HighCharacterPath, starfall);
             AddSpecial(LowCharacterPath, boulder);

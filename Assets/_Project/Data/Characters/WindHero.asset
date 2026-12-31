@@ -53,3 +53,5 @@ MonoBehaviour:
   specialRunes:
   - {fileID: 11400000, guid: 177d5746e41478a4c97675b4c7195929, type: 2}
   - {fileID: 11400000, guid: 605ce6a9148a9424b88427a149c679d1, type: 2}
+  specialUltraRunes:
+  - {fileID: 11400000, guid: 8aab0ada259cc7b41b1306c3328a3c86, type: 2}

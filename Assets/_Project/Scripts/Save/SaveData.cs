@@ -13,6 +13,9 @@ namespace RunicRealm
         public int version = 1;
         public List<string> unlockedCharacters = new List<string>();
         public List<CharacterSave> characters = new List<CharacterSave>();
+
+        /// <summary>UltraRuneData.Id of every ultra rune created at least once: their recipes are open in the bestiary.</summary>
+        public List<string> discoveredUltraRunes = new List<string>();
     }
 
     /// <summary>Progress of one character.</summary>

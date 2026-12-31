@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace RunicRealm
@@ -20,7 +19,6 @@ namespace RunicRealm
 
         [SerializeField] private ArtifactPickup pickupPrefab;
 
-        private readonly List<Collider2D> overlaps = new List<Collider2D>();
         private Floor floor;
         private ArtifactPickup current;
         private float timeLeft;
@@ -71,22 +69,10 @@ namespace RunicRealm
             for (int i = 0; i < PlacementAttempts; i++)
             {
                 point = center + new Vector2(Random.Range(-half.x, half.x), Random.Range(-half.y, half.y));
-                if (Vector2.Distance(point, character) >= config.minDistanceFromCharacter && IsFree(point)) return true;
+                if (Vector2.Distance(point, character) >= config.minDistanceFromCharacter && floor.IsFree(point, config.clearRadius)) return true;
             }
             point = default;
             return false;
-        }
-
-        /// <summary>Walls and obstacles block the point; mobs (moving bodies) and triggers do not.</summary>
-        private bool IsFree(Vector2 point)
-        {
-            Physics2D.OverlapCircle(point, config.clearRadius, ContactFilter2D.noFilter, overlaps);
-            foreach (Collider2D other in overlaps)
-            {
-                bool moving = other.attachedRigidbody != null && other.attachedRigidbody.bodyType != RigidbodyType2D.Static;
-                if (!other.isTrigger && !moving) return false;
-            }
-            return true;
         }
     }
 }

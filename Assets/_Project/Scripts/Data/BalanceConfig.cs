@@ -62,6 +62,20 @@ namespace RunicRealm
         [Tooltip("Failed rune: how long the extra charm XP lasts, seconds of play")]
         [Min(0f)] public float failedDrawXpSeconds = 15f;
 
+        [Header("Ultra runes (created on the altar)")]
+        [Tooltip("A slot for an ultra rune opens after this many waves completed on the whole level (all floors together). The number of lines = the most ultra runes per level")]
+        public int[] ultraWaveThresholds = { 10, 20, 25 };
+
+        [Tooltip("The altar appears this far from the character (min..max, units)")]
+        [Min(1f)] public float ultraAltarMinDistance = 9f;
+        [Min(1f)] public float ultraAltarMaxDistance = 15f;
+
+        [Tooltip("The altar keeps this distance from the arena barriers and obstacles")]
+        [Min(0f)] public float ultraAltarClearance = 2f;
+
+        [Tooltip("Seconds until a new altar appears after the drawing failed or an ultra rune was created")]
+        [Min(0f)] public float ultraAltarRespawnSeconds = 10f;
+
         [Header("Mob strength: base × (1 + a)^floorWave × (1 + b)^levelWaves")]
         [Tooltip("a — growth per wave on this floor (should be larger than b)")]
         [Min(0f)] public float mobStrengthPerFloorWave = 0.22f;

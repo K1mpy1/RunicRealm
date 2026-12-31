@@ -16,6 +16,9 @@ namespace RunicRealm
         [Tooltip("Every rune of the game that can appear in the reward choice")]
         public List<RuneData> runes = new List<RuneData>();
 
+        [Tooltip("Every ultra rune of the game. They are created on the altar (UltraRuneSystem) and never appear in the choice after a wave")]
+        public List<UltraRuneData> ultraRunes = new List<UltraRuneData>();
+
         [Tooltip("How many options the reward screen shows")]
         [Min(1)] public int choiceCount = 3;
 
@@ -73,6 +76,17 @@ namespace RunicRealm
                 weights.RemoveAt(index);
             }
             return result;
+        }
+
+        /// <summary>Can this ultra rune be created on this floor by this character?</summary>
+        public static bool FitsHere(UltraRuneData ultra, FloorData floor, CharacterData character)
+        {
+            switch (ultra.category)
+            {
+                case RuneCategory.FloorUnique: return ultra.floor != null && ultra.floor == floor;
+                case RuneCategory.CharacterSpecial: return character != null && character.specialUltraRunes.Contains(ultra);
+                default: return true;
+            }
         }
 
         private static bool IsSpecialOf(RuneData rune, CharacterData character) =>

@@ -13,6 +13,7 @@ namespace RunicRealm
     public class RuneSystem : MonoBehaviour
     {
         private readonly List<RuneBehaviour> runes = new List<RuneBehaviour>();
+        private readonly HashSet<RuneData> usedUp = new HashSet<RuneData>(); // merged into ultra runes
         private CharmSystem charms;
         private PlayerController carrier;
 
@@ -23,6 +24,9 @@ namespace RunicRealm
 
         /// <summary>Fired when a rune is added or leveled up.</summary>
         public event Action<RuneBehaviour> RuneChanged;
+
+        /// <summary>Fired when a rune is gone: it was merged into an ultra rune.</summary>
+        public event Action<RuneData> RuneRemoved;
 
         private void Awake()
         {
@@ -61,8 +65,11 @@ namespace RunicRealm
             return owned != null ? owned.Level : 0;
         }
 
-        /// <summary>Can this rune still be offered (not owned yet, or below max level)?</summary>
-        public bool CanTake(RuneData rune) => rune != null && GetLevel(rune) < rune.MaxLevel;
+        /// <summary>Can this rune still be offered (not owned yet or below max level, and not merged into an ultra rune)?</summary>
+        public bool CanTake(RuneData rune) => rune != null && !IsUsedUp(rune) && GetLevel(rune) < rune.MaxLevel;
+
+        /// <summary>Was the rune merged into an ultra rune? Such a rune does not come back on this level.</summary>
+        public bool IsUsedUp(RuneData rune) => usedUp.Contains(rune);
 
         /// <summary>New rune → level 1; owned rune → +1 level. Returns false if already maxed.</summary>
         public bool AddOrLevelUp(RuneData rune)
@@ -85,6 +92,33 @@ namespace RunicRealm
             RuneChanged?.Invoke(owned);
             BattleFx.Get().Ring(carrier.transform.position, 3f, rune.color, 0.5f);
             return true;
+        }
+
+        /// <summary>Are all runes of the recipe here with the needed levels (and the ultra rune not created yet)?</summary>
+        public bool HasRecipe(UltraRuneData ultra)
+        {
+            if (ultra.recipe.Count == 0 || ultra.behaviourPrefab == null || GetLevel(ultra) > 0) return false;
+            foreach (RuneIngredient ingredient in ultra.recipe)
+            {
+                if (ingredient.rune == null || GetLevel(ingredient.rune) < ingredient.level) return false;
+            }
+            return true;
+        }
+
+        /// <summary>The runes of the recipe disappear for the rest of the level, the ultra rune takes their place.</summary>
+        public bool Merge(UltraRuneData ultra)
+        {
+            if (!HasRecipe(ultra) || carrier == null) return false;
+            foreach (RuneIngredient ingredient in ultra.recipe)
+            {
+                RuneBehaviour owned = Find(ingredient.rune);
+                if (owned == null) continue; // the same rune listed twice
+                runes.Remove(owned);
+                usedUp.Add(ingredient.rune);
+                owned.Remove();
+                RuneRemoved?.Invoke(ingredient.rune);
+            }
+            return AddOrLevelUp(ultra);
         }
 
         private RuneBehaviour Find(RuneData rune) => runes.Find(r => r.Data == rune);

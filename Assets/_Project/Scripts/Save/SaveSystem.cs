@@ -86,6 +86,19 @@ namespace RunicRealm
         private static CharacterSave Find(CharacterData character) =>
             character == null ? null : Data.characters.Find(c => c.id == character.Id);
 
+        // ---------- Ultra runes ----------
+
+        /// <summary>Has the player created this ultra rune at least once (then its recipe is shown)?</summary>
+        public static bool IsDiscovered(UltraRuneData ultra) => ultra != null && Data.discoveredUltraRunes.Contains(ultra.Id);
+
+        /// <summary>Opens the recipe for good; writes the file only the first time.</summary>
+        public static void Discover(UltraRuneData ultra)
+        {
+            if (ultra == null || IsDiscovered(ultra)) return;
+            Data.discoveredUltraRunes.Add(ultra.Id);
+            Save();
+        }
+
         // ---------- File ----------
 
         /// <summary>Writes to a temporary file first, so a crash in the middle cannot ruin the existing save.</summary>
