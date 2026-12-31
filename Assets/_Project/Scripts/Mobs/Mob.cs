@@ -89,15 +89,16 @@ namespace RunicRealm
                 contact.Configure(data.contactDamage * DamageFactor, data.contactInterval,
                     data.ignoresDodge, data.ignoresResistance);
 
-            // Mob color × wave tint; a white-colored mob without a tint keeps the prefab color
-            if ((tint.HasValue || data.color != Color.white) && TryGetComponent(out SpriteRenderer sprite))
+            // Mob color × wave tint; a white-colored mob without a tint keeps the prefab color. A drawn picture has its own colors
+            if ((tint.HasValue || data.color != Color.white || data.sprite != null) && TryGetComponent(out SpriteRenderer sprite))
             {
-                Color finalColor = data.color * (tint ?? Color.white);
+                Color finalColor = (data.sprite != null ? Color.white : data.color) * (tint ?? Color.white);
                 sprite.color = finalColor;
                 if (TryGetComponent(out DamageFlash flash)) flash.SetBaseColor(finalColor);
             }
 
-            gameObject.AddComponent<MobVisual>().Init(this, TryGetComponent(out SpriteRenderer body) ? body.color : Color.white);
+            gameObject.AddComponent<MobVisual>().Init(this, data.sprite,
+                data.sprite != null || !TryGetComponent(out SpriteRenderer body) ? data.color : body.color);
 
             // Last: the first phase overrides the attack numbers and the color set above
             if (TryGetComponent(out BossPhases bossPhases)) bossPhases.Configure(target, data.phases);

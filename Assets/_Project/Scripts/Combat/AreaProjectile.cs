@@ -26,15 +26,18 @@ namespace RunicRealm
         private float duration = 1f, elapsed, radius, emberTimer, size;
         private RuneHit hit;
         private Color color;
+        private RuneElement element;
         private SpriteRenderer marker;
 
-        public void Launch(Vector2 from, Vector2 to, float speed, float radius, RuneHit hit, Color color)
+        public void Launch(Vector2 from, Vector2 to, float speed, float radius, RuneHit hit, Color color,
+            RuneElement element = RuneElement.Mist)
         {
             this.from = from;
             this.to = to;
             this.radius = radius;
             this.hit = hit;
             this.color = color;
+            this.element = element;
             duration = Mathf.Max(0.15f, Vector2.Distance(from, to) / Mathf.Max(0.1f, speed));
             size = transform.localScale.x;
 
@@ -67,7 +70,7 @@ namespace RunicRealm
             foreach (Mob mob in Mob.FindNearest(to, radius, int.MaxValue)) hit.Apply(mob, to);
             if (puddlePrefab != null)
                 Instantiate(puddlePrefab, to, Quaternion.identity, transform.parent).Init(
-                    new RuneHit(hit.damage * puddleDamageShare, hit.effects, hit.source), radius, puddleSeconds, 0f, color);
+                    new RuneHit(hit.damage * puddleDamageShare, hit.effects, hit.source), radius, puddleSeconds, 0f, color, element);
             Destroy(gameObject);
         }
 

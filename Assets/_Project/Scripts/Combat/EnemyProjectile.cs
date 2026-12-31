@@ -49,7 +49,7 @@ namespace RunicRealm
             this.damage = damage;
             timeLeft = Mathf.Max(0.05f, lifetime);
             body.linearVelocity = direction * speed;
-            VfxSprites.DressProjectile(gameObject, TryGetComponent(out SpriteRenderer sprite) ? sprite.color : Color.red, 0.12f);
+            VfxSprites.DressProjectile(gameObject, TryGetComponent(out SpriteRenderer sprite) ? sprite.color : Color.red, 0.12f, danger: true);
             transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg);
         }
 

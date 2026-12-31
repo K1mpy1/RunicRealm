@@ -41,7 +41,7 @@ namespace RunicRealm
         {
             if (glow == null) return;
             float wave = 0.5f + 0.5f * Mathf.Sin(Time.time * 3f);
-            glow.color = VfxSprites.WithAlpha(color, Mathf.Lerp(0.45f, 0.8f, wave));
+            glow.color = VfxSprites.WithAlpha(color, Mathf.Lerp(0.28f, 0.5f, wave));
             glow.transform.localScale = baseScale * Mathf.Lerp(0.9f, 1.1f, wave);
         }
     }

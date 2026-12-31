@@ -98,6 +98,7 @@ namespace RunicRealm
 
             cameraFollow.SetTarget(ActiveFloor.Character.transform, snap: true);
             swipe = cameraFollow.gameObject.AddComponent<FloorSwipe>();
+            cameraFollow.gameObject.AddComponent<ScreenLook>().Init(this);
 
             ActiveFloor.Waves.WaveStarted += OnStartFloorWaveStarted;
             if (levelProgress != null) levelProgress.WavesCompletedChanged += OnAnyWaveCompleted;

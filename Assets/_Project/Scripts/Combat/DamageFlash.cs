@@ -3,7 +3,8 @@ using UnityEngine;
 namespace RunicRealm
 {
     /// <summary>
-    /// Briefly tints the sprite when its Health takes damage (red) or dodges (white). Visual feedback only.
+    /// Briefly colors the body when its Health takes damage (red) or dodges (white). Visual feedback only;
+    /// the flash itself is drawn by BodyFx.
     /// </summary>
     [RequireComponent(typeof(Health), typeof(SpriteRenderer))]
     public class DamageFlash : MonoBehaviour
@@ -14,15 +15,12 @@ namespace RunicRealm
         [SerializeField] private float duration = 0.12f;
 
         private Health health;
-        private SpriteRenderer sprite;
-        private Color baseColor;
-        private float flashEndTime;
+        private BodyFx body;
 
         private void Awake()
         {
             health = GetComponent<Health>();
-            sprite = GetComponent<SpriteRenderer>();
-            baseColor = sprite.color;
+            body = BodyFx.Of(gameObject);
         }
 
         private void OnEnable()
@@ -38,25 +36,9 @@ namespace RunicRealm
         }
 
         /// <summary>Change the normal (non-flashing) color, e.g. when a mob gets its wave tint.</summary>
-        public void SetBaseColor(Color color)
-        {
-            if (sprite == null) sprite = GetComponent<SpriteRenderer>(); // may run before Awake
-            baseColor = color;
-            sprite.color = color;
-        }
+        public void SetBaseColor(Color color) => GetComponent<SpriteRenderer>().color = color;
 
-        private void OnDamaged(float amount) => Flash(hitColor);
-        private void OnDodged() => Flash(dodgeColor);
-
-        private void Flash(Color color)
-        {
-            sprite.color = color;
-            flashEndTime = Time.time + duration;
-        }
-
-        private void Update()
-        {
-            if (Time.time >= flashEndTime && sprite.color != baseColor) sprite.color = baseColor;
-        }
+        private void OnDamaged(float amount) => body.Flash(hitColor, duration);
+        private void OnDodged() => body.Flash(dodgeColor, duration);
     }
 }

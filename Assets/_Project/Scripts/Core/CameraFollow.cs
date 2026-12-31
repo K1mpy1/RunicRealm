@@ -17,9 +17,12 @@ namespace RunicRealm
         private const float ShakeFade = 1.6f; // units of strength lost per second
 
         private Vector3 velocity; // internal state for SmoothDamp
-        private Vector3 shakeOffset;
+        private Vector3 shakeOffset, snapOffset;
         private Vector3 viewOffset;
         private float shake;
+
+        /// <summary>The camera stops only at multiples of this, units (one big pixel, see ScreenLook); 0 = anywhere.</summary>
+        public float PixelSize { get; set; }
 
         /// <summary>Shakes the camera; a weaker shake never replaces a stronger one.</summary>
         /// <param name="strength">Biggest offset in units.</param>
@@ -52,16 +55,24 @@ namespace RunicRealm
             // Keep the camera's Z, otherwise the 2D scene won't be visible
             Vector3 desired = new Vector3(target.position.x, target.position.y, transform.position.z);
             // The shake is added on top of the smooth position, so it never leaks into the following itself
-            Vector3 smooth = Vector3.SmoothDamp(transform.position - shakeOffset - viewOffset, desired, ref velocity, smoothTime);
+            Vector3 smooth = Vector3.SmoothDamp(transform.position - shakeOffset - snapOffset - viewOffset, desired, ref velocity, smoothTime);
             shake = Mathf.MoveTowards(shake, 0f, ShakeFade * Time.deltaTime);
             shakeOffset = Time.timeScale > 0f ? (Vector3)(Random.insideUnitCircle * shake) : Vector3.zero;
-            transform.position = smooth + shakeOffset + viewOffset;
+            snapOffset = SnapOffset(smooth + shakeOffset + viewOffset);
+            transform.position = smooth + shakeOffset + viewOffset + snapOffset;
+        }
+
+        private Vector3 SnapOffset(Vector3 position)
+        {
+            if (PixelSize <= 0f) return Vector3.zero;
+            return new Vector3(Mathf.Round(position.x / PixelSize) * PixelSize - position.x,
+                Mathf.Round(position.y / PixelSize) * PixelSize - position.y, 0f);
         }
 
         private void SnapToTarget()
         {
             transform.position = new Vector3(target.position.x, target.position.y, transform.position.z) + viewOffset;
-            velocity = shakeOffset = Vector3.zero;
+            velocity = shakeOffset = snapOffset = Vector3.zero;
             shake = 0f;
         }
     }

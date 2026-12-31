@@ -24,6 +24,7 @@ namespace RunicRealm
             if (visual != null && visual.TryGetComponent(out disc))
             {
                 disc.sprite = VfxSprites.AuraDisc;
+                disc.sharedMaterial = VfxMaterials.Zone(Data.Element, danger: false);
                 circle = VfxSprites.Child("Magic Circle", visual, VfxSprites.MagicCircle, Data.color, disc.sortingOrder);
             }
             tickTimer = shockwave ? Stats.cooldown : 0f; // a blow has to charge up first
@@ -65,7 +66,7 @@ namespace RunicRealm
             pulse = Mathf.MoveTowards(pulse, 0f, deltaTime * 4f);
             // A blow charges: the circle gets brighter and spins faster until the hit
             float charge = shockwave ? Mathf.Clamp01(1f - tickTimer / Mathf.Max(0.05f, stats.cooldown)) : 0.5f;
-            disc.color = VfxSprites.WithAlpha(Data.color, Mathf.Lerp(0.08f, 0.2f, charge) + pulse * 0.12f);
+            disc.color = VfxSprites.WithAlpha(Data.color, Mathf.Lerp(0.14f, 0.28f, charge) + pulse * 0.12f);
             circle.color = VfxSprites.WithAlpha(Data.color, Mathf.Lerp(0.2f, 0.6f, charge) + pulse * 0.25f);
             circle.transform.Rotate(0f, 0f, Mathf.Lerp(10f, 60f, shockwave ? charge : 0.2f) * deltaTime);
         }

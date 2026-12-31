@@ -24,7 +24,9 @@ namespace RunicRealm
         private SpriteRenderer disc, circle;
 
         /// <param name="pullSpeed">Speed of pulling mobs to the center, units per second; 0 = no pull.</param>
-        public void Init(RuneHit hit, float radius, float seconds, float pullSpeed, Color color)
+        /// <param name="element">Pattern of the zone.</param>
+        public void Init(RuneHit hit, float radius, float seconds, float pullSpeed, Color color,
+            RuneElement element = RuneElement.Mist)
         {
             this.hit = hit;
             this.radius = radius;
@@ -34,6 +36,7 @@ namespace RunicRealm
 
             float shown = isMine ? MineSize : radius * 2f;
             disc = VfxSprites.Child("Disc", transform, isMine ? VfxSprites.Glow : VfxSprites.AuraDisc, Color.clear, 2, shown);
+            if (!isMine) disc.sharedMaterial = VfxMaterials.Zone(element, danger: false);
             circle = VfxSprites.Child("Circle", transform, isMine ? VfxSprites.Crystal : VfxSprites.MagicCircle, Color.clear, 2, shown);
             Animate();
         }
@@ -98,8 +101,8 @@ namespace RunicRealm
         private void Animate()
         {
             float alpha = Mathf.Clamp01(left / FadeSeconds);
-            disc.color = VfxSprites.WithAlpha(color, (isMine ? 0.6f : 0.3f) * alpha);
-            circle.color = VfxSprites.WithAlpha(isMine ? Color.Lerp(color, Color.white, 0.4f) : color, (isMine ? 0.9f : 0.45f) * alpha);
+            disc.color = VfxSprites.WithAlpha(color, (isMine ? 0.6f : 0.4f) * alpha);
+            circle.color = VfxSprites.WithAlpha(isMine ? Color.Lerp(color, Color.white, 0.4f) : color, (isMine ? 0.9f : 0.4f) * alpha);
             circle.transform.Rotate(0f, 0f, (pullSpeed > 0f ? -220f : 20f) * Time.deltaTime);
         }
     }

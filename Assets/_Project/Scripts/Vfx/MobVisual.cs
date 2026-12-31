@@ -12,17 +12,21 @@ namespace RunicRealm
         private Mob mob;
         private Color color;
 
-        public void Init(Mob owner, Color bodyColor)
+        /// <param name="picture">Drawn picture of the mob; null = a figure made in code.</param>
+        /// <param name="bodyColor">Color of the effects around the mob.</param>
+        public void Init(Mob owner, Sprite picture, Color bodyColor)
         {
             mob = owner;
             color = bodyColor;
             var sprite = GetComponent<SpriteRenderer>();
-            sprite.sprite = VfxSprites.Body(ShapeOf(gameObject));
+            sprite.sprite = picture != null ? picture : VfxSprites.Body(ShapeOf(gameObject));
+            if (picture != null) gameObject.AddComponent<SpriteFacing>();
+            BodyFx.Of(gameObject);
 
             SpriteRenderer shadow = VfxSprites.Child("Shadow", transform, VfxSprites.Shadow, new Color(0f, 0f, 0f, 0.45f), 1, 1.15f);
             shadow.transform.localPosition = new Vector3(0f, -0.38f, 0f);
             if (TryGetComponent(out BossPhases _))
-                VfxSprites.Child("Boss Glow", transform, VfxSprites.Glow, VfxSprites.WithAlpha(color, 0.55f), sprite.sortingOrder - 1, 2.4f);
+                VfxSprites.Child("Boss Glow", transform, VfxSprites.Glow, VfxSprites.WithAlpha(color, 0.24f), sprite.sortingOrder - 1, 2.4f);
 
             mob.Health.Damaged += OnDamaged;
             mob.Health.Died += OnDied;
@@ -44,6 +48,10 @@ namespace RunicRealm
             BattleFx.Get().Damage(transform.position, amount, new Color(1f, 0.95f, 0.75f), Mathf.Lerp(0.9f, 1.4f, share));
         }
 
-        private void OnDied() => BattleFx.Get().Death(transform.position, color, transform.localScale.x);
+        private void OnDied()
+        {
+            DeathSmoke.Show(GetComponent<SpriteRenderer>());
+            BattleFx.Get().Death(transform.position, color, transform.localScale.x);
+        }
     }
 }

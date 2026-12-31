@@ -16,7 +16,8 @@ namespace RunicRealm
 
         private Mob mob;
         private Rigidbody2D body;
-        private SpriteRenderer mark;
+        private SpriteRenderer mark;  // a ring around a stunned mob
+        private BodyFx look;          // everything else is shown on the body
 
         private float slow, slowLeft, stunLeft;
         private Vector2 pushVelocity, drift;
@@ -34,6 +35,7 @@ namespace RunicRealm
             mob = GetComponent<Mob>();
             body = GetComponent<Rigidbody2D>();
             mark = VfxSprites.Child("Status", transform, VfxSprites.Ring, Color.clear, 5, 1.35f);
+            look = BodyFx.Of(gameObject);
         }
 
         /// <param name="amount">Damage of the hit: burning is a part of it.</param>
@@ -111,11 +113,8 @@ namespace RunicRealm
                 if (vulnerabilityLeft <= 0f) mob.Health.DamageTakenMultiplier = 1f;
             }
 
-            mark.color = stunLeft > 0f ? new Color(1f, 0.95f, 0.4f, 0.9f)
-                : burnLeft > 0f ? new Color(1f, 0.45f, 0.15f, 0.7f)
-                : vulnerabilityLeft > 0f ? new Color(0.85f, 0.35f, 1f, 0.7f)
-                : slowLeft > 0f ? new Color(0.45f, 0.85f, 1f, 0.7f)
-                : Color.clear;
+            mark.color = stunLeft > 0f ? new Color(1f, 0.95f, 0.4f, 0.6f) : Color.clear;
+            look.SetStatus(frost: slowLeft > 0f, fire: burnLeft > 0f, stun: stunLeft > 0f, curse: vulnerabilityLeft > 0f);
 
             if (burnLeft <= 0f) return;
             burnLeft -= dt;

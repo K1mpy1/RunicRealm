@@ -38,7 +38,11 @@ namespace RunicRealm
         public void Init(float amount)
         {
             Amount = amount;
-            if (TryGetComponent(out SpriteRenderer sprite)) sprite.sprite = VfxSprites.Crystal;
+            if (TryGetComponent(out SpriteRenderer sprite))
+            {
+                sprite.sprite = VfxSprites.Crystal;
+                sprite.sharedMaterial = VfxSprites.LineMaterial;
+            }
             transform.localScale *= 1.9f; // the crystal is a part of the sprite, the rest is its halo
         }
 

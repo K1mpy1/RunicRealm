@@ -33,7 +33,22 @@ namespace RunicRealm
             timeLeft = settings.lifetime;
 
             transform.localScale = Vector3.one * (settings.radius * 2f);
-            if (TryGetComponent(out SpriteRenderer sprite)) sprite.color = settings.color;
+            if (TryGetComponent(out SpriteRenderer sprite))
+            {
+                sprite.color = settings.color;
+                sprite.sharedMaterial = VfxMaterials.Zone(ElementOf(settings.type), danger: true);
+            }
+        }
+
+        private static RuneElement ElementOf(TrailType type)
+        {
+            switch (type)
+            {
+                case TrailType.Ice: return RuneElement.Ice;
+                case TrailType.Fire: return RuneElement.Fire;
+                case TrailType.Lightning: return RuneElement.Lightning;
+                default: return RuneElement.Void;
+            }
         }
 
         // Own timer instead of Destroy(go, delay): it stops when the floor is frozen

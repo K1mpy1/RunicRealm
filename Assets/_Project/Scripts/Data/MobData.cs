@@ -16,6 +16,10 @@ namespace RunicRealm
         [Tooltip("A sentence or two for the bestiary; numbers and abilities are listed there automatically")]
         [TextArea] public string description;
 
+        /// <summary>Name in the language of the game (displayName is the text of the asset itself).</summary>
+        public string Title => Loc.Title("Mob", this, displayName);
+        public string Summary => Loc.Summary("Mob", this, description);
+
         [Tooltip("Prefab with a Mob component plus behaviour components (movement, attack)")]
         public Mob prefab;
 
@@ -25,6 +29,9 @@ namespace RunicRealm
 
         [Tooltip("Sprite color. The wave tint is multiplied into it, so the mob keeps its hue (e.g. the trail type of a Flash)")]
         public Color color = Color.white;
+
+        [Tooltip("Picture of the mob, facing right. Empty = a figure drawn in code. Its sides must be equal; size and rules are in Art/SPRITES.md")]
+        public Sprite sprite;
 
         [Header("Survival")]
         [Min(1f)] public float maxHealth = 20f;

@@ -49,6 +49,7 @@ namespace RunicRealm
         {
             var color = new Color(groundColor.r * groundBrightness, groundColor.g * groundBrightness, groundColor.b * groundBrightness);
             SpriteRenderer ground = VfxSprites.Child("Ground", transform, VfxSprites.Ground, color, -10);
+            ground.sharedMaterial = VfxMaterials.Ground(floorData.tier);
             ground.drawMode = SpriteDrawMode.Tiled;
             ground.size = size;
 

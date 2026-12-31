@@ -34,7 +34,11 @@ namespace RunicRealm
             this.ignoresResistance = ignoresResistance;
 
             Color color = zone != null ? zone.color : Color.white;
-            if (TryGetComponent(out SpriteRenderer sprite)) sprite.color = new Color(color.r, color.g, color.b, 1f);
+            if (TryGetComponent(out SpriteRenderer sprite))
+            {
+                sprite.color = new Color(color.r, color.g, color.b, 1f);
+                sprite.sharedMaterial = VfxMaterials.Danger;
+            }
 
             if (marker != null)
             {
@@ -43,7 +47,10 @@ namespace RunicRealm
                 marker.position = new Vector3(to.x, to.y, 0f);
                 marker.localScale = Vector3.one * ((zone != null ? zone.radius : 1f) * 2f);
                 if (marker.TryGetComponent(out SpriteRenderer markerSprite))
+                {
+                    markerSprite.sharedMaterial = VfxMaterials.Danger;
                     markerSprite.color = new Color(color.r, color.g, color.b, 0.18f);
+                }
             }
         }
 

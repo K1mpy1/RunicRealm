@@ -11,6 +11,18 @@ namespace RunicRealm
         Aura      // always active
     }
 
+    /// <summary>Pattern of the zones and auras of a rune (the Zone shader). The numbers are used by the shader.</summary>
+    public enum RuneElement
+    {
+        Auto = 0, // chosen by what the rune does, see RuneData.Element
+        Mist = 1,
+        Fire = 2,
+        Ice = 3,
+        Poison = 4,
+        Void = 5,
+        Lightning = 6,
+    }
+
     /// <summary>Where a rune can be offered from (see RunePool).</summary>
     public enum RuneCategory
     {
@@ -70,9 +82,16 @@ namespace RunicRealm
 
         [TextArea] public string description;
 
+        /// <summary>Name in the language of the game (displayName is the text of the asset itself).</summary>
+        public string Title => Loc.Title("Rune", this, displayName);
+        public string Summary => Loc.Summary("Rune", this, description);
+
         [Header("Look")]
         [Tooltip("Color of the rune in the menus and of its effects in battle")]
         public Color color = new Color(1f, 0.9f, 0.3f);
+
+        [Tooltip("Pattern of its zones and auras. Auto: pulls mobs in = Void, burns = Fire, slows = Ice, weakens = Void, otherwise Mist")]
+        public RuneElement element = RuneElement.Auto;
 
         [Tooltip("Symbol of the rune: a few straight lines, each is x1, y1, x2, y2 (coordinates from −1 to 1)")]
         public Vector4[] symbol = new Vector4[0];
@@ -109,6 +128,15 @@ namespace RunicRealm
 
         [Tooltip("Stats per level: element 0 = level 1")]
         public RuneLevelStats[] levels = new RuneLevelStats[5];
+
+        /// <summary>Pattern of the zones and auras with Auto resolved.</summary>
+        public RuneElement Element =>
+            element != RuneElement.Auto ? element
+            : levels.Length > 0 && levels[0].pushSpeed > 0f ? RuneElement.Void
+            : effects.burnSeconds > 0f ? RuneElement.Fire
+            : effects.slowSeconds > 0f ? RuneElement.Ice
+            : effects.vulnerabilitySeconds > 0f ? RuneElement.Void
+            : RuneElement.Mist;
 
         public RuneMode Mode => behaviourPrefab is AuraRune ? RuneMode.Aura : RuneMode.Cooldown;
 

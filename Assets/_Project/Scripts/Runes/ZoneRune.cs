@@ -23,7 +23,7 @@ namespace RunicRealm
         [Min(0f)] [SerializeField] private float scatter = 2.5f;
 
         // A trail is always one zone per step: more of them on the same spot would mean nothing
-        public override string CountLabel => underCharacter && scatter <= 0f ? null : "зон";
+        public override string CountLabel => underCharacter && scatter <= 0f ? null : Loc.T("zones", "зон");
 
         protected override bool TryActivate()
         {
@@ -50,6 +50,6 @@ namespace RunicRealm
 
         private void Place(Vector2 point, RuneLevelStats stats) =>
             Instantiate(zonePrefab, point, Quaternion.identity, SpawnRoot)
-                .Init(Hit(stats), stats.radius, stats.effectSeconds, stats.pushSpeed, Data.color);
+                .Init(Hit(stats), stats.radius, stats.effectSeconds, stats.pushSpeed, Data.color, Data.Element);
     }
 }

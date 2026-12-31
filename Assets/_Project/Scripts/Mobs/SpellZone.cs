@@ -26,9 +26,16 @@ namespace RunicRealm
             this.damage = damage;
             transform.localScale = Vector3.one * (settings.radius * 2f);
 
-            if (TryGetComponent(out SpriteRenderer outline)) outline.color = settings.color;
+            if (TryGetComponent(out SpriteRenderer outline))
+            {
+                outline.color = settings.color;
+                outline.sharedMaterial = VfxMaterials.Zone(RuneElement.Mist, danger: true);
+            }
             if (fill != null && fill.TryGetComponent(out SpriteRenderer inner))
+            {
+                inner.sharedMaterial = VfxMaterials.Zone(RuneElement.Mist, danger: true);
                 inner.color = new Color(settings.color.r, settings.color.g, settings.color.b, settings.color.a * 1.5f);
+            }
             UpdateFill();
         }
 

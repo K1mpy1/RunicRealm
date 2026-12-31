@@ -43,8 +43,7 @@ namespace RunicRealm
             line.useWorldSpace = true;
             line.positionCount = 2;
             line.sortingOrder = 4;
-            // A material made in code, so the prefab does not depend on a material asset
-            if (line.sharedMaterial == null) line.material = new Material(Shader.Find("Sprites/Default"));
+            line.sharedMaterial = VfxMaterials.Danger;
             line.enabled = false;
         }
 

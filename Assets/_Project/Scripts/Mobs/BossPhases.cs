@@ -63,7 +63,7 @@ namespace RunicRealm
                 shooter.Configure(target, phase.shooter, mob.DamageFactor, data.ignoresDodge, data.ignoresResistance);
             if (TryGetComponent(out SpellCasterAttack caster))
                 caster.Configure(target, phase.spell, mob.DamageFactor, data.ignoresDodge, data.ignoresResistance);
-            if (TryGetComponent(out DamageFlash flash)) flash.SetBaseColor(data.color * phase.tint);
+            if (TryGetComponent(out DamageFlash flash)) flash.SetBaseColor((data.sprite != null ? Color.white : data.color) * phase.tint);
 
             Debug.Log($"[BossPhases] {data.displayName}: phase {index + 1} / {phases.Count}", this);
         }

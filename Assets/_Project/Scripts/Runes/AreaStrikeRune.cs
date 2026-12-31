@@ -13,7 +13,7 @@ namespace RunicRealm
         [Tooltip("What is thrown (visual and explosion)")]
         [SerializeField] private AreaProjectile projectilePrefab;
 
-        public override string CountLabel => "бросков";
+        public override string CountLabel => Loc.T("throws", "бросков");
 
         protected override bool TryActivate()
         {
@@ -33,7 +33,7 @@ namespace RunicRealm
                 Mob target = candidates[i < candidates.Count ? i : pick];
 
                 AreaProjectile ball = Instantiate(projectilePrefab, origin, Quaternion.identity, SpawnRoot);
-                ball.Launch(origin, Lead(origin, target, stats.projectileSpeed), stats.projectileSpeed, stats.radius, hit, Data.color);
+                ball.Launch(origin, Lead(origin, target, stats.projectileSpeed), stats.projectileSpeed, stats.radius, hit, Data.color, Data.Element);
             }
             return true;
         }

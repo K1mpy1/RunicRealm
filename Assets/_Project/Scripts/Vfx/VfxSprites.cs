@@ -18,11 +18,8 @@ namespace RunicRealm
     /// </summary>
     public static class VfxSprites
     {
-        private static Material material;
-
-        /// <summary>Simple unlit material shared by lines, trails and particles.</summary>
-        public static Material LineMaterial =>
-            material != null ? material : material = new Material(Shader.Find("Sprites/Default")) { name = "Vfx Line" };
+        /// <summary>Material of the player's glows, lines, trails and particles.</summary>
+        public static Material LineMaterial => VfxMaterials.Rune;
 
         public static Sprite Glow => Alpha("vfx-glow", 128, (p, px) => Mathf.Pow(Mathf.Clamp01(1f - p.magnitude), 2f));
 
@@ -60,7 +57,9 @@ namespace RunicRealm
             float sign = index % 3 == 0 ? Box(new Vector2(local, height), 0.007f, 0.035f)
                 : index % 3 == 1 ? Mathf.Max(Mathf.Abs(local - height) * 0.7f - 0.007f, Mathf.Abs(height) - 0.035f)
                 : Mathf.Abs((Mathf.Abs(local) + Mathf.Abs(height)) * 0.7f - 0.022f) - 0.006f;
-            return Mathf.Max(shape, Cover(sign, px));
+            // Slightly faded in places
+            float worn = Mathf.Lerp(0.6f, 0.95f, Mathf.Clamp01((Mathf.PerlinNoise(p.x * 3.1f + 5f, p.y * 3.1f + 8f) - 0.25f) * 2.2f));
+            return Mathf.Max(shape, Cover(sign, px)) * worn;
         });
 
         /// <summary>Half width of the barrier arc below, degrees.</summary>
@@ -96,12 +95,29 @@ namespace RunicRealm
         /// <summary>Dark at the top edge, clear at the bottom.</summary>
         public static Sprite EdgeShade => Alpha("vfx-edge-shade", 64, (p, px) => Mathf.Pow((p.y + 1f) * 0.5f, 2f));
 
-        /// <summary>A plain strict figure: one flat tone, only slightly darker toward the edge.</summary>
-        public static Sprite Body(BodyShape shape) => SpriteFactory.Make("vfx-body-" + shape, 128, 128f, (p, px) =>
+        /// <summary>
+        /// A faceted figure: flat beveled sides lit from the top left, a flat top with a thin carved line, a few chips
+        /// on the edge. No texture on purpose: the look is dark but stylized. Gray, so the color of the mob or the character tints it.
+        /// </summary>
+        public static Sprite Body(BodyShape shape) => SpriteFactory.Make("vfx-body-" + shape, 192, 192f, (p, px) =>
         {
-            float distance = p.magnitude - EdgeOf(shape, Mathf.Atan2(p.y, p.x));
-            return Gray(Mathf.Lerp(1f, 0.8f, Mathf.Clamp01(1f + distance * 1.5f)), Cover(distance, px));
+            float edge = EdgeOf(shape, Mathf.Atan2(p.y, p.x));
+            float chips = 0.22f * Mathf.Max(0f, Mathf.PerlinNoise(p.x * 3f + 41f, p.y * 3f + 15f) - 0.62f);
+            float distance = p.magnitude - edge + chips;
+
+            // Slope of the surface toward the light: the same on a whole side, so every side is one flat tone
+            const float step = 0.012f;
+            float slope = (BodyHeight(shape, p) - BodyHeight(shape, p + new Vector2(-0.6f, 0.8f) * step)) / step;
+            float light = 0.74f + Mathf.Clamp(slope * 0.085f, -0.34f, 0.26f);
+
+            float line = Mathf.Abs(1f - p.magnitude / edge - 0.4f) * edge;
+            light *= Mathf.Lerp(0.62f, 1f, Mathf.Clamp01((line - 0.008f) / 0.012f));
+            return Gray(Mathf.Clamp01(light), Cover(distance, px));
         });
+
+        /// <summary>Height of a figure: rises from the edge along flat sides to a flat top.</summary>
+        private static float BodyHeight(BodyShape shape, Vector2 p) =>
+            Mathf.Clamp01((1f - p.magnitude / EdgeOf(shape, Mathf.Atan2(p.y, p.x))) / 0.28f);
 
         private static float EdgeOf(BodyShape shape, float angle)
         {
@@ -150,7 +166,7 @@ namespace RunicRealm
                 // A worn sign in the middle of a few slabs
                 Vector2 c = inside - Vector2.one * (side / 2f);
                 float diamond = Mathf.Abs((Mathf.Abs(c.x) + Mathf.Abs(c.y)) * 0.7f - 0.35f) - 0.025f;
-                if (Mathf.Min(diamond, Box(c, 0.025f, 0.3f)) < 0f) light *= 1.16f;
+                if (Mathf.Min(diamond, Box(c, 0.025f, 0.3f)) < 0f) light *= 0.86f;
             }
             return Gray(light, 1f);
         }, wrap: TextureWrapMode.Repeat);
@@ -175,25 +191,29 @@ namespace RunicRealm
             var renderer = go.AddComponent<SpriteRenderer>();
             renderer.sprite = sprite;
             renderer.color = color;
+            renderer.sharedMaterial = LineMaterial;
             renderer.sortingOrder = sortingOrder;
             return renderer;
         }
 
         /// <summary>Gives a flying object a glow and a fading tail of its color.</summary>
-        public static void DressProjectile(GameObject projectile, Color color, float tailSeconds)
+        /// <param name="danger">An enemy bullet: brighter than everything else.</param>
+        public static void DressProjectile(GameObject projectile, Color color, float tailSeconds, bool danger = false)
         {
+            Material material = danger ? VfxMaterials.Danger : LineMaterial;
             float width = projectile.transform.lossyScale.x;
             int order = 8;
             if (projectile.TryGetComponent(out SpriteRenderer body))
             {
-                body.sprite = Body(BodyShape.Diamond);
-                body.color = Color.Lerp(color, Color.white, 0.45f);
+                body.sharedMaterial = material;
+                body.sprite = Crystal; // a solid bright core: bullets must be seen first
+                body.color = Color.Lerp(color, Color.white, danger ? 0.45f : 0.2f);
                 order = body.sortingOrder;
             }
-            Child("Glow", projectile.transform, Glow, WithAlpha(color, 0.6f), order - 1, 3.2f);
+            Child("Glow", projectile.transform, Glow, WithAlpha(color, danger ? 0.8f : 0.35f), order - 1, danger ? 3.4f : 2.6f).sharedMaterial = material;
 
             var tail = projectile.AddComponent<TrailRenderer>();
-            tail.sharedMaterial = LineMaterial;
+            tail.sharedMaterial = material;
             tail.time = tailSeconds;
             tail.startWidth = width * 0.8f;
             tail.endWidth = 0f;

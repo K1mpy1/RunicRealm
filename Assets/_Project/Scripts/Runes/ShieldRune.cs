@@ -16,12 +16,13 @@ namespace RunicRealm
         private Health health;
         private bool isBroken;
 
-        public override string DamageLabel => "прочность";
+        public override string DamageLabel => Loc.T("strength", "прочность");
 
         protected override void OnInit()
         {
             base.OnInit();
             bubble = VfxSprites.Child("Shield", transform, VfxSprites.AuraDisc, Color.clear, 12, visualSize);
+            bubble.sharedMaterial = VfxMaterials.Shield;
         }
 
         protected override void OnOwnerChanged(GameObject previous, GameObject current)

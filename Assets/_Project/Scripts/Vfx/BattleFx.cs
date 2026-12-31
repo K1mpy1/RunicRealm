@@ -13,6 +13,7 @@ namespace RunicRealm
     {
         private const int MaxNumbers = 70;
         private const float NumberSeconds = 0.6f;
+        private const float BigMob = 1.6f; // size from which a death also sends a ring
 
         private static BattleFx instance;
 
@@ -28,7 +29,7 @@ namespace RunicRealm
         private readonly Stack<Number> spare = new Stack<Number>();
         private ParticleSystem sparks, glows, rings, stones;
         private Image hurtEdges;
-        private float hurt;
+        private float hurt, lowHealth;
         private CameraFollow follow;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -58,7 +59,7 @@ namespace RunicRealm
             var canvas = canvasGo.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = -10;
-            UiKit.Stretch(UiKit.Image("Dark", canvasGo.transform, VfxSprites.Vignette, new Color(0f, 0f, 0.03f, 0.6f)));
+            UiKit.Stretch(UiKit.Image("Dark", canvasGo.transform, VfxSprites.Vignette, new Color(0f, 0f, 0.02f, 0.85f)));
             hurtEdges = UiKit.Stretch(UiKit.Image("Hurt", canvasGo.transform, VfxSprites.Vignette, Color.clear));
 
             follow = FindAnyObjectByType<CameraFollow>();
@@ -124,17 +125,11 @@ namespace RunicRealm
                 Emit(sparks, position, Random.insideUnitCircle.normalized * (speed * Random.Range(0.4f, 1f)), color, size, Random.Range(0.18f, 0.38f));
         }
 
-        /// <summary>A mob fell apart.</summary>
+        /// <summary>A mob died: a short dim flash. The body itself turns into smoke (DeathSmoke).</summary>
         public void Death(Vector2 position, Color color, float size)
         {
-            Emit(glows, position, Vector2.zero, VfxSprites.WithAlpha(color, 0.8f), size * 2.2f, 0.22f);
-            Ring(position, size * 1.1f, VfxSprites.WithAlpha(color, 0.6f), 0.3f);
-            int pieces = Mathf.Clamp(Mathf.RoundToInt(5f * size), 4, 18);
-            for (int i = 0; i < pieces; i++)
-            {
-                Vector2 direction = Random.insideUnitCircle;
-                Emit(glows, position + direction * (size * 0.3f), direction * (4f * size), color, size * Random.Range(0.25f, 0.5f), Random.Range(0.25f, 0.5f));
-            }
+            Emit(glows, position, Vector2.zero, VfxSprites.WithAlpha(color, 0.45f), size * 1.8f, 0.18f);
+            if (size >= BigMob) Ring(position, size * 1.1f, VfxSprites.WithAlpha(color, 0.5f), 0.35f);
         }
 
         /// <summary>An area blast: a flash, a wave up to the radius, flying sparks.</summary>
@@ -219,6 +214,10 @@ namespace RunicRealm
             Shake(Mathf.Clamp(share * 3f, 0.04f, 0.4f));
         }
 
+        /// <summary>The character is close to death: dark red edges pulse.</summary>
+        /// <param name="strength">0 = enough HP, 1 = almost dead.</param>
+        public void SetLowHealth(float strength) => lowHealth = strength;
+
         public void Shake(float strength)
         {
             if (follow != null) follow.Shake(strength);
@@ -227,7 +226,10 @@ namespace RunicRealm
         private void Update()
         {
             hurt = Mathf.MoveTowards(hurt, 0f, 2.2f * Time.deltaTime);
-            hurtEdges.color = new Color(0.9f, 0.08f, 0.1f, hurt * 0.75f);
+            VisualConfig look = VisualConfig.Current;
+            float pulse = 0.65f + 0.35f * Mathf.Sin(Time.time * look.lowHealthPulse * 2f * Mathf.PI);
+            float low = lowHealth * look.lowHealthEdges * pulse, hit = hurt * 0.75f;
+            hurtEdges.color = low > hit ? new Color(0.45f, 0.02f, 0.04f, low) : new Color(0.9f, 0.08f, 0.1f, hit);
 
             for (int i = shown.Count - 1; i >= 0; i--)
             {
