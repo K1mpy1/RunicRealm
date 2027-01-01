@@ -7,6 +7,7 @@ namespace RunicRealm
     /// Effects count down on the floor's own time (the script is disabled when the floor is frozen),
     /// so they do not run out while the player is on another floor.
     /// Sources call ApplyX every frame while in contact — re-applying just refreshes the timer.
+    /// A character nothing can harm now (Health.IsUntouchable) does not get new ones.
     /// </summary>
     [RequireComponent(typeof(Health))]
     public class StatusEffects : MonoBehaviour
@@ -36,20 +37,26 @@ namespace RunicRealm
 
         public void ApplySlow(float factor, float duration)
         {
+            if (health.IsUntouchable) return;
             if (slowLeft <= 0f || factor < slowFactor) slowFactor = factor; // the strongest slow wins
             slowLeft = Mathf.Max(slowLeft, duration);
         }
 
-        public void ApplyStun(float duration) => stunLeft = Mathf.Max(stunLeft, duration);
+        public void ApplyStun(float duration)
+        {
+            if (!health.IsUntouchable) stunLeft = Mathf.Max(stunLeft, duration);
+        }
 
         public void ApplyDamageDebuff(float multiplier, float duration)
         {
+            if (health.IsUntouchable) return;
             if (damageDebuffLeft <= 0f || multiplier < damageMultiplier) damageMultiplier = multiplier;
             damageDebuffLeft = Mathf.Max(damageDebuffLeft, duration);
         }
 
         public void ApplyDot(float perSecond, float duration, bool ignoresDodge, bool ignoresResistance)
         {
+            if (health.IsUntouchable) return;
             if (dotLeft <= 0f || perSecond >= dotPerSecond)
             {
                 dotPerSecond = perSecond;

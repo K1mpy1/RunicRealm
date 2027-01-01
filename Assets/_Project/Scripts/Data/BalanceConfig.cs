@@ -114,6 +114,16 @@ namespace RunicRealm
         [Tooltip("The same, if this character has already completed this level")]
         [Range(0f, 1f)] public float meltFractionRepeat = 0.05f;
 
+        [Header("Shards (currency of the shop; each level multiplies them, LevelData.shardMultiplier)")]
+        [Tooltip("For every completed wave. Kept after a defeat too")]
+        [Min(0)] public int shardsPerWave = 5;
+
+        [Tooltip("For every killed boss. Kept after a defeat too")]
+        [Min(0)] public int shardsPerBoss = 30;
+
+        [Tooltip("Once per level, for the first victory on it")]
+        [Min(0)] public int shardsFirstWin = 160;
+
         [Header("Artifact type odds: chance = weight / sum of weights")]
         [Tooltip("Weight every artifact type has")]
         [Min(0f)] public float artifactBaseWeight = 1f;
@@ -154,6 +164,13 @@ namespace RunicRealm
 
         [Min(1)] public int floorExclusiveFullAtWave = 4;
 
+        [Tooltip("How much stronger the heroes come to the next level of the campaign after a victory (melted artifacts). " +
+                 "An estimate: about 15 artifacts per hero and level, 20% of them stays")]
+        [Min(0f)] public float permanentPowerPerLevel = 0.06f;
+
+        [Tooltip("Talents (the skill on Space) make the heroes this many times stronger. An estimate: a talent mostly saves HP, a few seconds out of its cooldown")]
+        [Min(1f)] public float talentPower = 1.05f;
+
         [Tooltip("Player power / mob strength needed to clear a wave (0.85 = the player may be up to ~18% weaker than the mobs and still manage)")]
         [Min(0.1f)] public float comfortRatio = 0.85f;
 
@@ -189,8 +206,12 @@ namespace RunicRealm
                 : Mathf.Lerp(crowdTeamworkAtStart, 1f, (floorWave - 1f) / (crowdTeamworkFullAtWave - 1f));
 
         /// <summary>Copy of the model numbers for BalanceModel / TwoFloorRuleChecker.</summary>
-        public BalanceParams ToParams() => new BalanceParams
+        /// <param name="levelMobStrength">LevelData.mobStrength of the level.</param>
+        /// <param name="levelsWon">How many levels of the campaign the heroes have already won.</param>
+        public BalanceParams ToParams(float levelMobStrength = 1f, int levelsWon = 0) => new BalanceParams
         {
+            levelMobStrength = levelMobStrength,
+            permanentPower = talentPower * Mathf.Pow(1f + permanentPowerPerLevel, levelsWon),
             mobGrowthPerFloorWave = mobStrengthPerFloorWave,
             mobGrowthPerLevelWave = mobStrengthPerLevelWave,
             playerGrowthPerWave = playerPowerPerWave,

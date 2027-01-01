@@ -21,7 +21,8 @@ namespace RunicRealm
         // ---------- Character ----------
 
         /// <param name="tier">The floor the character stands on, or null to show the stats without the class buff.</param>
-        public static void Character(UiFlow flow, CharacterData character, FloorTier? tier)
+        /// <param name="withTalent">False where the talent is already shown next to it.</param>
+        public static void Character(UiFlow flow, CharacterData character, FloorTier? tier, bool withTalent = true)
         {
             if (!string.IsNullOrEmpty(character.Summary)) flow.Paragraph(character.Summary);
 
@@ -56,6 +57,13 @@ namespace RunicRealm
                 if (rune != null && rune != first) Rune(flow, Loc.T("special", "особая"), rune);
             }
 
+            TalentData talent = withTalent ? TalentRoster.Of(character) : null;
+            if (talent != null)
+            {
+                flow.Heading(Loc.T("Talent (Space)", "Талант (пробел)"));
+                flow.Entry(UiKit.Glyph(talent), talent.color, talent.Title, TalentTexts.Cooldown(talent), About(talent));
+            }
+
             flow.Heading(Loc.T("Permanent bonuses from artifacts", "Постоянные бонусы из артефактов"));
             if (melted.Count > 0) flow.Paragraph(Join(melted), UiKit.Accent);
             else flow.Paragraph(Loc.T("Nothing yet: artifacts give them after you win a level.", "Пока нет: их дают артефакты после победы на уровне."), UiKit.TextMuted);
@@ -63,6 +71,38 @@ namespace RunicRealm
 
         private static void Rune(UiFlow flow, string kind, RuneData rune) =>
             flow.Entry(UiKit.Glyph(rune), rune.color, rune.Title, kind, rune.Summary);
+
+        // ---------- Talent ----------
+
+        private static string About(TalentData talent) =>
+            $"{talent.Summary}\n<color={UiKit.Hex(UiKit.TextMuted)}>{TalentTexts.Stats(talent)}</color>";
+
+        /// <summary>Opens the window with the talents. The choice is written to the save at once.</summary>
+        public static void ChooseTalent(UiPopup popup, CharacterData character, System.Action onChanged) =>
+            popup.Show($"{character.Title}: {Loc.T("talent", "талант")}", character.color, flow => TalentChoice(flow, character, talent =>
+            {
+                SaveSystem.ChooseTalent(character, talent);
+                popup.Close();
+                onChanged();
+            }));
+
+        /// <summary>All talents as buttons: the chosen one is marked, those not bought yet show their price.</summary>
+        private static void TalentChoice(UiFlow flow, CharacterData character, System.Action<TalentData> onPick)
+        {
+            flow.Paragraph(Loc.T("The skill on Space. A talent bought in the shop is open for every hero.",
+                "Навык на пробел. Купленный в магазине талант открыт всем героям."), UiKit.TextMuted);
+            TalentData chosen = TalentRoster.Of(character);
+            foreach (TalentData talent in TalentRoster.Current.talents)
+            {
+                if (talent == null) continue;
+                TalentData pick = talent;
+                bool open = TalentRoster.IsOpen(talent);
+                string note = open ? TalentTexts.Cooldown(talent)
+                    : Loc.T($"in the shop for {talent.price} shards", $"в магазине за {talent.price} осколков");
+                flow.Choice("Talent " + talent.name, UiKit.Glyph(talent), talent.color, talent.Title, note, About(talent),
+                    talent == chosen, open ? () => onPick(pick) : (UnityEngine.Events.UnityAction)null);
+            }
+        }
 
         // ---------- Floor ----------
 
@@ -77,13 +117,13 @@ namespace RunicRealm
             for (int i = 0; i < chances.Length; i++)
                 flow.Bar(StatNames.Of((ArtifactType)i), chances[i], UiKit.Of((ArtifactType)i), (ArtifactType)i == priority);
 
-            WaveConfig waves = floor.waveConfig;
+            WaveConfig waves = LevelLoadout.WavesOf(floor);
             if (waves == null) return;
             flow.Heading(Loc.T("Enemies", "Противники"));
             flow.Row(Loc.T("Waves", "Волн"), waves.waves.Length.ToString());
             if (waves.boss != null) flow.Row(Loc.T("Boss", "Босс"), waves.boss.Title, UiKit.Accent);
             var names = new List<string>();
-            foreach (MobData mob in MobsOf(floor))
+            foreach (MobData mob in MobsOf(new[] { waves }))
             {
                 if (mob != waves.boss) names.Add(mob.Title);
             }
@@ -91,22 +131,31 @@ namespace RunicRealm
             flow.Paragraph(string.Join(", ", names));
         }
 
-        /// <summary>Every mob of the floor once, in order of appearance, with the pieces of splitting mobs; the boss is the last.</summary>
-        public static List<MobData> MobsOf(FloorData floor)
+        /// <summary>Every mob of these waves once, in order of appearance, with the pieces of splitting mobs; the bosses are the last.</summary>
+        public static List<MobData> MobsOf(IReadOnlyList<WaveConfig> configs)
         {
             var result = new List<MobData>();
-            WaveConfig config = floor != null ? floor.waveConfig : null;
-            if (config == null) return result;
-
-            foreach (WaveDefinition wave in config.waves)
+            foreach (WaveConfig config in configs)
             {
-                foreach (WaveEntry entry in wave.mobs) AddWithPieces(result, entry.mob);
+                foreach (WaveDefinition wave in config.waves)
+                {
+                    foreach (WaveEntry entry in wave.mobs) AddWithPieces(result, entry.mob);
+                }
+                foreach (WaveEntry entry in config.bossEscort) AddWithPieces(result, entry.mob);
             }
-            foreach (WaveEntry entry in config.bossEscort) AddWithPieces(result, entry.mob);
-            if (config.boss != null)
+
+            List<MobData> bosses = BossesOf(configs);
+            result.RemoveAll(bosses.Contains);
+            result.AddRange(bosses);
+            return result;
+        }
+
+        public static List<MobData> BossesOf(IReadOnlyList<WaveConfig> configs)
+        {
+            var result = new List<MobData>();
+            foreach (WaveConfig config in configs)
             {
-                result.Remove(config.boss);
-                result.Add(config.boss);
+                if (config.boss != null && !result.Contains(config.boss)) result.Add(config.boss);
             }
             return result;
         }

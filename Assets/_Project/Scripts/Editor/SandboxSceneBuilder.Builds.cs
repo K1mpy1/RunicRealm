@@ -470,10 +470,9 @@ namespace RunicRealm.EditorTools
             EditorUtility.SetDirty(character);
         }
 
-        /// <summary>
-        /// New characters are locked at the start (what unlocks them is not decided yet); the testing switch of the roster
-        /// opens everyone and is turned on together with the first of them.
-        /// </summary>
+        private const int NewCharacterPrice = 400; // shards; then tuned in the roster asset
+
+        /// <summary>New characters are locked at the start and sold in the shop.</summary>
         private static void AddToRoster(params CharacterData[] characters)
         {
             var roster = AssetDatabase.LoadAssetAtPath<CharacterRoster>(RosterPath);
@@ -481,8 +480,7 @@ namespace RunicRealm.EditorTools
             foreach (CharacterData character in characters)
             {
                 if (roster.characters.Exists(entry => entry.character == character)) continue;
-                roster.characters.Add(new CharacterRoster.Entry { character = character, unlockedAtStart = false });
-                roster.everyoneUnlockedForTesting = true;
+                roster.characters.Add(new CharacterRoster.Entry { character = character, unlockedAtStart = false, price = NewCharacterPrice });
             }
             EditorUtility.SetDirty(roster);
         }

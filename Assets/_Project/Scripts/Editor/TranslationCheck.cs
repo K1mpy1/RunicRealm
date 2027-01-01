@@ -44,7 +44,9 @@ namespace RunicRealm.EditorTools
                 case CharmData charm: title = charm.Title; summary = charm.Summary; break;
                 case CharacterData character: title = character.Title; summary = character.Summary; break;
                 case MobData mob: title = mob.Title; summary = mob.Summary; break;
+                case LevelData level: title = level.Title; summary = level.Summary; break;
                 case FloorData floor: title = floor.Title; summary = floor.Summary; break;
+                case TalentData talent: title = talent.Title; summary = talent.Summary; break;
                 case ArtifactData artifact: title = artifact.Title; break;
             }
         }

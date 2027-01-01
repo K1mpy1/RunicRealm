@@ -21,6 +21,8 @@ namespace RunicRealm
         public int mirrorOpensAfterWaves;
         public int startFloorIndex;
         public float difficultyExponent;      // mob difficulty = strength ^ this; 0 = 1
+        public float levelMobStrength;        // multiplier of the campaign level (LevelData.mobStrength); 0 = 1
+        public float permanentPower;          // talents and what the heroes bring from the levels won before; 0 = 1
     }
 
     /// <summary>
@@ -28,6 +30,7 @@ namespace RunicRealm
     ///   mob strength  = (1 + a)^(floorWave - 1) × (1 + b)^levelWaves        (floor wave 1 = base strength)
     ///   difficulty    = strength ^ difficultyExponent; the boss (after the last wave) × bossStrengthMultiplier
     ///   player power  = (1 + g)^levelWaves × Π over floors (1 + e)^(min(floorWaves, K) / K)
+    /// A level of the campaign multiplies the strength by its own number, and the heroes come to it with permanent power.
     /// The player's side is a deliberate simplification of runes, charms and artifacts: general growth comes from
     /// ANY completed wave, while the "floor exclusive" part (unique floor runes, the character's own runes and
     /// artifacts) only grows on its own floor. It is a model for tuning the numbers, not a game system.
@@ -50,8 +53,10 @@ namespace RunicRealm
                 total += waves;
                 exclusive *= Math.Pow(1.0 + p.floorExclusiveBonus, Math.Min(waves, k) / (double)k);
             }
-            return (float)(Math.Pow(1.0 + p.playerGrowthPerWave, total) * exclusive);
+            return (float)(Math.Pow(1.0 + p.playerGrowthPerWave, total) * exclusive) * OrOne(p.permanentPower);
         }
+
+        private static float OrOne(float value) => value > 0f ? value : 1f;
 
         /// <summary>
         /// power / difficulty of the next stage of a floor (≥ comfortRatio means it is clearable).
@@ -65,11 +70,9 @@ namespace RunicRealm
             int nextStage = floorWaves[floor] + 1;
             bool boss = nextStage > p.wavesPerFloor;
             float strength = MobStrength(p.mobGrowthPerFloorWave, p.mobGrowthPerLevelWave,
-                boss ? p.wavesPerFloor + 1 : nextStage, total);
+                boss ? p.wavesPerFloor + 1 : nextStage, total) * OrOne(p.levelMobStrength);
             if (boss) strength *= p.bossStrengthMultiplier;
-
-            float exponent = p.difficultyExponent > 0f ? p.difficultyExponent : 1f;
-            return PlayerPower(p, floorWaves) / (float)Math.Pow(strength, exponent);
+            return PlayerPower(p, floorWaves) / (float)Math.Pow(strength, OrOne(p.difficultyExponent));
         }
 
         /// <summary>

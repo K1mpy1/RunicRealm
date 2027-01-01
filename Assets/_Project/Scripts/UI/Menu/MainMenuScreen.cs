@@ -8,10 +8,11 @@ using UnityEngine.UI;
 namespace RunicRealm
 {
     /// <summary>
-    /// First screen of the game: Play (opens the preparation screen), Characters and Bestiary.
-    /// Characters and Bestiary are pages with a list on the left and details on the right.
+    /// First screen of the game: Play (the lobby with the levels, heroes and the shop, see LobbyPage) and Bestiary.
+    /// Bestiary is a page with a list on the left and details on the right.
     /// Builds its UI in code; put it on a Canvas (CanvasScaler 1920×1080).
     /// </summary>
+    [DefaultExecutionOrder(-10)] // reads Esc before the popup of the lobby closes itself with the same key
     public class MainMenuScreen : MonoBehaviour
     {
         [SerializeField] private CharacterRoster roster;
@@ -26,12 +27,20 @@ namespace RunicRealm
 
         [SerializeField] private string gameTitle = "Runic Realm";
 
-        [Tooltip("Scene opened by Play (the preparation screen)")]
+        [Tooltip("Scene opened after choosing a level (the preparation screen)")]
         [SerializeField] private string playSceneName = "LevelSetup";
+
+        /// <summary>Set before loading the menu scene to open the lobby at once instead of the home page.</summary>
+        public static bool OpenLobby { private get; set; }
+
+        // Statics survive Play mode restarts when domain reload is off
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => OpenLobby = false;
 
         private const float ListWidth = 520f, PageHeight = 800f, DetailsWidth = 1080f, RowHeight = 92f, Gap = 40f;
 
         private RectTransform home, page, tabs, list, details;
+        private LobbyPage lobby;
         private Text pageTitle, detailsTitle, detailsSubtitle;
         private Image portrait, portraitGlyph;
         private readonly List<Image> listRows = new List<Image>();
@@ -48,13 +57,28 @@ namespace RunicRealm
             UiBackdrop.Create(transform, 1000f, 0.2f);
             BuildHome();
             BuildPage();
+            lobby = LobbyPage.Create(transform, roster, balance, ShowHome, ChooseLevel);
             ShowHome();
+            if (OpenLobby) ShowLobby();
+            OpenLobby = false;
         }
 
         private void Update()
         {
-            if (page != null && page.gameObject.activeSelf && Keyboard.current != null
-                && Keyboard.current.escapeKey.wasPressedThisFrame) ShowHome();
+            if (home == null || home.gameObject.activeSelf || lobby.IsPopupOpen) return;
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) ShowHome();
+        }
+
+        private void ShowLobby()
+        {
+            home.gameObject.SetActive(false);
+            lobby.Open(LobbyTab.Levels);
+        }
+
+        private void ChooseLevel(LevelData level)
+        {
+            LevelLoadout.SelectLevel(level);
+            SceneManager.LoadScene(playSceneName);
         }
 
         // ---------- Home ----------
@@ -73,16 +97,14 @@ namespace RunicRealm
             UiKit.Place(UiKit.Image("Line Right", home, null, UiKit.Outline), UiKit.Center, 170f, 185f, 240f, 2f);
             UiKit.Place(UiKit.Image("Line Rune", home, UiKit.Glyph("efficiency"), UiKit.Accent), UiKit.Center, 0f, 185f, 40f, 40f);
 
-            UiKit.Place(UiKit.Button("Play", home, Loc.T("Play", "Играть"), 44, UiKit.Primary, () => SceneManager.LoadScene(playSceneName), "play"),
-                UiKit.Center, 0f, 60f, 500f, 108f);
-            UiKit.Place(UiKit.Button("Characters", home, Loc.T("Characters", "Персонажи"), 36, UiKit.PanelLight, ShowCharacters, "heroes"),
-                UiKit.Center, 0f, -72f, 500f, 92f);
+            UiKit.Place(UiKit.Button("Play", home, Loc.T("Play", "Играть"), 44, UiKit.Primary, ShowLobby, "play"),
+                UiKit.Center, 0f, 46f, 500f, 108f);
             UiKit.Place(UiKit.Button("Bestiary", home, Loc.T("Bestiary", "Бестиарий"), 36, UiKit.PanelLight, () => ShowBestiary(0), "beasts"),
-                UiKit.Center, 0f, -188f, 500f, 92f);
+                UiKit.Center, 0f, -90f, 500f, 92f);
 
             // The name of the language is always written in that language
             UiKit.Place(UiKit.Button("Language", home, Loc.T("Language: English", "Язык: русский"), 26, UiKit.PanelLight, SwitchLanguage),
-                UiKit.Center, 0f, -296f, 340f, 66f);
+                UiKit.Center, 0f, -206f, 340f, 66f);
         }
 
         private static void SwitchLanguage()
@@ -95,6 +117,7 @@ namespace RunicRealm
         {
             home.gameObject.SetActive(true);
             page.gameObject.SetActive(false);
+            lobby.Close();
         }
 
         // ---------- Page: list + details ----------
@@ -176,40 +199,6 @@ namespace RunicRealm
             portraitGlyph.enabled = glyph != null && picture == null;
             if (glyph != null) portraitGlyph.sprite = glyph;
             return new UiFlow(details, DetailsWidth - 88f);
-        }
-
-        // ---------- Characters ----------
-
-        private void ShowCharacters()
-        {
-            OpenPage(Loc.T("Characters", "Персонажи"));
-            List<CharacterData> unlocked = roster.Unlocked();
-            Action first = null;
-            foreach (CharacterRoster.Entry entry in roster.characters)
-            {
-                CharacterData character = entry.character;
-                if (character == null) continue;
-
-                bool open = unlocked.Contains(character);
-                Action show = () => ShowCharacter(character, open);
-                AddRow(open ? character.Title : "???", open ? StatNames.Of(character.characterClass) : Loc.T("Not unlocked yet", "Ещё не открыт"),
-                    open ? character.color : UiKit.Outline, 58f, open ? UiKit.Glyph(character) : UiKit.Glyph("lock"), show);
-                first ??= show;
-            }
-            Highlight(0);
-            first?.Invoke();
-        }
-
-        private void ShowCharacter(CharacterData character, bool open)
-        {
-            if (!open)
-            {
-                ShowDetails("???", Loc.T("This character is not unlocked yet", "Этот персонаж ещё не открыт"), UiKit.Outline, UiKit.Glyph("lock"));
-                return;
-            }
-            UiFlow flow = ShowDetails(character.Title, StatNames.Of(character.characterClass), character.color,
-                UiKit.Glyph(character), character.portrait != null ? character.portrait : character.sprite);
-            InfoPages.Character(flow, character, null);
         }
 
         // ---------- Bestiary ----------
@@ -303,18 +292,21 @@ namespace RunicRealm
         private void ShowBestiary(int floorIndex)
         {
             OpenBestiary(floorIndex);
+            // Mobs of this floor from all levels of the campaign
             FloorData floor = floors[floorIndex];
-            List<MobData> mobs = InfoPages.MobsOf(floor);
+            List<WaveConfig> waves = CampaignData.Current != null ? CampaignData.Current.AllWavesOf(floor.tier) : new List<WaveConfig>();
+            if (waves.Count == 0 && floor.waveConfig != null) waves.Add(floor.waveConfig);
+            List<MobData> mobs = InfoPages.MobsOf(waves), bosses = InfoPages.BossesOf(waves);
             foreach (MobData mob in mobs)
             {
-                bool boss = mob == floor.waveConfig.boss;
+                bool boss = bosses.Contains(mob);
                 // Bigger mobs have bigger icons, but even the biggest one fits into the row
                 float icon = Mathf.Lerp(22f, 62f, Mathf.InverseLerp(0.5f, 3.2f, mob.size));
                 AddRow(mob.Title, boss ? Loc.T("Boss", "Босс") : SizeName(mob.size), mob.color, icon, null, () => ShowMob(mob, boss));
             }
             if (mobs.Count == 0) return;
             Highlight(0);
-            ShowMob(mobs[0], mobs[0] == floor.waveConfig.boss);
+            ShowMob(mobs[0], bosses.Contains(mobs[0]));
         }
 
         private void ShowMob(MobData mob, bool boss)

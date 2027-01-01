@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 37d4e1ae7ee4c5e46bfed38ce1085b8d, type: 3}
   m_Name: CharacterRoster
   m_EditorClassIdentifier: Assembly-CSharp::RunicRealm.CharacterRoster
-  everyoneUnlockedForTesting: 1
+  everyoneUnlockedForTesting: 0
   characters:
   - character: {fileID: 11400000, guid: f3456d0c0ad651e43ba62a6916859a59, type: 2}
     unlockedAtStart: 1
@@ -22,9 +22,13 @@ MonoBehaviour:
     unlockedAtStart: 1
   - character: {fileID: 11400000, guid: a093d5d1d3d327c459f9a60ed436b1b7, type: 2}
     unlockedAtStart: 0
+    price: 300
   - character: {fileID: 11400000, guid: fa0f2eec86a2cfd4296b19b4053b620a, type: 2}
     unlockedAtStart: 0
+    price: 400
   - character: {fileID: 11400000, guid: 33f5c7cff5e509d41aa7c57b433df6bd, type: 2}
     unlockedAtStart: 0
+    price: 500
   - character: {fileID: 11400000, guid: 6494e40867d118847b588383e35e12d1, type: 2}
     unlockedAtStart: 0
+    price: 600

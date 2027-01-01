@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c8323d5773a4f054d98ded174793b8e0, type: 3}
+  m_Name: Campaign
+  m_EditorClassIdentifier: Assembly-CSharp::RunicRealm.CampaignData
+  levels:
+  - {fileID: 11400000, guid: 45df29b25a4253e4086bc2b3a326c7c3, type: 2}
+  - {fileID: 11400000, guid: 08a5dfbf8f4c7b245ba3e96579a8fdfc, type: 2}
+  - {fileID: 11400000, guid: b5a8fd62329447849973084ed02d2d54, type: 2}
+  - {fileID: 11400000, guid: 4d057f7349309a9438036e16c07fee01, type: 2}
+  - {fileID: 11400000, guid: 496a8ce1ac5b89b41966bff4cd4a8990, type: 2}
+  allLevelsOpenForTesting: 0

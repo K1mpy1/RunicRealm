@@ -62,7 +62,10 @@ namespace RunicRealm
         private readonly List<WaveRuntime> waves = new List<WaveRuntime>();
         private readonly Dictionary<Mob, WaveRuntime> owners = new Dictionary<Mob, WaveRuntime>();
 
-        private WaveConfig Config => floorData != null ? floorData.waveConfig : null;
+        private WaveConfig config;
+
+        /// <summary>Waves of this floor on the chosen level of the campaign (found once: the level cannot change during play).</summary>
+        private WaveConfig Config => config != null ? config : config = LevelLoadout.WavesOf(floorData);
 
         public int WaveCount => Config != null ? Config.waves.Length : 0;
 
@@ -103,7 +106,7 @@ namespace RunicRealm
         {
             if (Config == null || balance == null || player == null)
             {
-                Debug.LogError("WaveManager: FloorData.waveConfig, BalanceConfig or player is not assigned", this);
+                Debug.LogError("WaveManager: the floor has no waves (LevelData, FloorData.waveConfig), or BalanceConfig or player is not assigned", this);
                 enabled = false;
                 return;
             }
@@ -234,15 +237,15 @@ namespace RunicRealm
         /// <summary>Waves completed on all floors together (the "b" part of mob strength).</summary>
         public int LevelWaves => levelProgress != null ? levelProgress.TotalWavesCompleted : CompletedWaves;
 
-        /// <summary>Strength multiplier mobs of the newest started wave get if they spawned right now.</summary>
-        public float CurrentStrength => balance != null ? balance.MobStrength(Mathf.Max(1, CurrentWave), LevelWaves) : 1f;
+        /// <summary>Strength multiplier mobs of this floor wave get if they spawned right now (the level's own multiplier included).</summary>
+        public float StrengthOf(int waveNumber) => balance.MobStrength(waveNumber, LevelWaves) * LevelLoadout.MobStrength;
 
         private void Spawn(WaveRuntime wave, MobData data, Vector2 position)
         {
             Mob mob = Instantiate(data.prefab, position, Quaternion.identity, transform);
-            // Strength is fixed when the mob spawns: (1 + a)^floorWave × (1 + b)^levelWaves, so mobs that spawn
-            // after the player returns from another floor already include the waves cleared meanwhile
-            float strength = balance.MobStrength(wave.Number, LevelWaves);
+            // Strength is fixed when the mob spawns: (1 + a)^floorWave × (1 + b)^levelWaves × the level's multiplier, so mobs
+            // that spawn after the player returns from another floor already include the waves cleared meanwhile
+            float strength = StrengthOf(wave.Number);
             mob.Init(data, player.transform, strength, wave.Definition.tint,
                 balance.MobHealthFactor(strength, data.healthGrowth) * floorData.WaveHealthFactor(wave.Number),
                 balance.MobDamageFactor(strength), balance.CrowdTeamwork(wave.Number));
@@ -343,7 +346,7 @@ namespace RunicRealm
             }
 
             // The boss is one stage after the last wave: it uses the strength of wave (last + 1)
-            bossStrength = balance.MobStrength(WaveCount + 1, LevelWaves);
+            bossStrength = StrengthOf(WaveCount + 1);
             bossSpawnAt = floorTime + balance.bossStageDelay;
 
             foreach (WaveEntry entry in Config.bossEscort)

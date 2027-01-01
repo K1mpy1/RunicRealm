@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b2d297a730b331e4ead28ecab4a349e7, type: 3}
+  m_Name: Heal
+  m_EditorClassIdentifier: Assembly-CSharp::RunicRealm.TalentData
+  saveId: 
+  displayName: "\u041B\u0435\u0447\u0435\u043D\u0438\u0435"
+  description: "\u0421\u0440\u0430\u0437\u0443 \u0432\u043E\u0437\u0432\u0440\u0430\u0449\u0430\u0435\u0442 \u0447\u0430\u0441\u0442\u044C HP. \u041F\u0440\u0438 \u043F\u043E\u043B\u043D\u043E\u043C HP \u043D\u0435 \u0442\u0440\u0430\u0442\u0438\u0442\u0441\u044F."
+  color: {r: 0.45, g: 0.95, b: 0.5, a: 1}
+  symbol:
+  - {x: 0, y: 0.65, z: 0, w: -0.65}
+  - {x: -0.65, y: 0, z: 0.65, w: 0}
+  unlockedAtStart: 0
+  price: 300
+  cooldown: 30
+  dashDistance: 0
+  dashSeconds: 0.18
+  ghostSeconds: 0
+  hardenSeconds: 0
+  healShare: 0.2
+  radius: 0
+  effects:
+    critChance: 0
+    critMultiplier: 0
+    maxHealthShare: 0
+    executeBelow: 0
+    slow: 0
+    slowSeconds: 0
+    stunSeconds: 0
+    push: 0
+    burnShare: 0
+    burnSeconds: 0
+    vulnerability: 0
+    vulnerabilitySeconds: 0
+    lifesteal: 0
+    lifestealMaxPerSecond: 0

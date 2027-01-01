@@ -8,7 +8,7 @@ namespace RunicRealm
     /// <summary>
     /// Pause: Esc or the corner button freezes the game and shows the runes and charms taken so far
     /// and the active character's artifacts, with what they give. "Resume" (or Esc again) continues,
-    /// "Main menu" leaves the level (asks once more, because the progress of the level is lost).
+    /// "To Lobby" leaves the level (asks once more, because the progress of the level is lost).
     /// Does nothing while another screen already owns the game (rune/charm choice, defeat):
     /// those freeze time themselves, so timeScale 0 means "busy".
     /// Fills the panel with its UI in code.
@@ -23,7 +23,7 @@ namespace RunicRealm
 
         [SerializeField] private Button pauseButton;
 
-        [Tooltip("Scene opened by the Main menu button")]
+        [Tooltip("Scene with the lobby, opened by the To Lobby button")]
         [SerializeField] private string menuSceneName = "MainMenu";
 
         private const float ListWidth = 840f, ListHeight = 740f, Padding = 34f;
@@ -89,7 +89,7 @@ namespace RunicRealm
             charmsList = CreateList("Charms", (ListWidth + 40f) / 2f);
 
             UiKit.Place(UiKit.Button("Resume", root, Loc.T("Resume", "Продолжить"), 34, UiKit.Primary, Resume, "play"), UiKit.Bottom, -260f, 50f, 480f, 88f);
-            Button menu = UiKit.Button("Main Menu", root, Loc.T("Main Menu", "Главное меню"), 34, UiKit.PanelLight, LeaveToMenu, "left");
+            Button menu = UiKit.Button("To Lobby", root, Loc.T("To Lobby", "В лобби"), 34, UiKit.PanelLight, LeaveToLobby, "left");
             UiKit.Place(menu, UiKit.Bottom, 260f, 50f, 480f, 88f);
             menuLabel = menu.GetComponentInChildren<Text>();
         }
@@ -122,7 +122,7 @@ namespace RunicRealm
             Time.timeScale = 1f;
         }
 
-        private void LeaveToMenu()
+        private void LeaveToLobby()
         {
             if (!leaveAsked)
             {
@@ -131,13 +131,14 @@ namespace RunicRealm
             }
             isPaused = false;
             Time.timeScale = 1f; // global, it would stay 0 in the menu
+            MainMenuScreen.OpenLobby = true;
             SceneManager.LoadScene(menuSceneName);
         }
 
         private void AskToLeave(bool asked)
         {
             leaveAsked = asked;
-            menuLabel.text = asked ? Loc.T("Leave for sure?\n<size=20>The progress of the level will be lost</size>", "Точно выйти?\n<size=20>Прогресс уровня пропадёт</size>") : Loc.T("Main Menu", "Главное меню");
+            menuLabel.text = asked ? Loc.T("Leave for sure?\n<size=20>The progress of the level will be lost</size>", "Точно выйти?\n<size=20>Прогресс уровня пропадёт</size>") : Loc.T("To Lobby", "В лобби");
         }
 
         // ---------- Lists ----------

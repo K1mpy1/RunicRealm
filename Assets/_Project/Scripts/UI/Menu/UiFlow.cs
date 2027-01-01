@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.UI;
 
 namespace RunicRealm
@@ -45,11 +46,28 @@ namespace RunicRealm
             Space(Mathf.Max(34f, right.preferredHeight + 6f));
         }
 
-        /// <summary>A badge with a sign, next to it a bigger title with a small note and a text under them.</summary>
-        public void Entry(Sprite glyph, Color color, string title, string note, string text)
+        /// <summary>The same as Entry, on a button.</summary>
+        /// <param name="chosen">This one is taken now.</param>
+        /// <param name="onClick">null = it cannot be taken.</param>
+        public void Choice(string name, Sprite glyph, Color color, string title, string note, string text, bool chosen, UnityAction onClick)
         {
-            const float badge = 58f, indent = badge + 24f;
-            UiKit.Place(UiKit.Medallion("Badge", content, glyph, color, badge), UiKit.TopLeft, 4f, -y - 4f, badge, badge);
+            const float padding = 16f;
+            float top = y;
+            Button back = UiKit.Button(name, content, null, 24, chosen ? UiKit.Primary : UiKit.PanelLight, () => onClick?.Invoke());
+            back.interactable = onClick != null;
+            Space(padding);
+            Entry(glyph, color, title, note, text, padding);
+            UiKit.Place(back, UiKit.TopLeft, 0f, -top, width, y - top);
+            Space(12f);
+        }
+
+        /// <summary>A badge with a sign, next to it a bigger title with a small note and a text under them.</summary>
+        /// <param name="left">Free space on the left and on the right.</param>
+        public void Entry(Sprite glyph, Color color, string title, string note, string text, float left = 4f)
+        {
+            const float badge = 58f;
+            float indent = left + badge + 20f, width = this.width - (left - 4f);
+            UiKit.Place(UiKit.Medallion("Badge", content, glyph, color, badge), UiKit.TopLeft, left, -y - 4f, badge, badge);
             Text label = UiKit.Label("Entry", content,
                 $"<size=28>{title}</size>  <size=20><color={UiKit.Hex(Color.Lerp(UiKit.Soft(color), Color.white, 0.25f))}>{note}</color></size>\n<size=22>{text}</size>",
                 26, UiKit.TextMain, TextAnchor.UpperLeft);

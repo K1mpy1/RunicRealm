@@ -22,6 +22,48 @@ namespace RunicRealm
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() => data = null;
 
+        // ---------- Shards and the shop ----------
+
+        public static int Shards => Data.shards;
+
+        /// <summary>Written at once, so shards earned in a battle survive a defeat, leaving the level or a crash.</summary>
+        public static void AddShards(int amount)
+        {
+            if (amount <= 0) return;
+            Data.shards += amount;
+            Save();
+        }
+
+        /// <summary>Takes the price and unlocks the character. False = not enough shards or already unlocked, nothing changes.</summary>
+        public static bool TryBuy(CharacterData character, int price) =>
+            character != null && TryBuy(Data.unlockedCharacters, character.Id, price);
+
+        public static bool TryBuy(TalentData talent, int price) =>
+            talent != null && TryBuy(Data.unlockedTalents, talent.Id, price);
+
+        private static bool TryBuy(List<string> unlocked, string id, int price)
+        {
+            if (unlocked.Contains(id) || price < 0 || Data.shards < price) return false;
+            Data.shards -= price;
+            unlocked.Add(id);
+            Save();
+            return true;
+        }
+
+        // ---------- Talents ----------
+
+        public static bool IsUnlocked(TalentData talent) => talent != null && Data.unlockedTalents.Contains(talent.Id);
+
+        /// <summary>Id of the talent chosen for this character, empty if none was chosen (TalentRoster.Of finds the talent itself).</summary>
+        public static string TalentOf(CharacterData character) => Find(character)?.talent ?? "";
+
+        public static void ChooseTalent(CharacterData character, TalentData talent)
+        {
+            if (character == null || talent == null || TalentOf(character) == talent.Id) return;
+            FindOrAdd(character).talent = talent.Id;
+            Save();
+        }
+
         // ---------- Characters ----------
 
         public static bool IsUnlocked(CharacterData character) =>
@@ -38,6 +80,17 @@ namespace RunicRealm
                 changed = true;
             }
             if (changed) Save();
+        }
+
+        /// <summary>Artifact type chosen for this character in the lobby or on the preparation screen.</summary>
+        public static ArtifactType PriorityOf(CharacterData character) =>
+            Enum.TryParse(Find(character)?.artifactPriority, out ArtifactType type) ? type : character.defaultArtifactPriority;
+
+        public static void ChoosePriority(CharacterData character, ArtifactType type)
+        {
+            if (character == null || PriorityOf(character) == type) return;
+            FindOrAdd(character).artifactPriority = type.ToString();
+            Save();
         }
 
         /// <summary>Permanent bonuses this character got from melted artifacts.</summary>
@@ -63,16 +116,13 @@ namespace RunicRealm
             return saved != null && saved.completedLevels.Contains(levelId);
         }
 
+        /// <summary>Has the player won this level at least once, with any characters (then the next level is open)?</summary>
+        public static bool IsLevelCompleted(string levelId) => Data.characters.Exists(c => c.completedLevels.Contains(levelId));
+
         /// <summary>Adds melted stats and marks the level as completed by this character. Call Save() afterwards.</summary>
         public static void AddLevelResult(CharacterData character, string levelId, IEnumerable<StatModifier> melted)
         {
-            CharacterSave saved = Find(character);
-            if (saved == null)
-            {
-                saved = new CharacterSave { id = character.Id };
-                Data.characters.Add(saved);
-            }
-
+            CharacterSave saved = FindOrAdd(character);
             foreach (StatModifier bonus in melted)
             {
                 string stat = bonus.stat.ToString(), kind = bonus.kind.ToString();
@@ -85,6 +135,13 @@ namespace RunicRealm
 
         private static CharacterSave Find(CharacterData character) =>
             character == null ? null : Data.characters.Find(c => c.id == character.Id);
+
+        private static CharacterSave FindOrAdd(CharacterData character)
+        {
+            CharacterSave saved = Find(character);
+            if (saved == null) Data.characters.Add(saved = new CharacterSave { id = character.Id });
+            return saved;
+        }
 
         // ---------- Ultra runes ----------
 

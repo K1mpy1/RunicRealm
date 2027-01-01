@@ -7,9 +7,9 @@ namespace RunicRealm
 {
     /// <summary>
     /// End screen. Defeat: when ANY of the characters dies, the level is lost. Victory: when LevelProgress
-    /// reports enough killed bosses; it also lists the permanent stats every character got. Pauses the game and shows
+    /// reports enough killed bosses; it also lists the permanent stats every character got. Both show the earned shards. Pauses the game and shows
     /// a panel with two buttons: Restart reloads the level with the same characters,
-    /// Preparation goes back to the preparation screen.
+    /// Preparation goes back to the preparation screen (after a victory: with the next level of the campaign).
     /// </summary>
     public class GameOverScreen : MonoBehaviour
     {
@@ -37,6 +37,7 @@ namespace RunicRealm
         [SerializeField] private string setupSceneName = "LevelSetup";
 
         private bool ended;
+        private LevelData nextLevel; // opened by this victory
 
         private void Awake()
         {
@@ -84,21 +85,37 @@ namespace RunicRealm
                 if (player != null && player.IsDead && player.TryGetComponent(out PlayerController character) && character.Data != null)
                     who = Loc.T($"Fallen: {character.Data.Title}", $"Погиб: {character.Data.Title}");
             }
+            if (ended) return;
             Show(Loc.T("Defeat", "Поражение"), who, UiKit.Bad);
+            if (levelRewards != null) ShowUnderButtons(ShardsText());
         }
 
         private void OnLevelWon()
         {
             if (ended) return; // already lost in this very frame
-            Show(Loc.T("Victory!", "Победа!"), Loc.T($"Bosses killed: {levelProgress.BossesKilled} · Waves completed: {levelProgress.TotalWavesCompleted}", $"Боссов убито: {levelProgress.BossesKilled} · Волн пройдено: {levelProgress.TotalWavesCompleted}"), UiKit.Accent);
+            CampaignData campaign = CampaignData.Current;
+            nextLevel = campaign != null ? campaign.Next(LevelLoadout.Level) : null;
+            if (nextLevel != null && setupButton != null)
+                setupButton.GetComponentInChildren<Text>(true).text = Loc.T("Next Level", "Дальше");
+
+            Show(nextLevel != null ? Loc.T("Victory!", "Победа!") : Loc.T("Campaign Complete!", "Кампания пройдена!"), Loc.T($"Bosses killed: {levelProgress.BossesKilled} · Waves completed: {levelProgress.TotalWavesCompleted}", $"Боссов убито: {levelProgress.BossesKilled} · Волн пройдено: {levelProgress.TotalWavesCompleted}"), UiKit.Accent);
             if (levelRewards != null) ShowRewards();
         }
 
-        /// <summary>Who got what, under the buttons.</summary>
+        private string ShardsText()
+        {
+            string bonus = levelRewards.FirstWinShards > 0
+                ? Loc.T($" (first victory: {levelRewards.FirstWinShards})", $" (первая победа: {levelRewards.FirstWinShards})") : "";
+            return $"<color={UiKit.Hex(UiKit.Accent)}>{Loc.T("Shards", "Осколки")}: +{levelRewards.ShardsEarned}</color>{bonus}";
+        }
+
+        /// <summary>Shards and who got what.</summary>
         private void ShowRewards()
         {
-            var text = new StringBuilder(Loc.T("Permanent bonuses from artifacts\n", "Постоянные бонусы из артефактов\n"));
-            foreach (LevelRewards.Result result in levelRewards.Grant())
+            var results = levelRewards.Grant(); // first: it also pays the shards for the first victory
+            var text = new StringBuilder(ShardsText());
+            text.Append(Loc.T("\n\nPermanent bonuses from artifacts\n", "\n\nПостоянные бонусы из артефактов\n"));
+            foreach (LevelRewards.Result result in results)
             {
                 string color = ColorUtility.ToHtmlStringRGB(Color.Lerp(UiKit.Soft(result.character.color), Color.white, 0.2f));
                 string repeat = result.completedBefore ? Loc.T(", this hero has completed the level before", ", уровень уже пройден этим героем") : "";
@@ -107,7 +124,11 @@ namespace RunicRealm
                 text.Append(result.gained.Count > 0 ? string.Join(", ", result.gained) : Loc.T("no artifacts collected", "артефактов не собрано"));
                 text.Append('\n');
             }
+            ShowUnderButtons(text.ToString());
+        }
 
+        private void ShowUnderButtons(string text)
+        {
             var go = new GameObject("Rewards Text", typeof(RectTransform), typeof(PixelText));
             go.transform.SetParent(panel.transform, false);
             var rect = (RectTransform)go.transform;
@@ -123,7 +144,7 @@ namespace RunicRealm
             label.resizeTextForBestFit = true; // long lists get a smaller font instead of running off the screen
             label.resizeTextMinSize = 14;
             label.resizeTextMaxSize = 30;
-            label.text = text.ToString();
+            label.text = text;
         }
 
         private void Show(string title, string details, Color color)
@@ -149,8 +170,10 @@ namespace RunicRealm
             SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
 
+        /// <summary>The preparation screen: of the next level after a victory, of the same one otherwise.</summary>
         private void OpenSetup()
         {
+            if (nextLevel != null) LevelLoadout.SelectLevel(nextLevel);
             Time.timeScale = 1f;
             SceneManager.LoadScene(setupSceneName);
         }

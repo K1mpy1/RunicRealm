@@ -38,7 +38,7 @@ namespace RunicRealm
 
             if (keyboard.f4Key.wasPressedThisFrame && balance != null)
             {
-                BalanceParams p = balance.ToParams();
+                BalanceParams p = balance.ToParams(LevelLoadout.MobStrength, LevelLoadout.LevelNumber - 1);
                 Debug.Log("[BalanceDebugOverlay] " + TwoFloorRuleChecker.Report(p, TwoFloorRuleChecker.Check(p, FloorNames)));
             }
         }
@@ -63,7 +63,7 @@ namespace RunicRealm
             }
 
             IReadOnlyList<Floor> floors = floorManager.Floors;
-            BalanceParams p = balance.ToParams();
+            BalanceParams p = balance.ToParams(LevelLoadout.MobStrength, LevelLoadout.LevelNumber - 1);
             int levelWaves = levelProgress != null ? levelProgress.TotalWavesCompleted : 0;
 
             // Waves completed per floor: the model's state
@@ -82,7 +82,7 @@ namespace RunicRealm
             GUILayout.BeginArea(new Rect(16f, 150f, width, 330f), GUI.skin.box);
 
             GUILayout.Label("Balance debug  (F3 hide · F4 print rule check · F5 kill all mobs)", titleStyle);
-            GUILayout.Label($"Waves completed on the level: <b>{levelWaves}</b>    " +
+            GUILayout.Label($"Level {LevelLoadout.LevelNumber} (mobs ×{LevelLoadout.MobStrength:0.##})    Waves completed on the level: <b>{levelWaves}</b>    " +
                             $"Player power (model): <b>×{BalanceModel.PlayerPower(p, cleared):0.00}</b>", labelStyle);
 
             GUILayout.BeginHorizontal();
@@ -97,8 +97,8 @@ namespace RunicRealm
                 if (waves == null) continue;
 
                 int wave = Mathf.Max(1, waves.CurrentWave);
-                float now = balance.MobStrength(wave, levelWaves);
-                float next = balance.MobStrength(wave + 1, levelWaves);
+                float now = waves.StrengthOf(wave);
+                float next = waves.StrengthOf(wave + 1);
                 float floorPart = BalanceModel.MobStrength(balance.mobStrengthPerFloorWave, 0f, wave, 0);
                 float levelPart = BalanceModel.MobStrength(0f, balance.mobStrengthPerLevelWave, 1, levelWaves);
 

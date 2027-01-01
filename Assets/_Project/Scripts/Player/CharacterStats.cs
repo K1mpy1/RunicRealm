@@ -41,7 +41,7 @@ namespace RunicRealm
             if (health == null) health = GetComponent<Health>();
             data = characterData;
             FloorTier = tier;
-            if (ArtifactPriority == ArtifactType.None && data != null) ArtifactPriority = data.defaultArtifactPriority;
+            if (ArtifactPriority == ArtifactType.None && data != null) ArtifactPriority = SaveSystem.PriorityOf(data);
             extraSources[MeltedSource] = SaveSystem.MeltedStats(data);
 
             Rebuild();

@@ -6,6 +6,7 @@ namespace RunicRealm
     /// <summary>
     /// Top left corner: portrait in a gold frame, name and HP of the character on the floor being shown (during the mirror preview
     /// that is the target floor's character). A gold rim of the portrait = the class buff works on this floor.
+    /// Under it is the talent (TalentHud).
     /// Along the bottom edge of the screen: a thin charm XP bar, gold while the bonus XP lasts.
     /// Builds its UI in code; put it on the HUD canvas.
     /// </summary>
@@ -56,6 +57,8 @@ namespace RunicRealm
 
             nameText = HudRoot.Label("Name", box, 24, UiKit.TextMain, TextAnchor.MiddleLeft, bold: true);
             UiKit.Place(nameText, UiKit.TopLeft, PortraitSize + 16f, -6f, BarWidth, 32f);
+
+            TalentHud.Create(root, floorManager);
 
             Image xpBar = HudRoot.Bar("Charm XP", root, UiKit.Soft(xpColor), out xpFill);
             RectTransform xpRect = xpBar.rectTransform;

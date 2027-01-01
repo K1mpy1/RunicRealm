@@ -262,6 +262,7 @@ namespace RunicRealm
             ["play"] = new[] { S(-.4f, .6f, .55f, 0), S(.55f, 0, -.4f, -.6f), S(-.4f, -.6f, -.4f, .6f) },
             ["heroes"] = new[] { S(0, .75f, 0, -.75f), S(-.55f, .75f, 0, 0), S(.55f, .75f, 0, 0) },
             ["beasts"] = new[] { S(-.6f, .7f, -.35f, .1f), S(.6f, .7f, .35f, .1f), S(-.35f, .1f, .35f, .1f), S(-.35f, .1f, 0, -.7f), S(.35f, .1f, 0, -.7f) },
+            ["shard"] = new[] { S(-.1f, .75f, .45f, .25f), S(.45f, .25f, .1f, -.75f), S(.1f, -.75f, -.45f, -.1f), S(-.45f, -.1f, -.1f, .75f), S(-.45f, -.1f, .45f, .25f) },
             ["lock"] = new[] { S(-.5f, .1f, .5f, .1f), S(.5f, .1f, .5f, -.65f), S(.5f, -.65f, -.5f, -.65f), S(-.5f, -.65f, -.5f, .1f), S(-.3f, .1f, -.3f, .6f), S(-.3f, .6f, .3f, .6f), S(.3f, .6f, .3f, .1f) },
             ["runes"] = new[] { S(0, .8f, .6f, .4f), S(.6f, .4f, .6f, -.4f), S(.6f, -.4f, 0, -.8f), S(0, -.8f, -.6f, -.4f), S(-.6f, -.4f, -.6f, .4f), S(-.6f, .4f, 0, .8f), S(0, .4f, 0, -.4f), S(0, .4f, .25f, .15f) },
             ["charm-damage"] = new[] { S(-.6f, -.65f, .6f, .65f), S(.6f, .65f, .6f, .2f), S(.6f, .65f, .15f, .65f), S(-.55f, -.1f, -.05f, -.6f) },
@@ -292,6 +293,10 @@ namespace RunicRealm
         public static Sprite Glyph(CharacterData character) => character.symbol == null || character.symbol.Length == 0
             ? Glyph(GlyphOf(character.characterClass))
             : Strokes("symbol-" + string.Join("|", character.symbol), character.symbol);
+
+        public static Sprite Glyph(TalentData talent) => talent.symbol == null || talent.symbol.Length == 0
+            ? Glyph("rune0")
+            : Strokes("symbol-" + string.Join("|", talent.symbol), talent.symbol);
 
         public static Sprite Glyph(CharmType type) => Glyph("charm-" + type.ToString().ToLowerInvariant());
 
@@ -411,6 +416,29 @@ namespace RunicRealm
                 Place(icon, hasLabel ? Left : Center, hasLabel ? 26f : 0f, 0f, size * 1.1f, size * 1.1f);
             }
             return button;
+        }
+
+        /// <summary>Fills the row with tabs around its center; the chosen one is highlighted. Call it again after a switch.</summary>
+        public static void Tabs(RectTransform row, int selected, float width, params (string name, string label, string glyph, UnityAction onClick)[] tabs)
+        {
+            const float gap = 20f;
+            Clear(row);
+            for (int i = 0; i < tabs.Length; i++)
+            {
+                Button tab = Button(tabs[i].name, row, tabs[i].label, 28, i == selected ? Primary : PanelLight, tabs[i].onClick, tabs[i].glyph);
+                Place(tab, Center, (i - (tabs.Length - 1) / 2f) * (width + gap), 0f, width, row.sizeDelta.y);
+            }
+        }
+
+        /// <summary>A button with the portrait and the name of a character; a locked one has a lock instead of the portrait.</summary>
+        public static Button HeroTile(Transform parent, CharacterData character, bool open, float width, float height, UnityAction onClick, out Image portrait)
+        {
+            Button tile = Button("Tile " + character.name, parent, null, 20, PanelLight, onClick);
+            portrait = Place(Image("Portrait", tile.transform, Octagon, Color.white), Top, 0f, -18f, height - 80f, height - 80f);
+            Image glyph = Place(Image("Glyph", portrait.transform, null, GlyphDark), Center, 0f, 0f, 50f, 50f);
+            Portrait(portrait, glyph, open ? character : null);
+            Place(Label("Name", tile.transform, character.Title, 22, open ? TextMain : TextMuted, bold: true), Bottom, 0f, 18f, width - 12f, 34f);
+            return tile;
         }
 
         /// <summary>Gives the look of the menus to a button placed in the scene by hand.</summary>

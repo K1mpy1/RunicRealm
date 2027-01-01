@@ -4,8 +4,10 @@ using UnityEngine;
 namespace RunicRealm
 {
     /// <summary>
+    /// Shards for every completed wave and killed boss (kept after a defeat too) and for the first victory on the level.
     /// Permanent rewards for winning the level: melts every character's artifacts into permanent stats
     /// (BalanceConfig: a bigger part the first time this character completes this level, a smaller one later) and saves.
+    /// The saved result also opens the next level of the campaign.
     /// Lives on the Level object.
     /// </summary>
     public class LevelRewards : MonoBehaviour
@@ -20,9 +22,6 @@ namespace RunicRealm
             public List<StatModifier> gained;
         }
 
-        [Tooltip("Permanent id of this level in the save. Must be different on every level; do not change it later")]
-        [SerializeField] private string levelId = "level_1";
-
         [SerializeField] private BalanceConfig balance;
         [SerializeField] private LevelProgress levelProgress;
 
@@ -31,17 +30,41 @@ namespace RunicRealm
 
         private List<Result> results;
 
+        /// <summary>Shards earned during this try, already in the save; the bonus for the first victory is included.</summary>
+        public int ShardsEarned { get; private set; }
+
+        /// <summary>Part of ShardsEarned paid for winning this level for the first time (0 = it was won before).</summary>
+        public int FirstWinShards { get; private set; }
+
         private void OnEnable()
         {
-            if (levelProgress != null) levelProgress.LevelWon += OnLevelWon;
+            if (levelProgress == null) return;
+            levelProgress.LevelWon += OnLevelWon;
+            levelProgress.WavesCompletedChanged += OnWaveCompleted;
+            levelProgress.BossKilled += OnBossKilled;
         }
 
         private void OnDisable()
         {
-            if (levelProgress != null) levelProgress.LevelWon -= OnLevelWon;
+            if (levelProgress == null) return;
+            levelProgress.LevelWon -= OnLevelWon;
+            levelProgress.WavesCompletedChanged -= OnWaveCompleted;
+            levelProgress.BossKilled -= OnBossKilled;
         }
 
         private void OnLevelWon() => Grant();
+        private void OnWaveCompleted(int total) => Earn(balance.shardsPerWave);
+        private void OnBossKilled(int total) => Earn(balance.shardsPerBoss);
+
+        /// <returns>What was really paid: the base amount with the multiplier of the level.</returns>
+        private int Earn(int baseAmount)
+        {
+            if (LevelLoadout.Level == null) return 0;
+            int amount = LevelLoadout.Level.Shards(baseAmount);
+            ShardsEarned += amount;
+            SaveSystem.AddShards(amount);
+            return amount;
+        }
 
         /// <summary>
         /// Gives the rewards once and returns them; later calls return the same list. Safe to call from any
@@ -56,6 +79,10 @@ namespace RunicRealm
             {
                 if (floor != null && floor.Character.GetComponent<Health>().IsDead) return new List<Result>();
             }
+
+            if (LevelLoadout.Level == null) return new List<Result>(); // no campaign asset: the error is already in the log
+            string levelId = LevelLoadout.Level.id;
+            bool firstWin = !SaveSystem.IsLevelCompleted(levelId); // asked before the results below mark it as completed
 
             results = new List<Result>();
             foreach (Floor floor in floors)
@@ -79,6 +106,7 @@ namespace RunicRealm
                     gained = gained,
                 });
             }
+            if (firstWin) FirstWinShards = Earn(balance.shardsFirstWin);
             SaveSystem.Save();
             return results;
         }

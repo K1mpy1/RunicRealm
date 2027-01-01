@@ -6,6 +6,12 @@ Floor/HighFloor = High Floor | Fast, fragile mobs that pierce dodge and resistan
 Floor/TestFloor = Middle Floor | Ordinary mobs with good stats.
 Floor/LowFloor = Low Floor | Unusual mobs: spellcasters, giants and splitters.
 
+Level/Level_1 = The Workshop | Plain enemies: crowds, giants and shooters. The place to learn drawing runes.
+Level/Level_2 = The Flooded Quarry | Ice and traps: the water slows you down, trappers cut off the path, and there are more shooters.
+Level/Level_3 = The Smelter | Fire and shards: splitting enemies, giants of fire and Flashes.
+Level/Level_4 = The Storm Spire | Lightning and snipers: interceptors cut you off, Flashes strike from every side.
+Level/Level_5 = The Heart of the Mountain | Everyone you have met before is here, and stronger than ever.
+
 Character/HighCharacter = Upper Hero | Fast and fragile. Strong on the High Floor.
 Character/LowCharacter = Lower Hero | Slow and tough. Strong on the Low Floor.
 Character/TestCharacter = General Hero | Average at everything. A small buff on any floor.
@@ -13,6 +19,12 @@ Character/WindHero = Wind Wanderer | The fastest and the most fragile. Does not 
 Character/BloodHero = Blood Guard | Stands in the thick of it. Auras wound enemies and heal the hero, and power grows together with max HP.
 Character/SpiritHero = Summoner | Spirits do the fighting: they find enemies on their own and shield the hero from bullets. Loves the Extra Projectile charm.
 Character/Alchemist = Alchemist | Floods the field with acid and poison. Enemies in the pools grow weak, and charms come faster.
+
+Talent/Dash = Dash | A burst forward through the mobs. Nothing harms the hero while it lasts.
+Talent/Shockwave = Shockwave | Throws back everyone who came too close. Big ones fly less, bosses hardly move.
+Talent/SlowField = Slow Field | Everyone around gets stuck for a while. Bosses resist it.
+Talent/Heal = Heal | Restores a part of HP at once. Is not spent at full HP.
+Talent/StoneSkin = Stone Skin | The skin hardens and nothing harms the hero. Mobs still stand in the way.
 
 Artifact/MoveSpeed = Wing of Wind
 Artifact/Dodge = Cloak of Shadow

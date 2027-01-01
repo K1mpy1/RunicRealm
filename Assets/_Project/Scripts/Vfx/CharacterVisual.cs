@@ -9,6 +9,8 @@ namespace RunicRealm
     [RequireComponent(typeof(Health), typeof(SpriteRenderer))]
     public class CharacterVisual : MonoBehaviour
     {
+        private static readonly Color ProtectedColor = new Color(0.8f, 0.95f, 1f, 0.55f), HardenedColor = new Color(0.95f, 0.75f, 0.45f, 0.75f);
+
         private Health health;
         private SpriteRenderer glow, circle, sign, protection;
         private BodyFx look;
@@ -40,7 +42,7 @@ namespace RunicRealm
             circle = VfxSprites.Child("Circle", transform, VfxSprites.MagicCircle, Color.white, 2, 1.7f);
             sign = VfxSprites.Child("Sign", transform, null, new Color(0f, 0f, 0f, 0.65f), sprite.sortingOrder + 1, 0.42f);
 
-            protection = VfxSprites.Child("Protection", transform, VfxSprites.AuraDisc, new Color(0.8f, 0.95f, 1f, 0.55f), 12, 2.3f);
+            protection = VfxSprites.Child("Protection", transform, VfxSprites.AuraDisc, ProtectedColor, 12, 2.3f);
             protection.sharedMaterial = VfxMaterials.Shield;
             protection.enabled = false;
 
@@ -56,7 +58,11 @@ namespace RunicRealm
         private void Update()
         {
             if (circle != null) circle.transform.Rotate(0f, 0f, 25f * Time.deltaTime);
-            if (protection != null) protection.enabled = health.IsProtected;
+            if (protection != null)
+            {
+                protection.enabled = health.IsProtected || health.IsHardened;
+                protection.color = health.IsHardened ? HardenedColor : ProtectedColor;
+            }
             if (look == null || statuses == null) return;
 
             bool weakened = statuses.DamageMultiplier < 1f; // void slows too, but it must not look like frost

@@ -248,8 +248,8 @@ namespace RunicRealm.EditorTools
             });
             EnsureBuildContent();
             EnsureUltraRunes();
-
             AssetDatabase.SaveAssets();
+            BuildCampaign();
 
             // 4. Scene
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -1808,6 +1808,9 @@ namespace RunicRealm.EditorTools
                     "Delete", "Cancel"))
                 SaveSystem.DeleteAll();
         }
+
+        [MenuItem("RunicRealm/Saves/Add 1000 Shards")]
+        public static void AddShards() => SaveSystem.AddShards(1000);
 
         // ---------- Artifacts ----------
 

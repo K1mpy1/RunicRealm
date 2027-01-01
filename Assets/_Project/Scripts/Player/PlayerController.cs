@@ -21,7 +21,8 @@ namespace RunicRealm
         private Rigidbody2D body;
         private StatusEffects statuses;
         private CharacterStats stats;
-        private Vector2 moveInput;
+        private Vector2 moveInput, lastDirection = Vector2.right, dashVelocity;
+        private float dashLeft;
         private Collider2D ownCollider;
         private Health health;
         private readonly HashSet<Collider2D> passedMobs = new HashSet<Collider2D>(); // mobs walked through right now
@@ -65,6 +66,16 @@ namespace RunicRealm
 
             if (!TryGetComponent(out CharacterVisual visual)) visual = gameObject.AddComponent<CharacterVisual>();
             visual.Show(characterData);
+
+            if (!TryGetComponent(out CharacterTalent talent)) talent = gameObject.AddComponent<CharacterTalent>();
+            talent.Initialize(TalentRoster.Of(characterData));
+        }
+
+        /// <summary>A fast run in the direction of the movement (standing still: where the character went last). Slows do not weaken it, walls stop it.</summary>
+        public void Dash(float distance, float seconds)
+        {
+            dashVelocity = lastDirection * (distance / seconds);
+            dashLeft = seconds;
         }
 
         private void OnEnable()
@@ -85,6 +96,7 @@ namespace RunicRealm
             moveInput = moveAction != null
                 ? Vector2.ClampMagnitude(moveAction.action.ReadValue<Vector2>(), 1f)
                 : Vector2.zero;
+            if (moveInput.sqrMagnitude > 0.01f) lastDirection = moveInput.normalized;
         }
 
         private void FixedUpdate()
@@ -92,13 +104,15 @@ namespace RunicRealm
             // Physics runs in FixedUpdate: set the velocity and let the engine handle wall collisions
             float speed = stats.Get(StatType.MoveSpeed);
             if (statuses != null) speed *= statuses.SpeedMultiplier; // 0 while stunned
-            body.linearVelocity = moveInput * speed;
+            bool dashing = dashLeft > Time.fixedDeltaTime * 0.5f; // half a step: rounding must not add one more
+            body.linearVelocity = dashing ? dashVelocity : moveInput * speed;
+            if (dashing) dashLeft -= Time.fixedDeltaTime;
 
             UpdateGhost();
         }
 
         /// <summary>
-        /// While protected after a floor transition the character walks through mobs (walls and stones still stop it).
+        /// While protected after a floor transition or during a dash the character walks through mobs (walls and stones still stop it).
         /// Checked every physics step, because new mobs can appear during the protection.
         /// </summary>
         private void UpdateGhost()

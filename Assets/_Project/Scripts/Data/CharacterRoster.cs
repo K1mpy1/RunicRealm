@@ -6,8 +6,7 @@ namespace RunicRealm
 {
     /// <summary>
     /// All characters of the game and which of them are available from the start.
-    /// The others become available once SaveSystem.Unlock is called for them
-    /// (what unlocks them is an open question in the design doc).
+    /// The others are bought in the shop for shards (ShopPage) and stay unlocked in the save.
     /// Created in the editor: Create → RunicRealm → Character Roster.
     /// </summary>
     [CreateAssetMenu(fileName = "CharacterRoster", menuName = "RunicRealm/Character Roster")]
@@ -19,6 +18,8 @@ namespace RunicRealm
             public CharacterData character;
             [Tooltip("Available on the preparation screen without unlocking")]
             public bool unlockedAtStart = true;
+            [Tooltip("Price in the shop, shards (for characters that are not unlocked at the start)")]
+            [Min(0)] public int price;
         }
 
         [Tooltip("For testing: every character can be picked. Is not written to the save, so turning it off locks them again")]

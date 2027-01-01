@@ -8,7 +8,7 @@ namespace RunicRealm
     /// <summary>
     /// Preparation screen before a level (its own scene).
     /// - Top: a tile for every character of the game (locked ones too): portrait, name, stripe in the color of their floor.
-    /// - Below: a card per floor (Low, Middle, High) with its character, rune badges and the artifact priority.
+    /// - Below: a card per floor (Low, Middle, High) with its character, talent, rune badges and the artifact priority.
     /// One floor card is active: a click on a tile puts that character there; one who stands on another floor swaps
     /// places with the current one. Everything else about a character or a floor is behind the "i" buttons.
     /// "Start" stores the choice in LevelLoadout and loads the level scene.
@@ -28,7 +28,7 @@ namespace RunicRealm
         [Tooltip("Scene of the level to load on Start")]
         [SerializeField] private string levelSceneName = "Sandbox";
 
-        [Tooltip("Scene opened by the Menu button")]
+        [Tooltip("Scene with the lobby, opened by the Lobby button")]
         [SerializeField] private string menuSceneName = "MainMenu";
 
         private const float RowWidth = 1782f, TileGap = 14f, TileHeight = 168f, CardWidth = 570f, CardHeight = 540f, RuneSize = 48f;
@@ -43,14 +43,15 @@ namespace RunicRealm
         {
             public FloorData floor;
             public Image back, outline, portrait, rim, glyph;
-            public Text characterName, buffText;
+            public Text characterName, buffText, talentName;
+            public Button talent;
+            public Image talentGlyph;
             public RectTransform runes;
             public ArtifactPicker artifacts;
         }
 
         private readonly FloorData[] byTier = new FloorData[LevelLoadout.FloorCount];
         private readonly CharacterData[] assigned = new CharacterData[LevelLoadout.FloorCount];
-        private readonly Dictionary<CharacterData, ArtifactType> priorities = new Dictionary<CharacterData, ArtifactType>();
         private readonly List<Tile> tiles = new List<Tile>();
         private readonly List<Card> cards = new List<Card>();
         private List<CharacterData> available = new List<CharacterData>();
@@ -87,8 +88,6 @@ namespace RunicRealm
 
         private void AssignDefaults()
         {
-            foreach (CharacterData character in available) priorities[character] = character.defaultArtifactPriority;
-
             // Coming back from the level: keep the previous choice
             if (LevelLoadout.IsSet)
             {
@@ -97,7 +96,6 @@ namespace RunicRealm
                     CharacterData character = LevelLoadout.Characters[tier];
                     if (character == null || !available.Contains(character)) continue;
                     assigned[tier] = character;
-                    if (LevelLoadout.Priorities[tier] != ArtifactType.None) priorities[character] = LevelLoadout.Priorities[tier];
                 }
             }
 
@@ -150,13 +148,13 @@ namespace RunicRealm
         private void SetPriority(int tier, ArtifactType type)
         {
             if (assigned[tier] == null) return;
-            priorities[assigned[tier]] = type;
+            SaveSystem.ChoosePriority(assigned[tier], type); // the same setting as in the lobby
             activeTier = tier;
             Refresh();
         }
 
         private ArtifactType PriorityOf(CharacterData character) =>
-            character != null && priorities.TryGetValue(character, out ArtifactType type) ? type : ArtifactType.None;
+            character != null ? SaveSystem.PriorityOf(character) : ArtifactType.None;
 
         private bool IsComplete()
         {
@@ -176,6 +174,12 @@ namespace RunicRealm
             for (int tier = 0; tier < chosenPriorities.Length; tier++) chosenPriorities[tier] = PriorityOf(assigned[tier]);
             LevelLoadout.Set(assigned, chosenPriorities);
             SceneManager.LoadScene(levelSceneName);
+        }
+
+        private void BackToLobby()
+        {
+            MainMenuScreen.OpenLobby = true;
+            SceneManager.LoadScene(menuSceneName);
         }
 
         // ---------- Refresh ----------
@@ -219,6 +223,15 @@ namespace RunicRealm
             card.buffText.text = character == null ? "" : buffed ? Loc.T("Class buff is active", "Баф класса действует") : Loc.T("No class buff", "Без бафа класса");
             card.buffText.color = buffed ? UiKit.Accent : UiKit.TextMuted;
             ShowRunes(card.runes, character);
+
+            TalentData talent = TalentRoster.Of(character);
+            card.talent.gameObject.SetActive(talent != null);
+            card.talentName.text = talent != null ? talent.Title : "";
+            if (talent != null)
+            {
+                card.talentGlyph.sprite = UiKit.Glyph(talent);
+                card.talentGlyph.color = UiKit.Soft(talent.color);
+            }
             card.artifacts.Show(priority, balance.ArtifactChances(card.floor.bonusArtifactType, priority));
         }
 
@@ -253,10 +266,14 @@ namespace RunicRealm
         {
             UiBackdrop.Create(transform, 1300f, 0.1f);
 
-            UiKit.Place(UiKit.Button("Back", transform, Loc.T("Menu", "Меню"), 28, UiKit.PanelLight, () => SceneManager.LoadScene(menuSceneName), "left"),
+            UiKit.Place(UiKit.Button("Back", transform, Loc.T("Lobby", "Лобби"), 28, UiKit.PanelLight, BackToLobby, "left"),
                 UiKit.TopLeft, 69f, -26f, 210f, 60f);
-            UiKit.Place(UiKit.Label("Title", transform, Loc.T("Choose a Floor and a Hero", "Выбери этаж и героя"), 44, UiKit.TextMain, TextAnchor.MiddleCenter, bold: true),
-                UiKit.Top, 0f, -20f, 1100f, 70f);
+            LevelData level = LevelLoadout.Level;
+            string levelName = level != null ? $"{LevelLoadout.LevelNumber}. {level.Title}" : "";
+            UiKit.Place(UiKit.Label("Title", transform, levelName, 44, UiKit.TextMain, TextAnchor.MiddleCenter, bold: true),
+                UiKit.Top, 0f, -8f, 1100f, 60f);
+            UiKit.Place(UiKit.Label("Hint", transform, Loc.T("Choose a floor, then a hero for it", "Выбери этаж, затем героя для него"), 22, UiKit.TextMuted),
+                UiKit.Top, 0f, -68f, 1100f, 32f);
 
             BuildTiles();
 
@@ -293,16 +310,11 @@ namespace RunicRealm
         private void CreateTile(CharacterData character, float x, float width)
         {
             bool open = available.Contains(character);
-            Button button = UiKit.Button("Tile " + character.name, transform, null, 20, UiKit.PanelLight, () => Pick(character));
+            Button button = UiKit.HeroTile(transform, character, open, width, TileHeight, () => Pick(character), out Image portrait);
             UiKit.Place(button, UiKit.Top, x, -112f, width, TileHeight);
             button.interactable = open;
             Transform p = button.transform;
 
-            Image portrait = UiKit.Image("Portrait", p, UiKit.Octagon, Color.white);
-            UiKit.Place(portrait, UiKit.Top, 0f, -18f, 88f, 88f);
-            Image glyph = UiKit.Place(UiKit.Image("Glyph", portrait.transform, null, UiKit.GlyphDark), UiKit.Center, 0f, 0f, 50f, 50f);
-            UiKit.Portrait(portrait, glyph, open ? character : null);
-            UiKit.Place(UiKit.Label("Name", p, open ? character.Title : "???", 22, UiKit.TextMain, bold: true), UiKit.Top, 0f, -116f, width - 12f, 34f);
             if (!open) return;
 
             UiKit.Place(UiKit.Button("Info Button", p, null, 22, UiKit.PanelLight, () => ShowCharacter(character), "info"),
@@ -341,6 +353,12 @@ namespace RunicRealm
             card.portrait = UiKit.Place(UiKit.Image("Portrait", p, UiKit.Octagon, Color.white), UiKit.Top, 0f, -80f, 124f, 124f);
             card.rim = UiKit.Stretch(UiKit.Image("Rim", card.portrait.transform, UiKit.OctagonOutline, Color.clear), -9f);
             card.glyph = UiKit.Place(UiKit.Image("Glyph", card.portrait.transform, null, UiKit.GlyphDark), UiKit.Center, 0f, 0f, 70f, 70f);
+            // Talent: to the right of the portrait, a click opens the choice
+            Button talent = UiKit.Button("Talent", p, null, 24, UiKit.PanelLight, () => ChooseTalent(tier));
+            UiKit.Place(talent, UiKit.Top, 172f, -96f, 76f, 76f);
+            card.talent = talent;
+            card.talentGlyph = UiKit.Place(UiKit.Image("Sign", talent.transform, null, Color.white), UiKit.Center, 0f, 0f, 46f, 46f);
+            card.talentName = UiKit.Place(UiKit.Label("Talent Name", p, "", 19, UiKit.TextMuted), UiKit.Top, 172f, -178f, 210f, 28f);
             card.characterName = UiKit.Label("Character", p, "", 30, UiKit.TextMain, bold: true);
             UiKit.Place(card.characterName, UiKit.Top, 0f, -218f, CardWidth - 40f, 42f);
             card.buffText = UiKit.Label("Buff", p, "", 20, UiKit.TextMuted);
@@ -358,6 +376,16 @@ namespace RunicRealm
             ArtifactType priority = PriorityOf(assigned[(int)floor.tier]);
             popup.Show(floor.Title, UiKit.Of(floor.tier),
                 flow => InfoPages.Floor(flow, floor, balance.ArtifactChances(floor.bonusArtifactType, priority), priority));
+        }
+
+        /// <summary>The choice is written to the save at once and stays with the character on the next levels.</summary>
+        private void ChooseTalent(int tier)
+        {
+            CharacterData character = assigned[tier];
+            if (character == null) return;
+            activeTier = tier;
+            Refresh();
+            InfoPages.ChooseTalent(popup, character, Refresh);
         }
 
         private void ShowCharacter(CharacterData character)

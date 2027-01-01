@@ -31,7 +31,7 @@ namespace RunicRealm
         public float wallThickness = 2f;
 
         [Header("Waves")]
-        [Tooltip("Waves of this floor")]
+        [Tooltip("Waves of this floor for a level that has no own waves for it (LevelData). Levels of the campaign have their own")]
         public WaveConfig waveConfig;
 
         [Tooltip("The first this many waves of this floor get the HP multiplier below (an easier start; 0 = off)")]
