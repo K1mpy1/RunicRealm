@@ -49,6 +49,10 @@ Shader "RunicRealm/Death Smoke"
                 float holes = Clouds(input.world * 2.6 + float2(3.7, -t * 1.5));
                 alpha *= smoothstep(t * 1.2 - 0.45, t * 1.2 + 0.05, holes);
                 alpha *= saturate((1.0 - t) * 1.4);
+                // At the very start it is still the body, so it turns into flat tones gradually
+                float2 cell = PixelCell(input.world);
+                alpha = lerp(alpha, Stepped(alpha, cell), saturate(t * 5.0));
+                holes = Stepped(holes, cell);
 
                 half3 body = Mute(tex.rgb * input.color.rgb, max(_Mute, _RunicDrain * 0.9));
                 half3 smoke = lerp(_SmokeColor.rgb, body, 0.15) * lerp(0.45, 1.2, holes);

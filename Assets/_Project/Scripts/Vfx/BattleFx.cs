@@ -59,8 +59,9 @@ namespace RunicRealm
             var canvas = canvasGo.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder = -10;
-            UiKit.Stretch(UiKit.Image("Dark", canvasGo.transform, VfxSprites.Vignette, new Color(0f, 0f, 0.02f, 0.85f)));
+            UiKit.Stretch(UiKit.Image("Dark", canvasGo.transform, VfxSprites.Vignette, new Color(0f, 0f, 0.02f, 0.85f))).material = VfxMaterials.UiGlow;
             hurtEdges = UiKit.Stretch(UiKit.Image("Hurt", canvasGo.transform, VfxSprites.Vignette, Color.clear));
+            hurtEdges.material = VfxMaterials.UiGlow;
 
             follow = FindAnyObjectByType<CameraFollow>();
         }

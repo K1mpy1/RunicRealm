@@ -20,6 +20,7 @@ Shader "RunicRealm/Mirror Haze"
             #pragma vertex Vertex
             #pragma fragment Fragment
             #include "UnityCG.cginc"
+            #include "PixelSteps.hlsl"
 
             float _RunicUnscaledTime;
 
@@ -52,14 +53,17 @@ Shader "RunicRealm/Mirror Haze"
 
             fixed4 Fragment(Output i) : SV_Target
             {
-                float2 uv = i.screen.xy / i.screen.w;
+                // One pixel of the haze = one pixel of the battle under it
+                float size = max(1.0, _RunicPixel.y);
+                float2 cell = floor(i.screen.xy / i.screen.w * _ScreenParams.xy / size);
+                float2 uv = (cell + 0.5) * size / _ScreenParams.xy;
                 float2 p = float2(uv.x * _ScreenParams.x / _ScreenParams.y, uv.y);
                 float t = _RunicUnscaledTime;
                 float2 bend = float2(Noise(p * 2.0 + t * 0.15), Noise(p * 2.0 + 9.0 - t * 0.12));
                 float mist = Noise(p * 2.5 + bend * 1.5 + float2(t * 0.12, 0)) * 0.6 + Noise(p * 6.0 + bend * 2.0 - float2(t * 0.1, 0)) * 0.4;
                 float edge = smoothstep(0.35, 0.95, length(uv - 0.5) * 1.5); // denser toward the edges, clear in the middle
                 fixed4 color = i.color;
-                color.a = saturate(color.a * (0.1 + mist * 0.7 + edge * 0.7));
+                color.a *= Stepped(saturate((0.1 + mist * 0.7 + edge * 0.7) / 1.5), cell) * 1.5;
                 return color;
             }
             ENDCG

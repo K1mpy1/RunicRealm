@@ -41,12 +41,12 @@ Shader "RunicRealm/Ground"
             {
                 half4 color = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv) * input.color;
                 float2 world = input.world;
+                float2 cell = PixelCell(world);
                 float t = _Time.y;
 
-                // Big soft dark patches
-                float stains = Clouds(world * 0.09 + 3.0);
+                // Big dark patches
+                float stains = Stepped(Clouds(world * 0.09 + 3.0), cell);
                 color.rgb *= _Tint.rgb * lerp(0.55, 1.15, stains);
-
 
                 if (_Cracks > 0.001)
                 {
@@ -54,15 +54,19 @@ Shader "RunicRealm/Ground"
                     float border = CellBorder(bent);
                     float heat = smoothstep(0.45, 0.75, Noise(world * 0.13 + t * 0.06)) * (0.75 + 0.25 * sin(t * 1.4 + world.x * 0.4));
                     float crack = smoothstep(0.035, 0.008, border);
-                    float halo = smoothstep(0.2, 0.0, border);
+                    float halo = Stepped(smoothstep(0.2, 0.0, border), cell);
                     color.rgb = lerp(color.rgb, color.rgb * 0.25, crack * _Cracks);
                     color.rgb += _CrackColor.rgb * (_Cracks * heat * (crack * 0.8 + halo * halo * 0.16));
                 }
 
-                float2 drift = world - _Wind.xy * t;
+                // The mist drifts by whole pixels together with its checkered borders, so they do not flicker
+                float pixel = max(_RunicPixel.x, 1e-4);
+                float2 passed = _RunicPixel.z < 1.0 ? _Wind.xy * t / pixel : floor(_Wind.xy * t / pixel);
+                float2 drift = world - passed * pixel;
                 float mist = Clouds(drift * _MistScale + (Noise(drift * _MistScale * 1.7 + t * 0.05) - 0.5) * 1.2);
 
-                color.rgb = lerp(color.rgb, _MistColor.rgb, _MistColor.a * smoothstep(0.3, 0.8, mist));
+                mist = Stepped(smoothstep(0.3, 0.8, mist), cell - passed);
+                color.rgb = lerp(color.rgb, _MistColor.rgb, _MistColor.a * mist);
 
                 if (_Streaks > 0.001)
                 {
@@ -71,7 +75,7 @@ Shader "RunicRealm/Ground"
                     q.y += sin(q.x * 0.25) * 0.4;
                     float streak = Noise(float2(q.x * 0.16 - t * 1.7, q.y * 1.9));
                     streak = smoothstep(0.8, 0.98, streak) * Noise(q * 0.12 + 8.0);
-                    color.rgb += _MistColor.rgb * (streak * _Streaks);
+                    color.rgb += _MistColor.rgb * (Stepped(streak, cell) * _Streaks);
                 }
 
                 color.rgb = Mute(color.rgb, _RunicDrain * 0.9);

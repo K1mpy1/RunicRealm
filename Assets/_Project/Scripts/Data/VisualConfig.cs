@@ -92,8 +92,16 @@ namespace RunicRealm
             wind = new Vector2(0.15f, 0.25f), streaks = 0f, crackGlow = new Color(1f, 0.34f, 0.08f), cracks = 0.6f,
         };
 
+        [Header("Pixel mist")]
+        [Tooltip("Mist, smoke and dark patches are drawn with this many flat tones; fewer = rougher, 0 = smooth")]
+        [Range(0, 16)] public int mistTones = 3;
+        [Tooltip("Where two tones meet, their pixels are mixed in a checkered pattern: 0 = a hard border, 1 = mixed everywhere")]
+        [Range(0f, 1f)] public float mistMix = 0.15f;
+        [Tooltip("The same number of tones for the big glows of the menu background and for the dark edges of the screen")]
+        [Range(0, 32)] public int glowTones = 10;
+
         [Header("Screen")]
-        [Tooltip("The battle is drawn this many pixels high and enlarged, so everything looks like pixel art. 540 = blocks of 2×2 on a 1080p screen, 360 = 3×3, 0 = off")]
+        [Tooltip("The battle is drawn about this many pixels high and enlarged, so everything looks like pixel art. 540 = blocks of 2×2 on a 1080p screen, 360 = 3×3, 0 = off. The enlargement is always a whole number, so all pixels are equal")]
         [Min(0)] public int pixelHeight = 540;
         [Tooltip("Turns off everything below at once: glow, grain and contrast (for slow computers)")]
         public bool screenEffects = true;
@@ -135,6 +143,10 @@ namespace RunicRealm
                 return current;
             }
         }
+
+        /// <summary>Side of one big pixel in pixels of the screen. Always a whole number: otherwise some pixels would be bigger than others.</summary>
+        public int PixelBlock(float screenHeight) =>
+            pixelHeight <= 0 || screenHeight <= pixelHeight ? 1 : Mathf.Max(2, Mathf.RoundToInt(screenHeight / pixelHeight));
 
         public GroundLook GroundOf(FloorTier tier) =>
             tier == FloorTier.High ? highFloor : tier == FloorTier.Low ? lowFloor : middleFloor;

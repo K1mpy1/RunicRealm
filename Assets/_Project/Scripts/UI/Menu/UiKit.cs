@@ -96,7 +96,8 @@ namespace RunicRealm
 
         // ---------- Shapes ----------
 
-        // All of them are pixel art: small textures enlarged without smoothing
+        // All of them are pixel art. One pixel is always 2 canvas units: PixelImage draws the shape again for the size of the
+        // image. So no line in the formulas may be thinner than px, the size of one pixel
 
         private const int BoxSize = 40;        // pixels
         private const float BoxPixels = 50f;   // pixels per 100 canvas units: one pixel is 2 units
@@ -156,13 +157,13 @@ namespace RunicRealm
         private static Sprite BadgeRim => SpriteFactory.Make("px-badge-rim", 40, 100f, (p, px) =>
         {
             float edge = OctagonEdge(p, out Vector2 side);
-            if (edge > 0f || edge < -0.13f) return Color.clear;
+            if (edge > 0f || edge < -Mathf.Max(0.13f, px)) return Color.clear;
             return Gray(edge < -0.08f ? 0.35f : 0.78f + 0.22f * Vector2.Dot(side, Light), 1f);
         }, pixelArt: true);
         public static Sprite OctagonOutline => SpriteFactory.Make("px-octagon-frame", 48, 100f, (p, px) =>
         {
             float edge = OctagonEdge(p, out Vector2 side);
-            return Gray(0.78f + 0.22f * Vector2.Dot(side, Light), edge < 0f && edge > -0.06f ? 1f : 0f);
+            return Gray(0.78f + 0.22f * Vector2.Dot(side, Light), edge < 0f && edge > -Mathf.Max(0.06f, px) ? 1f : 0f);
         }, pixelArt: true);
         public static Sprite Glow => Shape("glow", 128, (p, px) => Mathf.Pow(Mathf.Clamp01(1f - p.magnitude), 2f));
 
@@ -184,7 +185,7 @@ namespace RunicRealm
         /// <summary>A big drawn magic circle: rings, two triangles and strokes between the rings.</summary>
         public static Sprite MagicCircle => PixelShape("px-magic-circle", 320, (p, px) =>
         {
-            const float line = 0.0045f;
+            float line = Mathf.Max(0.003f, px * 0.75f);
             float r = p.magnitude;
             float nearest = Mathf.Min(Mathf.Abs(r - 0.98f), Mathf.Min(Mathf.Abs(r - 0.83f), Mathf.Abs(r - 0.4f)));
             nearest = Mathf.Min(nearest, Mathf.Min(Mathf.Abs(Triangle(p) - 0.415f), Mathf.Abs(Triangle(-p) - 0.415f)));
@@ -305,7 +306,7 @@ namespace RunicRealm
         private static Sprite Strokes(string key, Vector4[] strokes) => PixelShape("px-" + key, GlyphPixels, (p, px) =>
         {
             // Every stroke is a rectangle, so the ends and corners are square, as if cut in stone
-            const float halfWidth = 0.095f;
+            float halfWidth = Mathf.Max(0.095f, px * 0.55f);
             float nearest = float.MaxValue;
             foreach (Vector4 s in strokes)
             {
@@ -362,7 +363,7 @@ namespace RunicRealm
 
         public static Image Image(string name, Transform parent, Sprite sprite, Color color, bool raycast = false)
         {
-            var image = Group(name, parent).gameObject.AddComponent<Image>();
+            var image = Group(name, parent).gameObject.AddComponent<PixelImage>();
             image.sprite = sprite;
             image.color = color;
             image.raycastTarget = raycast;

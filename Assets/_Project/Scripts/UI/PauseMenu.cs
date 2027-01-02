@@ -66,15 +66,16 @@ namespace RunicRealm
         private void BuildPauseButton()
         {
             var back = pauseButton.GetComponent<Image>();
-            back.sprite = UiKit.Octagon;
+            const float size = 56f;
+            back.sprite = SpriteFactory.AtSize(UiKit.Octagon, Mathf.RoundToInt(size / PixelImage.PixelUnits)); // the image of the scene is not a PixelImage
             back.type = Image.Type.Simple;
             back.color = VfxSprites.WithAlpha(UiKit.PanelLight, 1f);
-            UiKit.Place(pauseButton, UiKit.TopRight, -28f, -24f, 56f, 56f);
+            UiKit.Place(pauseButton, UiKit.TopRight, -28f, -24f, size, size);
 
             UiKit.Clear(pauseButton.transform); // the text label of the scene
             UiKit.Stretch(UiKit.Image("Rim", pauseButton.transform, UiKit.OctagonOutline, UiKit.Outline));
             foreach (float x in new[] { -6f, 6f })
-                UiKit.Place(UiKit.Image("Stroke", pauseButton.transform, null, UiKit.TextMain), UiKit.Center, x, 0f, 5f, 20f);
+                UiKit.Place(UiKit.Image("Stroke", pauseButton.transform, null, UiKit.TextMain), UiKit.Center, x, 0f, 4f, 20f);
         }
 
         private void BuildPanel()

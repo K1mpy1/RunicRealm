@@ -5,6 +5,7 @@
 // Works for SpriteRenderer, LineRenderer, TrailRenderer and particles.
 
 #include "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/Core2D.hlsl"
+#include "PixelSteps.hlsl"
 
 TEXTURE2D(_MainTex);
 SAMPLER(sampler_MainTex);

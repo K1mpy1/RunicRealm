@@ -12,6 +12,8 @@ namespace RunicRealm
     {
         private const float ShieldPattern = 7f; // the other patterns of the Zone shader are the values of RuneElement
 
+        private static readonly int UiPixelId = Shader.PropertyToID("_RunicUiPixel");
+
         private class Entry
         {
             public Material material;
@@ -58,6 +60,15 @@ namespace RunicRealm
         public static Material Shield => Get("Zone", "shield", (m, c) => SetupZone(m, c, ShieldPattern, danger: false));
 
         public static Material Haze => Get("MirrorHaze", "haze", (m, c) => { });
+
+        /// <summary>A big smooth glow or shadow of the UI, drawn with a few flat tones.</summary>
+        public static Material UiGlow => Get("UiPixel", "ui glow", (m, c) => m.SetFloat("_Tones", c.glowTones));
+
+        /// <summary>A turning UI image: its pixels stay on the common grid and do not turn with it.</summary>
+        public static Material UiShape => Get("UiPixel", "ui shape", (m, c) => { });
+
+        /// <summary>Tells the two materials above how many screen pixels one pixel of the UI takes.</summary>
+        public static void SetUiPixel(int block) => Shader.SetGlobalFloat(UiPixelId, block);
 
         /// <summary>A disc on the ground: an aura, a puddle, a trail.</summary>
         /// <param name="danger">True = made by mobs and hurts the player.</param>

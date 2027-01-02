@@ -14,6 +14,7 @@ namespace RunicRealm
         private const float DrainSpeed = 1.5f; // how fast the color leaves and comes back, per second
 
         private static readonly int DrainId = Shader.PropertyToID("_RunicDrain");
+        private static readonly int PixelId = Shader.PropertyToID("_RunicPixel");
         private static readonly int UnscaledTimeId = Shader.PropertyToID("_RunicUnscaledTime");
 
         private FloorManager floors;
@@ -60,6 +61,7 @@ namespace RunicRealm
         private void OnDestroy()
         {
             Shader.SetGlobalFloat(DrainId, 0f);
+            Shader.SetGlobalVector(PixelId, Vector4.zero);
             if (pipeline != null)
             {
                 // The asset is shared with the menus and stays changed after Play mode
@@ -81,18 +83,24 @@ namespace RunicRealm
             colors.saturation.Override(config.saturation);
             colors.contrast.Override(config.contrast);
             grain.intensity.Override(config.grain);
-            ApplyPixels(config.pixelHeight);
+            ApplyPixels(config);
         }
 
         // The battle is drawn small and enlarged without smoothing; the UI is drawn over it in full size
-        private void ApplyPixels(int height)
+        private void ApplyPixels(VisualConfig config)
         {
             if (pipeline == null) return;
-            bool on = height > 0 && Screen.height > height;
+            int block = config.PixelBlock(view.pixelHeight);
+            bool on = block > 1;
             pipeline.upscalingFilter = on ? UpscalingFilterSelection.Point : usualFilter;
-            pipeline.renderScale = on ? (float)height / Screen.height : usualScale;
+            // A little more than 1 / block: the pipeline drops the fraction of the size and would lose a whole line
+            pipeline.renderScale = on ? 1f / block + 0.0001f : usualScale;
+
+            float pixel = view.orthographicSize * 2f * block / view.pixelHeight;
             // The camera stops only on whole pixels, otherwise still things would tremble when it moves
-            if (follow != null) follow.PixelSize = on ? view.orthographicSize * 2f / height : 0f;
+            if (follow != null) follow.PixelSize = on ? pixel : 0f;
+            Shader.SetGlobalVector(PixelId, new Vector4(pixel, block, on ? config.mistTones : 0f, config.mistMix));
+            VfxMaterials.SetUiPixel(block);
         }
 
         private void Update()

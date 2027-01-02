@@ -44,7 +44,8 @@ Shader "RunicRealm/Zone"
                 UNITY_BRANCH if (_Pattern < 1.5) // Mist
                 {
                     float n = Clouds(world * 0.8 + float2(t * 0.25, t * 0.12) + Noise(world * 0.6 - t * 0.2));
-                    result = half4(color * lerp(0.75, 1.15, n), lerp(0.2, 1.9, smoothstep(0.2, 0.8, n)));
+                    n = Stepped(smoothstep(0.2, 0.8, n), PixelCell(world));
+                    result = half4(color * lerp(0.83, 1.07, n), lerp(0.2, 1.9, n));
                 }
                 else if (_Pattern < 2.5) // Fire: a dark crust with hot flowing seams
                 {

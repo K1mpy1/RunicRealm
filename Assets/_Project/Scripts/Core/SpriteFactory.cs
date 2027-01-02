@@ -5,12 +5,21 @@ using UnityEngine;
 namespace RunicRealm
 {
     /// <summary>
-    /// Draws sprites in code (smooth shapes from a formula) and keeps each one, so it is drawn only once.
+    /// Draws sprites in code (shapes from a formula) and keeps each one, so it is drawn only once.
     /// Used by UiKit (menus) and VfxSprites (battle) until there is real art.
     /// </summary>
     public static class SpriteFactory
     {
+        // How a pixel shape was drawn, to draw it again at another size
+        private class Recipe
+        {
+            public string key;
+            public float worldWidth;
+            public Func<Vector2, float, Color> paint;
+        }
+
         private static readonly Dictionary<string, Sprite> sprites = new Dictionary<string, Sprite>();
+        private static readonly Dictionary<Sprite, Recipe> recipes = new Dictionary<Sprite, Recipe>();
 
         /// <param name="paint">(point with coordinates −1..1, size of one pixel) → color.</param>
         /// <param name="pixelArt">True = the pixels stay sharp squares when the sprite is enlarged.</param>
@@ -41,7 +50,22 @@ namespace RunicRealm
                 SpriteMeshType.FullRect, Vector4.one * border);
             sprite.name = key;
             sprites[key] = sprite;
+            if (pixelArt && border <= 0f) recipes[sprite] = new Recipe { key = key, worldWidth = size / pixelsPerUnit, paint = paint };
             return sprite;
+        }
+
+        /// <summary>
+        /// Number of pixels for a shape about this many pixels wide; 0 = it is not a pixel shape that can be drawn again.
+        /// Always even: so straight lines in the middle stay symmetrical, and a sign and the frame around it have the same center.
+        /// </summary>
+        public static int PixelsFor(Sprite sprite, float width) =>
+            recipes.ContainsKey(sprite) ? Mathf.Max(4, Mathf.RoundToInt(width / 2f) * 2) : 0;
+
+        /// <summary>The same pixel shape drawn with another number of pixels. Smooth shapes, sliced ones and ready pictures come back unchanged.</summary>
+        public static Sprite AtSize(Sprite sprite, int size)
+        {
+            if (!recipes.TryGetValue(sprite, out Recipe recipe) || sprite.texture.width == size) return sprite;
+            return Make(recipe.key + "@" + size, size, size / recipe.worldWidth, recipe.paint, pixelArt: true);
         }
 
         /// <summary>Distance to the edge → opacity, with a one pixel wide smooth edge.</summary>
